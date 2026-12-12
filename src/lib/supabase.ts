@@ -1,0 +1,63 @@
+import { createClient } from '@supabase/supabase-js';
+
+export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+export const SUPABASE_ANON = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+});
+
+/** Appelle une Edge Function avec la session courante ; ne lève pas d’exception sur un statut HTTP. */
+export async function callFn<T = Record<string, unknown>>(name: string, body: unknown = {}) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_ANON,
+      Authorization: `Bearer ${session?.access_token ?? SUPABASE_ANON}`,
+    },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json().catch(() => ({}))) as T;
+  return { ok: res.ok, status: res.status, data };
+}
+
+/** Appelle une fonction SQL et lève une erreur lisible en cas d’échec. */
+export async function rpc<T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw new Error(error.message);
+  return data as T;
+}
+
+const ERRORS: Record<string, string> = {
+  insufficient_coins: 'Solde de pièces insuffisant.',
+  daily_ad_limit: 'Vous avez utilisé vos déblocages par pub du jour. Revenez demain ou utilisez vos pièces.',
+  subscription_required: 'Cette série est réservée aux abonnés.',
+  ad_too_short: 'La publicité doit être regardée jusqu’au bout.',
+  ad_session_invalid: 'Publicité non validée, réessayez.',
+  rate_limited: 'Trop de demandes, patientez un instant.',
+  comment_rate_limited: 'Patientez quelques secondes avant de commenter à nouveau.',
+  'row-level security': 'Action non autorisée.',
+  promo_invalid: 'Code promo invalide ou expiré.',
+  gift_invalid: 'Code cadeau invalide ou déjà utilisé.',
+  already_owned: 'Vous possédez déjà cette option.',
+  auth_required: 'Connectez-vous pour continuer.',
+  account_suspended: 'Votre compte est suspendu. Contactez le service client.',
+  quest_not_completed: 'Terminez d’abord la quête.',
+  tier_not_reached: 'Palier pas encore atteint.',
+  already_claimed: 'Déjà réclamé.',
+  already_boosted: 'Boost déjà utilisé aujourd’hui.',
+  forbidden: 'Accès refusé.',
+  cannot_target_super_admin: 'Impossible sur le compte super administrateur.',
+  video_missing: 'Envoyez d’abord la vidéo et attendez la fin de l’encodage.',
+  motif_required: 'Indiquez un motif.',
+  locked_key: 'Ce paramètre ne se modifie qu’en SQL.',
+  payment_provider_error: 'Le service de paiement ne répond pas. Réessayez.',
+};
+
+export function errorText(e: unknown): string {
+  const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : JSON.stringify(e);
+  const key = Object.keys(ERRORS).find((k) => msg.includes(k));
+  return key ? ERRORS[key] : 'Une erreur est survenue. Réessayez.';
+}

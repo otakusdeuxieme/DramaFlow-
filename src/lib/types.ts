@@ -1,0 +1,44 @@
+export type Profile = {
+  id: string; email: string | null; phone: string | null; display_name: string | null; avatar_url: string | null;
+  status: 'active' | 'suspended'; theme: 'dark' | 'light' | 'system'; data_saver: boolean;
+  favorite_categories: string[]; coin_balance: number; lifetime_ad_free: boolean; referral_code: string;
+  created_at: string;
+};
+export type Subscription = {
+  plan: 'weekly' | 'monthly' | 'yearly'; status: 'active' | 'expired'; auto_renew: boolean;
+  current_period_end: string;
+};
+export type Drama = {
+  id: string; slug: string; title: string; synopsis: string | null; cover_url: string | null; banner_url: string | null;
+  audio: string; categories: string[]; badge: string | null; subscribers_only: boolean; status: string;
+  release_at: string | null; total_episodes: number; views_count: number; likes_count: number; follows_count: number;
+  trending_score: number; created_at: string;
+};
+export type Season = {
+  id: string; drama_id: string; number: number; title: string; cover_url: string | null; synopsis: string | null;
+  planned_episodes: number; free_episodes: number;
+};
+export type Episode = {
+  id: string; season_id: string; drama_id: string; number: number; title: string | null; synopsis: string | null;
+  thumbnail_url: string | null; duration_seconds: number | null; coin_price: number; publish_at: string | null;
+  early_access_until: string | null; views_count: number; likes_count: number; comments_count: number;
+};
+export type Product = {
+  sku: string; kind: 'subscription' | 'lifetime_ad_free' | 'coins' | 'gift'; label: string; description: string | null;
+  price_fcfa: number; compare_at_fcfa: number | null; coins: number; plan: string | null; duration_days: number | null;
+  highlight: boolean; active: boolean; sort: number;
+};
+export type Access = {
+  allowed: boolean; reason?: string | null; is_admin?: boolean; price: number; balance: number;
+  ad_unlock_limit: number; ad_unlocks_left: number; max_quality: number; show_ads: boolean; resume_at: number;
+  url?: string; watermark?: string;
+};
+export type PublicConfig = {
+  checkin_rewards: number[]; checkin_window_hours: number; checkin_reset_hours: number; ad_unlock_limit: number;
+  ad_unlock_min_seconds: number; ad_tiers: { seconds: number; coins: number }[]; house_ad_url: string;
+  maintenance_mode: boolean; referral_reward: number; reservation_reward: number; welcome_bonus: number;
+};
+
+/** Colonnes d’épisode lisibles par les membres (video_id n’est jamais exposé : ne pas utiliser select('*')). */
+export const EPISODE_COLS = 'id, season_id, drama_id, number, title, synopsis, thumbnail_url, duration_seconds, '
+  + 'coin_price, publish_at, early_access_until, views_count, likes_count, comments_count';

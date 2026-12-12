@@ -1,0 +1,141 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from './hooks/useAuth';
+import { useTheme } from './hooks/useTheme';
+import { useConfig } from './hooks/useConfig';
+import { AdProvider } from './components/AdProvider';
+import { TabBar } from './components/TabBar';
+import { RequireAuth } from './components/RequireAuth';
+import { trackVisit } from './lib/visitor';
+import { supabase } from './lib/supabase';
+import Home from './pages/Home';
+
+const ForYou = lazy(() => import('./pages/ForYou'));
+const Search = lazy(() => import('./pages/Search'));
+const DramaPage = lazy(() => import('./pages/DramaPage'));
+const Watch = lazy(() => import('./pages/Watch'));
+const Rewards = lazy(() => import('./pages/Rewards'));
+const MyList = lazy(() => import('./pages/MyList'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Wallet = lazy(() => import('./pages/Wallet'));
+const Subscribe = lazy(() => import('./pages/Subscribe'));
+const Login = lazy(() => import('./pages/Login'));
+const PaymentReturn = lazy(() => import('./pages/PaymentReturn'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const News = lazy(() => import('./pages/News'));
+// Espace super admin : chargé uniquement à l’ouverture de /admin
+const AdminGuard = lazy(() => import('./admin/AdminGuard').then((m) => ({ default: m.AdminGuard })));
+const AdminLayout = lazy(() => import('./admin/AdminLayout'));
+const Dashboard = lazy(() => import('./admin/Dashboard'));
+const Revenue = lazy(() => import('./admin/Revenue'));
+const Users = lazy(() => import('./admin/Users'));
+const UserDetail = lazy(() => import('./admin/UserDetail'));
+const Content = lazy(() => import('./admin/Content'));
+const DramaEditor = lazy(() => import('./admin/DramaEditor'));
+const EpisodeEditor = lazy(() => import('./admin/EpisodeEditor'));
+const Moderation = lazy(() => import('./admin/Moderation'));
+const Monetization = lazy(() => import('./admin/Monetization'));
+const Engagement = lazy(() => import('./admin/Engagement'));
+const AdminSettings = lazy(() => import('./admin/AdminSettings'));
+
+/** Mesure d’audience, quête « visiter 2 pages », synchronisation du thème du profil. */
+function Effects() {
+  const loc = useLocation();
+  const { session, profile } = useAuth();
+  const { setTheme } = useTheme();
+  useEffect(() => {
+    trackVisit();
+    if (session && !loc.pathname.startsWith('/admin')) {
+      void supabase.rpc('track_quest', { p_code: 'visit_2_pages', p_ref: loc.pathname.split('/')[1] || 'accueil' });
+    }
+  }, [loc.pathname, session]);
+  useEffect(() => { if (profile?.theme) setTheme(profile.theme, false); }, [profile?.theme, setTheme]);
+  return null;
+}
+
+function MemberShell() {
+  const loc = useLocation();
+  const config = useConfig();
+  const { session, profile } = useAuth();
+  const [canClaim, setCanClaim] = useState(0);
+  useEffect(() => {
+    if (!session) { setCanClaim(0); return; }
+    supabase.from('daily_checkins').select('last_claim_at').maybeSingle().then(({ data }) => {
+      const last = data?.last_claim_at ? new Date(data.last_claim_at).getTime() : 0;
+      setCanClaim(!last || Date.now() - last > (config?.checkin_window_hours ?? 24) * 3_600_000 ? 1 : 0);
+    });
+  }, [session, loc.pathname, config]);
+
+  if (config?.maintenance_mode) {
+    return <main className="page center"><h1>Maintenance</h1><p>Drama Flow revient très vite.</p></main>;
+  }
+  if (profile?.status === 'suspended') {
+    return <main className="page center"><h1>Compte suspendu</h1><p>Contactez le service client.</p></main>;
+  }
+  const hideTabs = loc.pathname.startsWith('/regarder') || loc.pathname.startsWith('/connexion');
+  return (
+    <>
+      <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/pour-vous" element={<ForYou />} />
+          <Route path="/recherche" element={<Search />} />
+          <Route path="/serie/:slug" element={<DramaPage />} />
+          <Route path="/regarder/:episodeId" element={<Watch />} />
+          <Route path="/recompenses" element={<Rewards />} />
+          <Route path="/ma-liste" element={<MyList />} />
+          <Route path="/profil" element={<Profile />} />
+          <Route path="/abonnement" element={<Subscribe />} />
+          <Route path="/connexion" element={<Login />} />
+          <Route path="/actualites" element={<News />} />
+          <Route path="/parametres" element={<Settings />} />
+          <Route path="/portefeuille" element={<RequireAuth><Wallet /></RequireAuth>} />
+          <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
+          <Route path="/paiement/retour" element={<RequireAuth><PaymentReturn /></RequireAuth>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+      {!hideTabs && <TabBar badge={canClaim} />}
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AdProvider>
+          <Effects />
+          <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
+            <Routes>
+              <Route path="/admin/*" element={<AdminGuard><AdminRoutes /></AdminGuard>} />
+              <Route path="/*" element={<MemberShell />} />
+            </Routes>
+          </Suspense>
+        </AdProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+
+function AdminRoutes() {
+  return (
+    <Routes>
+      <Route element={<AdminLayout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="recettes" element={<Revenue />} />
+        <Route path="membres" element={<Users />} />
+        <Route path="membres/:id" element={<UserDetail />} />
+        <Route path="contenus" element={<Content />} />
+        <Route path="contenus/:dramaId" element={<DramaEditor />} />
+        <Route path="episodes/:episodeId" element={<EpisodeEditor />} />
+        <Route path="moderation" element={<Moderation />} />
+        <Route path="offres" element={<Monetization />} />
+        <Route path="engagement" element={<Engagement />} />
+        <Route path="parametres" element={<AdminSettings />} />
+        <Route path="*" element={<Navigate to="/admin" replace />} />
+      </Route>
+    </Routes>
+  );
+}

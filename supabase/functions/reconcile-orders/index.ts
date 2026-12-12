@@ -1,0 +1,33 @@
+// Rattrapage des paiements (déployer avec --no-verify-jwt) :
+//  - appelée par pg_cron avec l’en-tête x-cron-secret : toutes les commandes en attente depuis 15 min
+//  - appelée par le bouton « Restaurer » avec la session du membre : ses propres commandes
+import { admin, asUser, json, preflight, safeEqual } from '../_shared/utils.ts';
+import { getPaymentStatus } from '../_shared/maketou.ts';
+
+Deno.serve(async (req) => {
+  const pre = preflight(req); if (pre) return pre;
+  const db = admin();
+  let query = db.from('orders').select('id, provider_ref').eq('status', 'pending').not('provider_ref', 'is', null);
+
+  const secret = Deno.env.get('CRON_SECRET') ?? '';
+  if (secret && safeEqual(req.headers.get('x-cron-secret') ?? '', secret)) {
+    query = query.lt('created_at', new Date(Date.now() - 15 * 60_000).toISOString()).limit(200);
+  } else {
+    const { data: { user } } = await asUser(req).auth.getUser();
+    if (!user) return json({ error: 'auth_required' }, 401);
+    query = query.eq('user_id', user.id).limit(20);
+  }
+
+  const { data: orders } = await query;
+  let activated = 0;
+  for (const o of orders ?? []) {
+    const status = await getPaymentStatus(o.provider_ref!);
+    if (status === 'paid') {
+      const { error } = await db.rpc('activate_order', { p_order: o.id });
+      if (!error) activated++;
+    } else if (status === 'failed') {
+      await db.from('orders').update({ status: 'failed' }).eq('id', o.id).eq('status', 'pending');
+    }
+  }
+  return json({ checked: orders?.length ?? 0, activated });
+});

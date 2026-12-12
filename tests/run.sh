@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Exécute les tests SQL sur un Postgres 16 local (pas sur la production).
+# Usage : PGHOST=localhost PGPORT=5432 PGUSER=postgres bash tests/run.sh
+set -e
+cd "$(dirname "$0")"
+psql -d postgres -q -c "drop database if exists df_test" -c "create database df_test" >/dev/null 2>&1
+Q="psql -d df_test -v ON_ERROR_STOP=1 -q"
+$Q -f supabase_stub.sql >/dev/null 2>&1
+for f in ../supabase/migrations/000{1,2,3,4}_*.sql; do $Q -f "$f" >/dev/null; done
+sed -e '/create extension if not exists pg_cron/d' -e '/create extension if not exists pg_net/d' \
+  ../supabase/migrations/0005_cron.sql | $Q >/dev/null
+$Q -f ../supabase/migrations/0006_storage.sql >/dev/null
+$Q -f ../supabase/seed.sql >/dev/null
+$Q -t -f tests.sql 2>&1 | grep -E "ok -|FAILED|ERROR|TOUS"

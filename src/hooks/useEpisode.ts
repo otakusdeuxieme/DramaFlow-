@@ -1,0 +1,49 @@
+import { useCallback, useEffect, useState } from 'react';
+import { callFn, rpc, supabase } from '../lib/supabase';
+import type { Access } from '../lib/types';
+
+export type EpisodeState =
+  | { kind: 'loading' }
+  | { kind: 'ready'; play: Access }
+  | { kind: 'locked'; info: Access }
+  | { kind: 'login' }
+  | { kind: 'error'; reason: string };
+
+/** Charge un épisode : URL signée si autorisé, sinon informations pour l’écran de blocage. */
+export function useEpisode(episodeId: string | undefined) {
+  const [state, setState] = useState<EpisodeState>({ kind: 'loading' });
+
+  const load = useCallback(async () => {
+    if (!episodeId) return;
+    setState({ kind: 'loading' });
+    const r = await callFn<Access & { error?: string }>('playback', { episodeId });
+    if (r.ok) setState({ kind: 'ready', play: r.data });
+    else if (r.status === 401) setState({ kind: 'login' });
+    else if (r.status === 403) setState({ kind: 'locked', info: r.data });
+    else setState({ kind: 'error', reason: String(r.data.reason ?? r.data.error ?? 'error') });
+  }, [episodeId]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const unlockWithCoins = useCallback(async () => {
+    await rpc('unlock_episode', { p_episode: episodeId, p_method: 'coins' });
+    await load();
+  }, [episodeId, load]);
+
+  /** playAd doit renvoyer true uniquement si la publicité a été regardée jusqu’au bout. */
+  const unlockWithAd = useCallback(async (playAd: () => Promise<boolean>) => {
+    const session = await rpc<string>('start_ad_session', { p_purpose: 'unlock' });
+    if (!(await playAd())) return false;
+    await rpc('complete_ad_session', { p_session: session });
+    await rpc('unlock_episode', { p_episode: episodeId, p_method: 'ad', p_ad_session: session });
+    await load();
+    return true;
+  }, [episodeId, load]);
+
+  const saveProgress = useCallback((position: number, completed = false) => {
+    if (!episodeId) return;
+    void supabase.rpc('save_progress', { p_episode: episodeId, p_position: Math.floor(position), p_completed: completed });
+  }, [episodeId]);
+
+  return { state, reload: load, unlockWithCoins, unlockWithAd, saveProgress };
+}

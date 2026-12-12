@@ -1,0 +1,9 @@
+project_id = "drama-flow"
+
+# Extrait de configuration Supabase CLI : fonctions qui vérifient elles-mêmes l’appelant
+[functions.maketou-webhook]
+verify_jwt = false
+[functions.game-postback]
+verify_jwt = false
+[functions.reconcile-orders]
+verify_jwt = false
