@@ -34,11 +34,11 @@ export default function Watch() {
       setEp(e); setSeason(s); setDrama(d); setLikes(e.likes_count);
       // Épisode suivant : même saison, sinon premier épisode de la saison suivante
       const same = await supabase.from('episodes').select(EPISODE_COLS).eq('season_id', e.season_id).gt('number', e.number).order('number').limit(1);
-      if (same.data?.length) { setNext(same.data[0] as Episode); return; }
+      if (same.data?.length) { setNext(same.data[0] as unknown as Episode); return; }
       const ns = await supabase.from('seasons').select('id').eq('drama_id', e.drama_id).gt('number', s.number).order('number').limit(1);
       if (ns.data?.length) {
         const first = await supabase.from('episodes').select(EPISODE_COLS).eq('season_id', ns.data[0].id).order('number').limit(1);
-        setNext((first.data?.[0] as Episode) ?? null);
+        setNext((first.data?.[0] as unknown as Episode) ?? null);
       } else setNext(null);
     });
     if (session) {

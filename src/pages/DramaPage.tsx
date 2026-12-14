@@ -40,7 +40,7 @@ export default function DramaPage() {
 
   useEffect(() => {
     if (!seasonId) return;
-    supabase.from('episodes').select(EPISODE_COLS).eq('season_id', seasonId).order('number').then(({ data }) => setEpisodes((data as Episode[]) ?? []));
+    supabase.from('episodes').select(EPISODE_COLS).eq('season_id', seasonId).order('number').then(({ data }) => setEpisodes((data as unknown as Episode[]) ?? []));
     if (session) {
       supabase.from('episode_unlocks').select('episode_id').then(({ data }) =>
         setUnlocked(new Set((data ?? []).map((r: { episode_id: string }) => r.episode_id))));
