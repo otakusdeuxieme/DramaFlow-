@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { errorText, rpc, supabase } from '../lib/supabase';
 import { uploadImage } from '../lib/upload';
 import { compact, dateTimeFr, num } from '../lib/format';
-import { Notice, Panel, Stat, useAsync } from './ui';
+import { Modal, Notice, Panel, Stat, useAsync } from './ui';
+import { CONFIRM, removeContent } from './remove';
 import type { Drama } from '../lib/types';
 import { ADMIN } from '../lib/adminPath';
 
@@ -24,6 +25,8 @@ export default function DramaEditor() {
   const [drama, setDrama] = useState<Partial<Drama>>({});
   const [season, setSeason] = useState<Partial<S>>({});
   const [msg, setMsg] = useState<string | null>(null);
+  const [delDrama, setDelDrama] = useState(false);
+  const [typed, setTyped] = useState('');
 
   useEffect(() => {
     if (!st.data) return;
@@ -63,6 +66,19 @@ export default function DramaEditor() {
       nav(`${ADMIN}/episodes/${r.id}`);
     } catch (e) { setMsg(errorText(e)); }
   };
+  const deleteSeason = async () => {
+    if (!current || !confirm(`${current.title} : ${CONFIRM.season}`)) return;
+    try { await removeContent('season', current.id); setSeasonId(null); setMsg(`${current.title} supprimée`); await st.reload(); }
+    catch (e) { setMsg(errorText(e)); }
+  };
+  const deleteEpisode = async (e: Ep) => {
+    if (!confirm(`Épisode ${e.number} : ${CONFIRM.episode}`)) return;
+    try { await removeContent('episode', e.id); setMsg(`Épisode ${e.number} supprimé`); await st.reload(); }
+    catch (err) { setMsg(errorText(err)); }
+  };
+  const deleteDrama = async () => {
+    try { await removeContent('drama', dramaId!); nav(`${ADMIN}/contenus`); } catch (e) { setMsg(errorText(e)); }
+  };
   const img = (target: 'drama-cover' | 'drama-banner' | 'season-cover') => async (f?: File) => {
     if (!f) return;
     try {
@@ -79,93 +95,140 @@ export default function DramaEditor() {
   const totalEp = st.data.seasons.reduce((a, s) => a + s.episodes.length, 0);
   const coins = st.data.seasons.reduce((a, s) => a + s.episodes.reduce((b, e) => b + e.coins_earned, 0), 0);
 
+  const allEps = st.data.seasons.flatMap((x) => x.episodes);
+  const checklist = [
+    { ok: d.status === 'published' || d.status === 'archived', label: 'Série « En ligne » (Fiche de la série → État → Enregistrer)' },
+    { ok: st.data.seasons.some((x) => x.status === 'published'), label: 'Au moins une saison « Publiée » (Réglages de la saison)' },
+    { ok: allEps.length > 0 && allEps.every((e) => e.video_status === 'ready'), label: 'Une vidéo envoyée sur chaque épisode' },
+    { ok: allEps.some((e) => e.publish_at && new Date(e.publish_at) <= new Date()), label: 'Au moins un épisode publié' },
+    { ok: !!d.cover_url, label: 'Une affiche (conseillé)' },
+  ];
+
   return (
     <div className="admin-page">
       <header className="admin-head">
         <div><Link to={`${ADMIN}/contenus`} className="muted small">‹ Toutes les séries</Link><h1>{d.title}</h1></div>
-        <Link to={`/serie/${d.slug}`} target="_blank" className="btn-small ghost">Voir côté membre</Link>
+        <Link to={`/serie/${d.slug}`} target="_blank" className="btn-small ghost">Voir comme un membre</Link>
       </header>
       <Notice msg={msg} onClose={() => setMsg(null)} />
-      <div className="stats">
-        <Stat label="Vues" value={compact(d.views_count)} /><Stat label="Likes" value={compact(d.likes_count)} />
-        <Stat label="Membres qui suivent" value={compact(d.follows_count)} />
-        <Stat label="Épisodes" value={`${num(d.total_episodes)} en ligne / ${num(totalEp)}`} />
-        <Stat label="Pièces dépensées" value={compact(coins)} />
-      </div>
 
-      <Panel title="Fiche de la série" actions={<button className="btn-primary" onClick={saveDrama}>Enregistrer</button>}>
+      {checklist.some((c) => !c.ok) && (
+        <Panel title="Pour que les membres voient la série">
+          <ul className="steps">{checklist.map((c) => <li key={c.label} className={c.ok ? 'ok' : ''}>{c.label}</li>)}</ul>
+        </Panel>
+      )}
+
+      <Panel title="1. Fiche de la série" actions={<button className="btn-primary" onClick={saveDrama}>Enregistrer</button>}>
         <div className="form-grid">
           <label>Titre<input value={drama.title ?? ''} onChange={(e) => setDrama({ ...drama, title: e.target.value })} /></label>
-          <label>Statut<select value={drama.status ?? 'draft'} onChange={(e) => setDrama({ ...drama, status: e.target.value })}>
-            <option value="draft">Brouillon (invisible)</option><option value="upcoming">Bientôt (réservable)</option>
-            <option value="published">Publiée</option><option value="archived">Archivée (masquée de l’accueil)</option></select></label>
-          <label>Date de sortie (séries « Bientôt »)<input type="datetime-local" value={drama.release_at ? drama.release_at.slice(0, 16) : ''}
-            onChange={(e) => setDrama({ ...drama, release_at: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
-          <label>Langue de la série<select value={drama.language ?? 'fr'} onChange={(e) => setDrama({ ...drama, language: e.target.value as 'fr' | 'en' })}>
-            <option value="fr">Français (catalogue FR)</option><option value="en">English (catalogue EN)</option></select></label>
-          <label>Version<select value={drama.audio ?? 'VF'} onChange={(e) => setDrama({ ...drama, audio: e.target.value })}>
-            <option value="VF">VF (doublée)</option><option value="VOSTFR">VOSTFR</option><option value="VO">VO (version originale)</option></select></label>
-          <label>Badge<select value={drama.badge ?? ''} onChange={(e) => setDrama({ ...drama, badge: e.target.value || null })}>
-            <option value="">Aucun</option><option value="tendance">Tendance</option><option value="nouveau">Nouveau</option>
-            <option value="exclusif">Exclusif</option><option value="abonnes">Abonnés</option></select></label>
-          <label>Catégories (séparées par des virgules)<input value={(drama.categories ?? []).join(', ')}
-            onChange={(e) => setDrama({ ...drama, categories: e.target.value.split(',').map((c) => c.trim()).filter(Boolean) })} /></label>
-          <label className="switch"><input type="checkbox" checked={!!drama.subscribers_only}
-            onChange={(e) => setDrama({ ...drama, subscribers_only: e.target.checked })} />Réservée aux abonnés</label>
-          <label className="full">Synopsis<textarea rows={4} value={drama.synopsis ?? ''} onChange={(e) => setDrama({ ...drama, synopsis: e.target.value })} /></label>
+          <label>État<select value={drama.status ?? 'draft'} onChange={(e) => setDrama({ ...drama, status: e.target.value })}>
+            <option value="draft">Brouillon (invisible)</option><option value="published">En ligne</option>
+            <option value="upcoming">Bientôt (réservable)</option><option value="archived">Archivée (masquée de l’accueil)</option></select></label>
+          <label className="full">Synopsis<textarea rows={3} value={drama.synopsis ?? ''} onChange={(e) => setDrama({ ...drama, synopsis: e.target.value })} /></label>
           <label>Affiche (verticale)<input type="file" accept="image/*" onChange={(e) => void img('drama-cover')(e.target.files?.[0])} />
             {drama.cover_url && <img src={drama.cover_url} alt="" className="preview" />}</label>
-          <label>Bannière (horizontale)<input type="file" accept="image/*" onChange={(e) => void img('drama-banner')(e.target.files?.[0])} />
-            {drama.banner_url && <img src={drama.banner_url} alt="" className="preview wide" />}</label>
         </div>
+        <details className="more"><summary>Plus d’options</summary>
+          <div className="form-grid">
+            <label>Langue de la série<select value={drama.language ?? 'fr'} onChange={(e) => setDrama({ ...drama, language: e.target.value as 'fr' | 'en' })}>
+              <option value="fr">Français (catalogue FR)</option><option value="en">English (catalogue EN)</option></select></label>
+            <label>Version<select value={drama.audio ?? 'VF'} onChange={(e) => setDrama({ ...drama, audio: e.target.value })}>
+              <option value="VF">VF (doublée)</option><option value="VOSTFR">VOSTFR</option><option value="VO">VO (version originale)</option></select></label>
+            <label>Badge<select value={drama.badge ?? ''} onChange={(e) => setDrama({ ...drama, badge: e.target.value || null })}>
+              <option value="">Aucun</option><option value="tendance">Tendance</option><option value="nouveau">Nouveau</option>
+              <option value="exclusif">Exclusif</option><option value="abonnes">Abonnés</option></select></label>
+            <label>Catégories (séparées par des virgules)<input value={(drama.categories ?? []).join(', ')}
+              onChange={(e) => setDrama({ ...drama, categories: e.target.value.split(',').map((c) => c.trim()).filter(Boolean) })} /></label>
+            <label>Date de sortie (séries « Bientôt »)<input type="datetime-local" value={drama.release_at ? drama.release_at.slice(0, 16) : ''}
+              onChange={(e) => setDrama({ ...drama, release_at: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
+            <label className="switch"><input type="checkbox" checked={!!drama.subscribers_only}
+              onChange={(e) => setDrama({ ...drama, subscribers_only: e.target.checked })} />Réservée aux abonnés VIP</label>
+            <label>Bannière (horizontale)<input type="file" accept="image/*" onChange={(e) => void img('drama-banner')(e.target.files?.[0])} />
+              {drama.banner_url && <img src={drama.banner_url} alt="" className="preview wide" />}</label>
+          </div>
+        </details>
       </Panel>
 
-      <Panel title="Saisons" actions={<button className="btn-primary" onClick={nextSeason}>+ Saison suivante</button>}>
+      <Panel title="2. Saisons et épisodes" actions={<button className="btn-secondary" onClick={nextSeason}>+ Saison suivante</button>}>
         <div className="tabs">
-          {st.data.seasons.map((s) => (
-            <button key={s.id} className={s.id === seasonId ? 'active' : ''} onClick={() => setSeasonId(s.id)}>
-              {s.title} <small>({s.episodes.length}/{s.planned_episodes})</small></button>
+          {st.data.seasons.map((x) => (
+            <button key={x.id} className={x.id === seasonId ? 'active' : ''} onClick={() => setSeasonId(x.id)}>
+              {x.title} <small>({x.episodes.length}/{x.planned_episodes})</small></button>
           ))}
         </div>
+        {st.data.seasons.length === 0 && <p className="muted">Aucune saison : appuyez sur « + Saison suivante ».</p>}
         {current && (
           <>
-            <div className="form-grid">
-              <label>Nom de la saison<input value={season.title ?? ''} onChange={(e) => setSeason({ ...season, title: e.target.value })} /></label>
-              <label>Nombre d’épisodes prévus<input type="number" min={1} max={500} value={season.planned_episodes ?? 1}
-                onChange={(e) => setSeason({ ...season, planned_episodes: Number(e.target.value) })} /></label>
-              <label>Épisodes gratuits {current.number === 1 && <small>(minimum 5)</small>}<input type="number"
-                min={current.number === 1 ? 5 : 0} value={season.free_episodes ?? 0} onChange={(e) => setSeason({ ...season, free_episodes: Number(e.target.value) })} /></label>
-              <label>Statut<select value={season.status ?? 'draft'} onChange={(e) => setSeason({ ...season, status: e.target.value })}>
-                <option value="draft">Brouillon</option><option value="published">Publiée</option></select></label>
-              <label className="full">Résumé de la saison<textarea rows={2} value={season.synopsis ?? ''} onChange={(e) => setSeason({ ...season, synopsis: e.target.value })} /></label>
-              <label>Image de couverture<input type="file" accept="image/*" onChange={(e) => void img('season-cover')(e.target.files?.[0])} />
-                {season.cover_url && <img src={season.cover_url} alt="" className="preview" />}</label>
-            </div>
             <div className="row">
-              <button className="btn-secondary" onClick={saveSeason}>Enregistrer la saison</button>
-              <button className="btn-primary" onClick={nextEpisode}>+ Épisode suivant ({current.episodes.length + 1})</button>
+              <button className="btn-primary" onClick={nextEpisode}>+ Ajouter l’épisode {current.episodes.length + 1}</button>
+              <span className="muted small">{current.status === 'published' ? '✓ Saison publiée' : 'Saison en brouillon : publiez-la dans ses réglages'}</span>
             </div>
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>N°</th><th>Titre</th><th>Vidéo</th><th>Publication</th><th>Vues</th><th>Likes</th><th>Commentaires</th>
-                  <th>Déblocages pièces</th><th>Déblocages pub</th><th>Pièces</th></tr></thead>
+                <thead><tr><th>N°</th><th>Titre</th><th>Vidéo</th><th>État</th><th>Vues</th><th></th></tr></thead>
                 <tbody>
                   {current.episodes.map((e) => (
-                    <tr key={e.id} className="clickable" onClick={() => nav(`${ADMIN}/episodes/${e.id}`)}>
+                    <tr key={e.id}>
                       <td>{e.number}{e.number <= current.free_episodes && <small className="tag">gratuit</small>}</td>
-                      <td><Link to={`${ADMIN}/episodes/${e.id}`}>{e.title ?? `Épisode ${e.number}`}</Link></td>
+                      <td>{e.title ?? `Épisode ${e.number}`}</td>
                       <td><span className={`tag ${e.video_status}`}>{VIDEO[e.video_status]}</span></td>
-                      <td>{pubState(e)}</td><td>{num(e.views)}</td><td>{num(e.likes)}</td><td>{num(e.comments)}</td>
-                      <td>{num(e.coin_unlocks)}</td><td>{num(e.ad_unlocks)}</td><td>{num(e.coins_earned)}</td>
+                      <td>{pubState(e)}</td><td>{num(e.views)}</td>
+                      <td className="row-actions">
+                        <button className="btn-small" onClick={() => nav(`${ADMIN}/episodes/${e.id}`)}>Modifier</button>
+                        <button className="btn-small danger" onClick={() => void deleteEpisode(e)}>Supprimer</button>
+                      </td>
                     </tr>
                   ))}
-                  {current.episodes.length === 0 && <tr><td colSpan={10} className="muted">Aucun épisode : cliquez sur « Épisode suivant ».</td></tr>}
+                  {current.episodes.length === 0 && <tr><td colSpan={6} className="muted">Aucun épisode : appuyez sur « + Ajouter l’épisode 1 ».</td></tr>}
                 </tbody>
               </table>
             </div>
+            <details className="more"><summary>Réglages de {current.title}</summary>
+              <div className="form-grid">
+                <label>Statut<select value={season.status ?? 'draft'} onChange={(e) => setSeason({ ...season, status: e.target.value })}>
+                  <option value="draft">Brouillon</option><option value="published">Publiée</option></select></label>
+                <label>Nom de la saison<input value={season.title ?? ''} onChange={(e) => setSeason({ ...season, title: e.target.value })} /></label>
+                <label>Nombre d’épisodes prévus<input type="number" min={1} max={500} value={season.planned_episodes ?? 1}
+                  onChange={(e) => setSeason({ ...season, planned_episodes: Number(e.target.value) })} /></label>
+                <label>Épisodes gratuits {current.number === 1 && <small>(minimum 5)</small>}<input type="number"
+                  min={current.number === 1 ? 5 : 0} value={season.free_episodes ?? 0} onChange={(e) => setSeason({ ...season, free_episodes: Number(e.target.value) })} /></label>
+                <label className="full">Résumé de la saison<textarea rows={2} value={season.synopsis ?? ''} onChange={(e) => setSeason({ ...season, synopsis: e.target.value })} /></label>
+                <label>Image de couverture<input type="file" accept="image/*" onChange={(e) => void img('season-cover')(e.target.files?.[0])} />
+                  {season.cover_url && <img src={season.cover_url} alt="" className="preview" />}</label>
+              </div>
+              <div className="row">
+                <button className="btn-primary" onClick={saveSeason}>Enregistrer la saison</button>
+                <button className="btn-small danger" onClick={() => void deleteSeason()}>Supprimer {current.title}</button>
+              </div>
+            </details>
           </>
         )}
       </Panel>
+
+      <details className="more"><summary>Statistiques de la série</summary>
+        <div className="stats">
+          <Stat label="Vues" value={compact(d.views_count)} /><Stat label="Likes" value={compact(d.likes_count)} />
+          <Stat label="Membres qui suivent" value={compact(d.follows_count)} />
+          <Stat label="Épisodes" value={`${num(d.total_episodes)} en ligne / ${num(totalEp)}`} />
+          <Stat label="Pièces dépensées" value={compact(coins)} />
+        </div>
+        {current && <table className="table"><thead><tr><th>Épisode</th><th>Vues</th><th>Likes</th><th>Commentaires</th><th>Déblocages pièces</th><th>Déblocages pub</th><th>Pièces</th></tr></thead>
+          <tbody>{current.episodes.map((e) => <tr key={e.id}><td>{e.number}</td><td>{num(e.views)}</td><td>{num(e.likes)}</td><td>{num(e.comments)}</td>
+            <td>{num(e.coin_unlocks)}</td><td>{num(e.ad_unlocks)}</td><td>{num(e.coins_earned)}</td></tr>)}</tbody></table>}
+      </details>
+
+      <div className="danger-zone">
+        <h3>Supprimer la série</h3>
+        <p className="muted small">Efface la série entière : saisons, épisodes, vidéos, vues, likes et commentaires.</p>
+        <button className="btn-danger" onClick={() => { setDelDrama(true); setTyped(''); }}>Supprimer « {d.title} »</button>
+      </div>
+      {delDrama && (
+        <Modal title="Supprimer la série" onClose={() => setDelDrama(false)}>
+          <p>Toute la série « <b>{d.title}</b> » sera effacée définitivement ({st.data.seasons.length} saison(s), {totalEp} épisode(s)).</p>
+          <label>Pour confirmer, écrivez SUPPRIMER<input value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
+          <button className="btn-danger" disabled={typed.trim().toUpperCase() !== 'SUPPRIMER'} onClick={() => void deleteDrama()}>Supprimer définitivement</button>
+        </Modal>
+      )}
     </div>
   );
 }

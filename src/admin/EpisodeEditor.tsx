@@ -8,6 +8,7 @@ import { addDays, dateTimeFr, duration, isoDay, num } from '../lib/format';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { Notice, Panel, Stat, TimeChart, useAsync } from './ui';
 import { ADMIN } from '../lib/adminPath';
+import { CONFIRM, removeContent } from './remove';
 
 type E = { id: string; number: number; title: string | null; synopsis: string | null; thumbnail_url: string | null;
   video_id: string | null; video_status: string; duration_seconds: number | null; coin_price: number; publish_at: string | null;
@@ -102,6 +103,10 @@ export default function EpisodeEditor() {
       else nav(`${ADMIN}/episodes/${r.id}`);
     } catch (e) { setMsg(errorText(e)); }
   };
+  const deleteEpisode = async () => {
+    if (!confirm(CONFIRM.episode)) return;
+    try { await removeContent('episode', episodeId!); nav(`${ADMIN}/contenus/${d.data!.drama.id}`); } catch (err) { setMsg(errorText(err)); }
+  };
   const loadPreview = async () => {
     const r = await callFn<{ url?: string; error?: string; reason?: string }>('playback', { episodeId });
     if (r.data.url) setPreview(r.data.url); else setMsg(errorText(r.data.reason ?? r.data.error));
@@ -128,53 +133,65 @@ export default function EpisodeEditor() {
       </header>
       <Notice msg={msg} onClose={() => setMsg(null)} />
 
-      <div className="stats">
-        <Stat label="Vues" value={num(e.views_count)} /><Stat label="Likes" value={num(e.likes_count)} />
-        <Stat label="Commentaires" value={num(e.comments_count)} />
-        <Stat label="Déblocages" value={`${num(d.data.unlocks.coins)} pièces · ${num(d.data.unlocks.ad)} pub`} sub={`${num(d.data.coins_earned)} pièces dépensées`} />
-        <Stat label="Statut" value={online ? 'En ligne' : scheduled ? 'Programmé' : 'Brouillon'} sub={e.publish_at ? dateTimeFr(e.publish_at) : undefined}
-          tone={online ? 'good' : undefined} />
-        <Stat label="Accès" value={e.number <= season.free_episodes ? 'Gratuit' : `${e.coin_price} pièces`} />
-      </div>
-
-      <Panel title="Vidéo">
-        <p>État : <b>{e.video_status === 'ready' ? `Prête (${duration(e.duration_seconds)})` : e.video_status === 'error' ? 'Erreur, renvoyez la vidéo' : 'Aucune vidéo'}</b></p>
-        <p className="muted small">Fichier MP4 vertical, {config?.video_max_mb ?? 50} Mo maximum par épisode (720p conseillé).</p>
+      <Panel title="1. Vidéo">
+        <p>État : <b>{e.video_status === 'ready' ? `✓ Prête (${duration(e.duration_seconds)})` : e.video_status === 'error' ? 'Erreur, renvoyez la vidéo' : 'Aucune vidéo'}</b></p>
         <label className="upload">{e.video_id ? 'Remplacer la vidéo' : 'Envoyer la vidéo'}
           <input type="file" accept="video/*" disabled={progress !== null} onChange={(ev) => void uploadVideo(ev.target.files?.[0])} /></label>
+        <p className="muted small">MP4 vertical, {config?.video_max_mb ?? 50} Mo maximum (720p conseillé).</p>
         {progress !== null && <><progress max={100} value={progress} /><small>{progress} % envoyé — ne fermez pas la page</small></>}
         {e.video_status === 'ready' && !preview && <button className="btn-small ghost" onClick={loadPreview}>Prévisualiser</button>}
         {preview && <div className="admin-preview"><VideoPlayer src={preview} maxQuality={1080} startAt={0} poster={e.thumbnail_url}
           onProgress={() => undefined} onEnded={() => undefined} /></div>}
       </Panel>
 
-      <Panel title="Informations" actions={<button className="btn-primary" onClick={save}>Enregistrer</button>}>
+      <Panel title="2. Informations" actions={<button className="btn-primary" onClick={save}>Enregistrer</button>}>
         <div className="form-grid">
           <label>Titre<input value={form.title ?? ''} onChange={(ev) => setForm({ ...form, title: ev.target.value })} /></label>
-          <label>Prix en pièces<input type="number" min={0} value={form.coin_price ?? 60} onChange={(ev) => setForm({ ...form, coin_price: Number(ev.target.value) })} /></label>
-          <label>Avant-première abonnés jusqu’au (facultatif)<input type="datetime-local" value={toLocal(form.early_access_until ?? null)}
-            onChange={(ev) => setForm({ ...form, early_access_until: ev.target.value ? new Date(ev.target.value).toISOString() : null })} /></label>
-          <label className="full">Résumé<textarea rows={3} value={form.synopsis ?? ''} onChange={(ev) => setForm({ ...form, synopsis: ev.target.value })} /></label>
-          <label>Miniature<input type="file" accept="image/*" onChange={(ev) => void thumb(ev.target.files?.[0])} />
+          <label>Miniature (facultatif)<input type="file" accept="image/*" onChange={(ev) => void thumb(ev.target.files?.[0])} />
             {form.thumbnail_url && <img src={form.thumbnail_url} alt="" className="preview" />}</label>
+          <label className="full">Résumé (facultatif)<textarea rows={2} value={form.synopsis ?? ''} onChange={(ev) => setForm({ ...form, synopsis: ev.target.value })} /></label>
         </div>
+        <details className="more"><summary>Prix et avant-première</summary>
+          <div className="form-grid">
+            <label>Prix en pièces {e.number <= season.free_episodes && <small>(épisode gratuit)</small>}<input type="number" min={0} value={form.coin_price ?? 60}
+              onChange={(ev) => setForm({ ...form, coin_price: Number(ev.target.value) })} /></label>
+            <label>Réservé aux abonnés jusqu’au (facultatif)<input type="datetime-local" value={toLocal(form.early_access_until ?? null)}
+              onChange={(ev) => setForm({ ...form, early_access_until: ev.target.value ? new Date(ev.target.value).toISOString() : null })} /></label>
+          </div>
+        </details>
       </Panel>
 
-      <Panel title="Publication">
+      <Panel title="3. Publication">
+        <p>État : <b>{online ? `✓ En ligne depuis le ${dateTimeFr(e.publish_at!)}` : scheduled ? `Programmé le ${dateTimeFr(e.publish_at!)}` : 'Brouillon (invisible)'}</b></p>
         <div className="row wrap">
           <button className="btn-primary" disabled={e.video_status !== 'ready' || !!online} onClick={publish(new Date().toISOString(), 'Épisode en ligne')}>Publier maintenant</button>
-          <input type="datetime-local" value={schedule} onChange={(ev) => setSchedule(ev.target.value)} aria-label="Date de publication" />
-          <button className="btn-secondary" disabled={e.video_status !== 'ready' || !schedule} onClick={publish(schedule ? new Date(schedule).toISOString() : null, 'Publication programmée')}>Programmer</button>
-          {e.publish_at && <button className="btn-small ghost" onClick={publish(null, 'Épisode dépublié')}>Dépublier</button>}
-          <button className="btn-small danger" onClick={() => { if (confirm('Supprimer cet épisode et ses statistiques ?')) void run(async () => { await rpc('admin_delete_episode', { p_episode: episodeId }); nav(`${ADMIN}/contenus/${drama.id}`); })(); }}>Supprimer</button>
+          {e.publish_at && <button className="btn-small ghost" onClick={publish(null, 'Épisode retiré (brouillon)')}>Retirer de la publication</button>}
         </div>
-        <p className="muted small">Les membres qui suivent la série sont prévenus automatiquement à l’heure de publication.</p>
+        {e.video_status !== 'ready' && <p className="muted small">Envoyez d’abord la vidéo (étape 1).</p>}
+        <details className="more"><summary>Programmer à une date</summary>
+          <div className="row wrap">
+            <input type="datetime-local" value={schedule} onChange={(ev) => setSchedule(ev.target.value)} aria-label="Date de publication" />
+            <button className="btn-secondary" disabled={e.video_status !== 'ready' || !schedule} onClick={publish(schedule ? new Date(schedule).toISOString() : null, 'Publication programmée')}>Programmer</button>
+          </div>
+        </details>
+        <p className="muted small">Les membres qui suivent la série sont prévenus à l’heure de publication.</p>
       </Panel>
 
-      <Panel title="30 derniers jours">
+      <details className="more"><summary>Statistiques de l’épisode</summary>
+        <div className="stats">
+          <Stat label="Vues" value={num(e.views_count)} /><Stat label="Likes" value={num(e.likes_count)} />
+          <Stat label="Commentaires" value={num(e.comments_count)} />
+          <Stat label="Déblocages" value={`${num(d.data.unlocks.coins)} pièces · ${num(d.data.unlocks.ad)} pub`} sub={`${num(d.data.coins_earned)} pièces dépensées`} />
+          <Stat label="Accès" value={e.number <= season.free_episodes ? 'Gratuit' : `${e.coin_price} pièces`} />
+        </div>
         {series.data && <TimeChart data={series.data} x="day" y="views" kind="bar" />}
-        <p className="muted small">Likes : {num(series.data?.reduce((a, x) => a + Number(x.likes), 0))} · commentaires : {num(series.data?.reduce((a, x) => a + Number(x.comments), 0))}</p>
-      </Panel>
+      </details>
+
+      <div className="danger-zone">
+        <h3>Supprimer l’épisode</h3>
+        <p className="muted small">Efface la vidéo, les vues, les likes et les commentaires. Les épisodes suivants sont renumérotés.</p>
+        <button className="btn-danger" onClick={() => void deleteEpisode()}>Supprimer l’épisode {e.number}</button>
+      </div>
     </div>
   );
 }

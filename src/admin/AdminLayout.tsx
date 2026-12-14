@@ -3,18 +3,22 @@ import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { ADMIN } from '../lib/adminPath';
 
-const NAV = [
-  { to: ADMIN, label: 'Tableau de bord', end: true },
-  { to: `${ADMIN}/recettes`, label: 'Recettes' },
-  { to: `${ADMIN}/membres`, label: 'Membres' },
-  { to: `${ADMIN}/notifications`, label: 'Notifications' },
-  { to: `${ADMIN}/contenus`, label: 'Séries et épisodes' },
-  { to: `${ADMIN}/moderation`, label: 'Modération' },
-  { to: `${ADMIN}/offres`, label: 'Prix et promotions' },
-  { to: `${ADMIN}/quetes`, label: 'Quêtes' },
-  { to: `${ADMIN}/publicites`, label: 'Publicités' },
-  { to: `${ADMIN}/engagement`, label: 'Jeux et accueil' },
-  { to: `${ADMIN}/parametres`, label: 'Paramètres et journal' },
+// Menu regroupé par usage : publier, gérer le public, gagner de l’argent, récompenser, régler
+const NAV: { group: string; items: { to: string; label: string; end?: boolean }[] }[] = [
+  { group: '', items: [{ to: ADMIN, label: 'Accueil', end: true }] },
+  { group: 'Publier', items: [{ to: `${ADMIN}/contenus`, label: 'Séries et épisodes' }] },
+  { group: 'Public', items: [
+    { to: `${ADMIN}/membres`, label: 'Membres' },
+    { to: `${ADMIN}/notifications`, label: 'Notifications' },
+    { to: `${ADMIN}/moderation`, label: 'Commentaires signalés' }] },
+  { group: 'Argent', items: [
+    { to: `${ADMIN}/recettes`, label: 'Recettes' },
+    { to: `${ADMIN}/offres`, label: 'Prix et promotions' },
+    { to: `${ADMIN}/publicites`, label: 'Publicités' }] },
+  { group: 'Récompenses', items: [
+    { to: `${ADMIN}/quetes`, label: 'Quêtes' },
+    { to: `${ADMIN}/engagement`, label: 'Jeux et accueil' }] },
+  { group: 'Réglages', items: [{ to: `${ADMIN}/parametres`, label: 'Paramètres et journal' }] },
 ];
 
 export default function AdminLayout() {
@@ -24,7 +28,12 @@ export default function AdminLayout() {
     <div className="admin">
       <aside className="admin-nav">
         <Link to={ADMIN} className="admin-brand">Drama Flow <small>Super admin</small></Link>
-        <nav>{NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}</nav>
+        <nav>{NAV.map((g) => (
+          <div key={g.group || 'home'} className="admin-nav-group">
+            {g.group && <small>{g.group}</small>}
+            {g.items.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}
+          </div>
+        ))}</nav>
         <div className="admin-foot">
           <small>{profile?.email}</small>
           <button className="link" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>Thème {theme === 'dark' ? 'clair' : 'sombre'}</button>

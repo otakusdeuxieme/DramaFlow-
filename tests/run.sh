@@ -13,4 +13,5 @@ $Q -f ../supabase/migrations/0006_storage.sql >/dev/null
 $Q -f ../supabase/seed.sql >/dev/null
 $Q -f ../supabase/migrations/0007_evolutions.sql >/dev/null
 $Q -f ../supabase/migrations/0008_invitations_langues_bannieres.sql >/dev/null
+$Q -f ../supabase/migrations/0009_suppressions.sql >/dev/null
 $Q -t -f tests.sql 2>&1 | grep -E "ok -|FAILED|ERROR|TOUS"

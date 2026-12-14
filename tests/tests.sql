@@ -425,6 +425,33 @@ select t.ok((select locale from profiles where id = '00000000-0000-0000-0000-000
 insert into dramas (slug, title, language) values ('english-one', 'English drama', 'en');
 select t.ok((select language from dramas where slug = 'heritier') = 'fr', 'drama français par défaut');
 
+-- ---------------------------------------------------------------- 0009 : suppressions
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false);
+select admin_create_season((select id from dramas where slug = 'heritier'));
+select id as s3 from seasons where drama_id = (select id from dramas where slug = 'heritier') and number = 3 \gset
+select admin_next_episode(:'s3'); select admin_next_episode(:'s3'); select admin_next_episode(:'s3');
+select id as e2 from episodes where season_id = :'s3' and number = 2 \gset
+reset role;
+update episodes set video_id = 'sb:heritier/test.mp4' where id = :'e2';
+set role authenticated;
+select t.ok((admin_delete_episode(:'e2') -> 'videos' ->> 0) = 'heritier/test.mp4', 'suppression épisode : fichier vidéo à retirer');
+select t.ok((select array_agg(number order by number) from episodes where season_id = :'s3') = '{1,2}'
+            and exists (select 1 from episodes where season_id = :'s3' and number = 2 and title = 'Épisode 2'), 'numéros et titres recalés');
+select id as s2 from seasons where drama_id = (select id from dramas where slug = 'heritier') and number = 2 \gset
+select admin_delete_season(:'s2');
+select t.ok((select array_agg(number order by number) from seasons where drama_id = (select id from dramas where slug = 'heritier')) = '{1,2}'
+            and exists (select 1 from seasons where id = :'s3' and number = 2 and title = 'Saison 2'), 'saison supprimée, saison 3 devient 2');
+select id as s1id from seasons where drama_id = (select id from dramas where slug = 'heritier') and number = 1 \gset
+select admin_delete_season(:'s1id');
+select t.ok((select free_episodes >= 5 and number = 1 from seasons where id = :'s3'), 'nouvelle saison 1 : 5 épisodes gratuits minimum');
+select t.ok((admin_delete_drama((select id from dramas where slug = 'english-one')) ->> 'ok')::boolean, 'série supprimée');
+select t.ok(not exists (select 1 from dramas where slug = 'english-one'), 'série absente');
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select t.expect_error($q$select admin_delete_drama((select id from dramas limit 1))$q$, 'forbidden');
+reset role;
+
 -- ---------------------------------------------------------------- suppression de compte : l’historique financier reste
 delete from auth.users where id = '00000000-0000-0000-0000-0000000000b1';
 select t.ok((select count(*) from orders where customer_email = 'binta@test.bf' and user_id is null) = 2,
