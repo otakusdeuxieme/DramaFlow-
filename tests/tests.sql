@@ -249,10 +249,9 @@ select create_order('coins_1000') ->> 'id' as order_binta2 \gset
 reset role;
 select activate_order(:'order_binta');
 select activate_order(:'order_binta2');
-select t.ok((select coin_balance from profiles where id = '00000000-0000-0000-0000-0000000000b1') = 135 + 100 + 1000,
-            'filleul : bienvenue + parrainage + pack');
-select t.ok(exists (select 1 from coin_transactions where user_id = '00000000-0000-0000-0000-0000000000a1'
-                    and reason = 'referral'), 'parrain récompensé');
+select t.ok((select coin_balance from profiles where id = '00000000-0000-0000-0000-0000000000b1') = 135 + 1000,
+            'filleul : bienvenue + pack (plus de bonus au premier abonnement)');
+select t.ok(not exists (select 1 from coin_transactions where reason = 'referral'), 'ancien parrainage supprimé');
 select t.ok((select current_period_end > now() + interval '29 days' from subscriptions
               where user_id = '00000000-0000-0000-0000-0000000000b1'), 'mensuel 30 jours');
 

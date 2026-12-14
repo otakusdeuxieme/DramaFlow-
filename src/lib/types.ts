@@ -38,7 +38,7 @@ export type PublicConfig = {
   checkin_rewards: number[]; checkin_window_hours: number; checkin_reset_hours: number; ad_unlock_limit: number;
   ad_unlock_min_seconds: number; ad_reward_min_seconds: number; ad_reward_coins: number; ad_reward_limit: number;
   checkin_boost_enabled: boolean; ad_unlock_ads: number; guest_coins: number; signup_bonus: number; invite_reward: number; house_ad_url: string; vapid_public_key: string; video_max_mb: number;
-  maintenance_mode: boolean; referral_reward: number; reservation_reward: number; welcome_bonus: number;
+  maintenance_mode: boolean; reservation_reward: number; welcome_bonus: number;
 };
 
 /** Colonnes d’épisode lisibles par les membres (video_id n’est jamais exposé : ne pas utiliser select('*')). */

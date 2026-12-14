@@ -3,7 +3,7 @@ import { errorText, rpc } from '../lib/supabase';
 import { num } from '../lib/format';
 import { Modal, Notice, Panel, useAsync } from './ui';
 
-type Quest = { code: string; title: string; description: string | null; reward: number; period: 'once' | 'daily' | 'interval';
+type Quest = { code: string; title: string; title_en: string | null; description: string | null; description_en: string | null; reward: number; period: 'once' | 'daily' | 'interval';
   repeat_hours: number | null; target: number; action_url: string | null; kind: string; vip_only: boolean; active: boolean; sort: number };
 type Row = { quest: Quest; claims: number; coins_given: number };
 
@@ -11,7 +11,7 @@ const KIND: Record<string, string> = {
   link: 'Ouvrir un lien (réseaux sociaux, site…)', share: 'Partager l’application', visit: 'Action dans l’application (suivie automatiquement)',
   seasons_completed: 'Saisons regardées en entier',
 };
-const EMPTY: Quest = { code: '', title: '', description: '', reward: 10, period: 'daily', repeat_hours: null, target: 1,
+const EMPTY: Quest = { code: '', title: '', title_en: '', description: '', description_en: '', reward: 10, period: 'daily', repeat_hours: null, target: 1,
   action_url: '', kind: 'link', vip_only: false, active: true, sort: 20 };
 
 const freq = (q: Quest) => q.period === 'once' ? 'Une seule fois par compte' : q.period === 'daily' ? 'Chaque jour'
@@ -63,7 +63,9 @@ export default function Quests() {
         <Modal title={edit.code ? 'Modifier la quête' : 'Nouvelle quête'} onClose={() => setEdit(null)}>
           <div className="form-grid">
             <label className="full">Titre<input value={edit.title} onChange={(e) => set({ title: e.target.value })} /></label>
+            <label className="full">Titre en anglais (affiché quand l’application est en anglais)<input value={edit.title_en ?? ''} onChange={(e) => set({ title_en: e.target.value })} /></label>
             <label className="full">Description (facultatif)<input value={edit.description ?? ''} onChange={(e) => set({ description: e.target.value })} /></label>
+            <label className="full">Description en anglais (facultatif)<input value={edit.description_en ?? ''} onChange={(e) => set({ description_en: e.target.value })} /></label>
             <label>Type<select value={edit.kind} onChange={(e) => set({ kind: e.target.value })}>
               {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             <label>Lien « Aller » (https://… ou /page)<input value={edit.action_url ?? ''} onChange={(e) => set({ action_url: e.target.value })} /></label>

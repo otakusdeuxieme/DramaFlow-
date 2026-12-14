@@ -6,6 +6,9 @@
 -- -------------------------------------------------------------------------------------
 -- 1. Réglages
 -- -------------------------------------------------------------------------------------
+alter table quests add column if not exists title_en text, add column if not exists description_en text;
+
+
 insert into app_config (key, value, description) values
   ('guest_coins',   '35',  'Pièces affichées par défaut, versées à la création du compte'),
   ('signup_bonus',  '100', 'Pièces offertes pour la création du compte'),
@@ -22,7 +25,7 @@ language sql stable security definer set search_path = public as $$
   select json_object_agg(key, value) from app_config
    where key in ('checkin_rewards', 'checkin_window_hours', 'checkin_reset_hours', 'ad_unlock_limit',
                  'ad_unlock_min_seconds', 'ad_unlock_ads', 'ad_reward_min_seconds', 'ad_reward_coins', 'ad_reward_limit',
-                 'checkin_boost_enabled', 'house_ad_url', 'maintenance_mode', 'referral_reward',
+                 'checkin_boost_enabled', 'house_ad_url', 'maintenance_mode',
                  'reservation_reward', 'welcome_bonus', 'guest_coins', 'signup_bonus', 'invite_reward',
                  'vapid_public_key', 'video_max_mb');
 $$;
@@ -246,7 +249,8 @@ language sql stable security definer set search_path = public as $$
     'invites', invite_state(auth.uid()),
     'seasons', my_season_progress(),
     'quests', (select coalesce(json_agg(json_build_object(
-                  'code', q.code, 'title', q.title, 'description', q.description, 'reward', q.reward,
+                  'code', q.code, 'title', q.title, 'title_en', q.title_en, 'description', q.description,
+                  'description_en', q.description_en, 'reward', q.reward,
                   'period', q.period, 'repeat_hours', q.repeat_hours, 'target', q.target, 'kind', q.kind,
                   'vip_only', q.vip_only, 'action_url', q.action_url,
                   'progress', quest_progress_of(auth.uid(), q),
@@ -265,5 +269,72 @@ language sql stable security definer set search_path = public as $$
                 from game_offers g where g.active and (g.ends_at is null or g.ends_at > now())),
     'referral_code', (select referral_code from profiles where id = auth.uid()));
 $$;
+
+-- -------------------------------------------------------------------------------------
+-- 8. Ancien parrainage « au premier abonnement » supprimé (remplacé par les invitations)
+-- -------------------------------------------------------------------------------------
+delete from app_config where key = 'referral_reward';
+create or replace function public.activate_order(p_order uuid, p_provider_ref text default null)    -- interne
+returns json language plpgsql security definer set search_path = public as $$
+declare o orders%rowtype; pr products%rowtype;
+begin
+  update orders set status = 'paid', paid_at = now(), provider_ref = coalesce(p_provider_ref, provider_ref)
+   where id = p_order and status = 'pending' returning * into o;
+  if not found then return json_build_object('ok', true, 'already', true); end if;
+  select * into pr from products where sku = o.sku;
+  if o.user_id is null then return json_build_object('ok', true, 'orphan', true); end if;
+  if pr.kind = 'coins' then
+    perform apply_coins(o.user_id, pr.coins, 'purchase', o.id::text);
+  elsif pr.kind = 'lifetime_ad_free' then
+    update profiles set lifetime_ad_free = true where id = o.user_id;
+  elsif pr.kind = 'subscription' then
+    perform extend_subscription(o.user_id, pr.plan, pr.duration_days, 'purchase');
+  elsif pr.kind = 'gift' then
+    insert into gift_codes (code, user_id, plan, duration_days, order_id)
+    values (upper(substr(md5(gen_random_uuid()::text), 1, 10)), o.user_id, pr.plan, pr.duration_days, o.id);
+  end if;
+  if o.promo_code is not null then
+    update promo_codes set used_count = used_count + 1 where code = o.promo_code;
+  end if;
+  insert into notifications (user_id, type, title, body, data)
+  values (o.user_id, 'purchase', 'Paiement confirmé', pr.label, json_build_object('order', o.id));
+  return json_build_object('ok', true, 'sku', o.sku);
+end $$;
+
+-- -------------------------------------------------------------------------------------
+-- 9. Quêtes : titre et description en anglais (affichés quand l’application est en anglais)
+-- -------------------------------------------------------------------------------------
+update quests set title_en = case code
+  when 'follow_facebook' then 'Follow us on Facebook' when 'follow_tiktok' then 'Follow us on TikTok'
+  when 'view_2_dramas' then 'Browse 2 different series' when 'read_synopsis' then 'Read a series synopsis in full'
+  when 'visit_2_pages' then 'Visit 2 pages of the app' when 'read_3_posts' then 'Read 3 posts'
+  when 'share_app' then 'Share Drama Flow' when 'seasons_10' then 'Watch 10 full seasons' end
+ where title_en is null;
+update quests set description_en = 'Every episode must be watched at least halfway, without skipping.'
+ where code = 'seasons_10' and description_en is null;
+
+create or replace function public.admin_save_quest(p jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_code text := coalesce(nullif(p ->> 'code', ''), 'q_' || substr(md5(gen_random_uuid()::text), 1, 8));
+begin
+  perform assert_super_admin();
+  if coalesce(p ->> 'title', '') = '' then raise exception 'title_required'; end if;
+  insert into quests (code, title, title_en, description, description_en, reward, period, repeat_hours, target,
+                      action_url, kind, client_trackable, vip_only, active, sort)
+  values (v_code, p ->> 'title', nullif(p ->> 'title_en', ''), nullif(p ->> 'description', ''),
+          nullif(p ->> 'description_en', ''), (p ->> 'reward')::integer,
+          coalesce(p ->> 'period', 'daily'), nullif(p ->> 'repeat_hours', '')::integer,
+          greatest(coalesce((p ->> 'target')::integer, 1), 1), nullif(p ->> 'action_url', ''),
+          coalesce(p ->> 'kind', 'link'), coalesce(p ->> 'kind', 'link') <> 'seasons_completed',
+          coalesce((p ->> 'vip_only')::boolean, false), coalesce((p ->> 'active')::boolean, true),
+          coalesce((p ->> 'sort')::integer, 0))
+  on conflict (code) do update set title = excluded.title, title_en = excluded.title_en,
+    description = excluded.description, description_en = excluded.description_en,
+    reward = excluded.reward, period = excluded.period, repeat_hours = excluded.repeat_hours,
+    target = excluded.target, action_url = excluded.action_url, kind = excluded.kind,
+    client_trackable = excluded.client_trackable, vip_only = excluded.vip_only, active = excluded.active,
+    sort = excluded.sort;
+  perform audit('save_quest', v_code, p);
+end $$;
 
 revoke execute on function public.invite_state(uuid) from public, anon, authenticated;
