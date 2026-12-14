@@ -15,4 +15,11 @@ export const duration = (s: number | null | undefined) =>
   s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : '—';
 export const slugify = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80);
-export const PLAN_LABEL: Record<string, string> = { weekly: 'Hebdomadaire', monthly: 'Mensuel', yearly: 'Annuel' };
+export const PLAN_LABEL: Record<string, string> = { daily: 'VIP 24 h', weekly: 'Hebdomadaire', monthly: 'Mensuel', yearly: 'Annuel' };
+
+/** Prix facturé aujourd’hui (le nouveau prix s’applique automatiquement à sa date). */
+export const priceNow = (p: { price_fcfa: number; next_price_fcfa: number | null; next_price_at: string | null }) =>
+  p.next_price_at && p.next_price_fcfa && new Date(p.next_price_at) <= new Date() ? p.next_price_fcfa : p.price_fcfa;
+/** Promotion en cours : vrai tant que la date du nouveau prix n’est pas atteinte. */
+export const promoActive = (p: { next_price_fcfa: number | null; next_price_at: string | null }) =>
+  !!p.next_price_at && !!p.next_price_fcfa && new Date(p.next_price_at) > new Date();

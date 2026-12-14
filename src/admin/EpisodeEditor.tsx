@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import * as tus from 'tus-js-client';
-import { callFn, errorText, rpc, supabase } from '../lib/supabase';
+import { callFn, errorText, rpc, supabase, SUPABASE_ANON, SUPABASE_URL } from '../lib/supabase';
+import { useConfig } from '../hooks/useConfig';
 import { uploadImage } from '../lib/upload';
 import { addDays, dateTimeFr, duration, isoDay, num } from '../lib/format';
 import { VideoPlayer } from '../components/VideoPlayer';
@@ -14,11 +15,21 @@ type Data = { episode: E; season: { id: string; number: number; title: string; p
   drama: { id: string; title: string; slug: string }; prev_id: string | null; next_id: string | null; season_count: number;
   unlocks: { coins: number; ad: number }; coins_earned: number };
 
+/** Durée de la vidéo lue dans le navigateur avant l’envoi (en secondes). */
+const videoDuration = (file: File) => new Promise<number>((resolve) => {
+  const v = document.createElement('video');
+  v.preload = 'metadata';
+  v.onloadedmetadata = () => { resolve(Math.round(v.duration || 0)); URL.revokeObjectURL(v.src); };
+  v.onerror = () => resolve(0);
+  v.src = URL.createObjectURL(file);
+});
+
 const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
 
 export default function EpisodeEditor() {
   const { episodeId } = useParams();
   const nav = useNavigate();
+  const config = useConfig();
   const d = useAsync(() => rpc<Data>('admin_episode', { p_episode: episodeId }), [episodeId]);
   const series = useAsync(() => rpc<{ day: string; views: number; likes: number; comments: number }[]>('admin_episode_series',
     { p_episode: episodeId, p_from: isoDay(addDays(new Date(), -29)), p_to: isoDay(new Date()) }), [episodeId]);
@@ -29,20 +40,6 @@ export default function EpisodeEditor() {
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => { if (d.data) { setForm(d.data.episode); setSchedule(toLocal(d.data.episode.publish_at)); setPreview(null); } }, [d.data]);
-
-  const pollStatus = useCallback(async () => {
-    const r = await callFn<{ status: string; progress: number | null }>('admin-video', { action: 'status', episodeId });
-    if (r.ok && r.data.status !== 'uploading') { await d.reload(); return true; }
-    if (r.ok && r.data.progress != null) setMsg(`Encodage en cours : ${r.data.progress} %`);
-    return false;
-  }, [episodeId, d]);
-
-  // Suivi automatique de l’encodage
-  useEffect(() => {
-    if (d.data?.episode.video_status !== 'uploading' || progress !== null) return;
-    const t = setInterval(() => { void pollStatus().then((done) => done && clearInterval(t)); }, 6000);
-    return () => clearInterval(t);
-  }, [d.data, progress, pollStatus]);
 
   const run = (fn: () => Promise<unknown>, ok?: string) => async () => {
     try { await fn(); if (ok) setMsg(ok); await d.reload(); } catch (e) { setMsg(errorText(e)); }
@@ -55,17 +52,39 @@ export default function EpisodeEditor() {
     if (error) throw error;
   }, 'Épisode enregistré');
 
+  /** Envoi reprenable vers le stockage Supabase (seau privé « videos »), puis enregistrement sur l’épisode. */
   const uploadVideo = async (file?: File) => {
     if (!file) return;
-    const r = await callFn<{ endpoint: string; headers: Record<string, string>; title: string; error?: string }>('admin-video', { action: 'create', episodeId });
-    if (!r.ok) { setMsg(errorText(r.data.error)); return; }
+    const maxMb = config?.video_max_mb ?? 50;
+    if (file.size > maxMb * 1024 * 1024) {
+      setMsg(`Vidéo trop lourde (${Math.round(file.size / 1048576)} Mo). Maximum ${maxMb} Mo : compressez-la (720p suffit) avant l’envoi.`);
+      return;
+    }
+    const seconds = await videoDuration(file);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) { setMsg('Session expirée, reconnectez-vous.'); return; }
+    const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const path = `${d.data!.drama.id}/${episodeId}-${Date.now()}.${ext}`;
     setProgress(0);
     const upload = new tus.Upload(file, {
-      endpoint: r.data.endpoint, headers: r.data.headers, retryDelays: [0, 3000, 5000, 10000, 20000],
-      metadata: { filetype: file.type, title: r.data.title }, chunkSize: 50 * 1024 * 1024,
+      endpoint: `${SUPABASE_URL}/storage/v1/upload/resumable`,
+      headers: { authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON, 'x-upsert': 'true' },
+      retryDelays: [0, 3000, 5000, 10000, 20000], uploadDataDuringCreation: true, removeFingerprintOnSuccess: true,
+      metadata: { bucketName: 'videos', objectName: path, contentType: file.type || 'video/mp4', cacheControl: '3600' },
+      chunkSize: 6 * 1024 * 1024,
       onError: (err) => { setProgress(null); setMsg(`Échec de l’envoi : ${err.message}`); },
       onProgress: (sent, total) => setProgress(Math.round((sent / total) * 100)),
-      onSuccess: () => { setProgress(null); setMsg('Vidéo envoyée. Encodage en cours (quelques minutes)…'); void d.reload(); },
+      onSuccess: () => {
+        void (async () => {
+          try {
+            const old = d.data?.episode.video_id;
+            await rpc('admin_set_episode_video', { p_episode: episodeId, p_path: path, p_duration: seconds });
+            if (old?.startsWith('sb:')) await supabase.storage.from('videos').remove([old.slice(3)]);
+            setMsg('Vidéo en ligne sur l’épisode. Vous pouvez la prévisualiser puis publier.');
+          } catch (e) { setMsg(errorText(e)); }
+          setProgress(null); void d.reload();
+        })();
+      },
     });
     upload.findPreviousUploads().then((prev) => { if (prev.length) upload.resumeFromPreviousUpload(prev[0]); upload.start(); });
   };
@@ -118,11 +137,11 @@ export default function EpisodeEditor() {
       </div>
 
       <Panel title="Vidéo">
-        <p>État : <b>{e.video_status === 'ready' ? `Prête (${duration(e.duration_seconds)})` : e.video_status === 'uploading' ? 'Encodage en cours…' : e.video_status === 'error' ? 'Erreur, renvoyez la vidéo' : 'Aucune vidéo'}</b></p>
-        <label className="upload">{e.video_id ? 'Remplacer la vidéo' : 'Envoyer la vidéo (MP4 vertical recommandé)'}
+        <p>État : <b>{e.video_status === 'ready' ? `Prête (${duration(e.duration_seconds)})` : e.video_status === 'error' ? 'Erreur, renvoyez la vidéo' : 'Aucune vidéo'}</b></p>
+        <p className="muted small">Fichier MP4 vertical, {config?.video_max_mb ?? 50} Mo maximum par épisode (720p conseillé).</p>
+        <label className="upload">{e.video_id ? 'Remplacer la vidéo' : 'Envoyer la vidéo'}
           <input type="file" accept="video/*" disabled={progress !== null} onChange={(ev) => void uploadVideo(ev.target.files?.[0])} /></label>
         {progress !== null && <><progress max={100} value={progress} /><small>{progress} % envoyé — ne fermez pas la page</small></>}
-        {e.video_status === 'uploading' && progress === null && <button className="btn-small ghost" onClick={() => void pollStatus()}>Vérifier l’encodage</button>}
         {e.video_status === 'ready' && !preview && <button className="btn-small ghost" onClick={loadPreview}>Prévisualiser</button>}
         {preview && <div className="admin-preview"><VideoPlayer src={preview} maxQuality={1080} startAt={0} poster={e.thumbnail_url}
           onProgress={() => undefined} onEnded={() => undefined} /></div>}

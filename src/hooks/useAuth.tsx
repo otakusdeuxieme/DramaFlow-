@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { visitorId } from '../lib/visitor';
 import type { Profile, Subscription } from '../lib/types';
 
 type AuthState = {
@@ -33,8 +34,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => load(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => { void load(s); });
+    supabase.auth.getSession().then(({ data }) => {
+      void load(data.session);
+      // Ouverture de l’application par un membre déjà connecté (journal, une fois par 30 min)
+      if (data.session) void supabase.rpc('log_member_event', { p_kind: 'open', p_visitor: visitorId(), p_ua: navigator.userAgent });
+    });
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      void load(s);
+      if (event === 'PASSWORD_RECOVERY' && location.pathname !== '/reinitialiser') location.replace('/reinitialiser');
+    });
     return () => data.subscription.unsubscribe();
   }, [load]);
 

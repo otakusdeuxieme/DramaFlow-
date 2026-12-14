@@ -24,6 +24,7 @@ const PaymentReturn = lazy(() => import('./pages/PaymentReturn'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const News = lazy(() => import('./pages/News'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 // Espace super admin : chargé uniquement à l’ouverture de /admin
 const AdminGuard = lazy(() => import('./admin/AdminGuard').then((m) => ({ default: m.AdminGuard })));
 const AdminLayout = lazy(() => import('./admin/AdminLayout'));
@@ -38,6 +39,9 @@ const Moderation = lazy(() => import('./admin/Moderation'));
 const Monetization = lazy(() => import('./admin/Monetization'));
 const Engagement = lazy(() => import('./admin/Engagement'));
 const AdminSettings = lazy(() => import('./admin/AdminSettings'));
+const Quests = lazy(() => import('./admin/Quests'));
+const Notify = lazy(() => import('./admin/Notify'));
+const Ads = lazy(() => import('./admin/Ads'));
 
 /** Mesure d’audience, quête « visiter 2 pages », synchronisation du thème du profil. */
 function Effects() {
@@ -73,7 +77,7 @@ function MemberShell() {
   if (profile?.status === 'suspended') {
     return <main className="page center"><h1>Compte suspendu</h1><p>Contactez le service client.</p></main>;
   }
-  const hideTabs = loc.pathname.startsWith('/regarder') || loc.pathname.startsWith('/connexion');
+  const hideTabs = loc.pathname.startsWith('/regarder') || loc.pathname.startsWith('/connexion') || loc.pathname.startsWith('/reinitialiser');
   return (
     <>
       <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
@@ -91,7 +95,8 @@ function MemberShell() {
           <Route path="/actualites" element={<News />} />
           <Route path="/parametres" element={<Settings />} />
           <Route path="/portefeuille" element={<RequireAuth><Wallet /></RequireAuth>} />
-          <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/reinitialiser" element={<ResetPassword />} />
           <Route path="/paiement/retour" element={<RequireAuth><PaymentReturn /></RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -134,6 +139,9 @@ function AdminRoutes() {
         <Route path="offres" element={<Monetization />} />
         <Route path="engagement" element={<Engagement />} />
         <Route path="parametres" element={<AdminSettings />} />
+        <Route path="quetes" element={<Quests />} />
+        <Route path="notifications" element={<Notify />} />
+        <Route path="publicites" element={<Ads />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>

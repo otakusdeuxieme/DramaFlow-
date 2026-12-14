@@ -1,5 +1,5 @@
 // Service worker minimal : rend l’application installable et garde l’interface disponible hors ligne
-const CACHE = 'df-shell-v1';
+const CACHE = 'df-shell-v2';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest'])));
   self.skipWaiting();

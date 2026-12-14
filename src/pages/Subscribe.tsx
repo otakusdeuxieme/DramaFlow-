@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { errorText, rpc, supabase } from '../lib/supabase';
 import { dateFr, fcfa, PLAN_LABEL } from '../lib/format';
+import { priceNow } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
 import { useProducts } from '../hooks/useConfig';
 import { useCheckout } from '../hooks/useCheckout';
@@ -60,7 +61,7 @@ export default function Subscribe() {
         <div className="packs">
           {products.filter((p) => p.kind === 'gift').map((p) => (
             <button key={p.sku} className="pack" disabled={!!busy} onClick={() => purchase(p.sku)}>
-              <strong>{p.label}</strong><span>{fcfa(p.price_fcfa)}</span>
+              <strong>{p.label}</strong><span>{fcfa(priceNow(p))}</span>
             </button>
           ))}
         </div>

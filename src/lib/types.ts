@@ -5,7 +5,7 @@ export type Profile = {
   created_at: string;
 };
 export type Subscription = {
-  plan: 'weekly' | 'monthly' | 'yearly'; status: 'active' | 'expired'; auto_renew: boolean;
+  plan: 'daily' | 'weekly' | 'monthly' | 'yearly'; status: 'active' | 'expired'; auto_renew: boolean;
   current_period_end: string;
 };
 export type Drama = {
@@ -27,15 +27,17 @@ export type Product = {
   sku: string; kind: 'subscription' | 'lifetime_ad_free' | 'coins' | 'gift'; label: string; description: string | null;
   price_fcfa: number; compare_at_fcfa: number | null; coins: number; plan: string | null; duration_days: number | null;
   highlight: boolean; active: boolean; sort: number;
+  next_price_fcfa: number | null; next_price_at: string | null; promo_label: string | null;
 };
 export type Access = {
   allowed: boolean; reason?: string | null; is_admin?: boolean; price: number; balance: number;
   ad_unlock_limit: number; ad_unlocks_left: number; max_quality: number; show_ads: boolean; resume_at: number;
-  url?: string; watermark?: string;
+  url?: string; watermark?: string; is_guest?: boolean;
 };
 export type PublicConfig = {
   checkin_rewards: number[]; checkin_window_hours: number; checkin_reset_hours: number; ad_unlock_limit: number;
-  ad_unlock_min_seconds: number; ad_tiers: { seconds: number; coins: number }[]; house_ad_url: string;
+  ad_unlock_min_seconds: number; ad_reward_min_seconds: number; ad_reward_coins: number; ad_reward_limit: number;
+  checkin_boost_enabled: boolean; house_ad_url: string; vapid_public_key: string; video_max_mb: number;
   maintenance_mode: boolean; referral_reward: number; reservation_reward: number; welcome_bonus: number;
 };
 

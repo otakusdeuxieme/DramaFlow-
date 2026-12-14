@@ -18,7 +18,7 @@ export function useEpisode(episodeId: string | undefined) {
     setState({ kind: 'loading' });
     const r = await callFn<Access & { error?: string }>('playback', { episodeId });
     if (r.ok) setState({ kind: 'ready', play: r.data });
-    else if (r.status === 401) setState({ kind: 'login' });
+    else if (r.status === 401 || r.data.reason === 'login_required') setState({ kind: 'login' });
     else if (r.status === 403) setState({ kind: 'locked', info: r.data });
     else setState({ kind: 'error', reason: String(r.data.reason ?? r.data.error ?? 'error') });
   }, [episodeId]);

@@ -1,9 +1,20 @@
 project_id = "drama-flow"
 
-# Extrait de configuration Supabase CLI : fonctions qui vérifient elles-mêmes l’appelant
+# Extrait de configuration Supabase CLI : toutes les fonctions vérifient elles-mêmes l’appelant
+# (la clé publique « sb_publishable » n’est pas un JWT)
 [functions.maketou-webhook]
 verify_jwt = false
 [functions.game-postback]
 verify_jwt = false
 [functions.reconcile-orders]
+verify_jwt = false
+[functions.create-checkout]
+verify_jwt = false
+[functions.playback]
+verify_jwt = false
+[functions.admin-users]
+verify_jwt = false
+[functions.delete-account]
+verify_jwt = false
+[functions.send-push]
 verify_jwt = false

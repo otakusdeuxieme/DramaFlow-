@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { callFn, errorText, rpc } from '../lib/supabase';
 import { dateFr, dateTimeFr, fcfa, num, PLAN_LABEL } from '../lib/format';
 import { Modal, Notice, Panel, Stat, useAsync } from './ui';
+import { sendNotification } from './Notify';
 import type { Profile } from '../lib/types';
 
 type Detail = {
@@ -16,12 +17,26 @@ type Detail = {
   visits: { day: string; page_views: number }[];
 };
 
+type Activity = {
+  logins: number; opens: number; active_days: number; episodes_started: number; dramas_watched: number; views: number;
+  watch_minutes: number; ads_rewarded: number; coins_earned: number; coins_spent: number;
+  seasons: { drama: string; season: number; published: number; planned: number; watched: number; complete: boolean; missing: number[] }[];
+  dramas: { title: string; episodes: number; last: string }[];
+  events: { kind: string; user_agent: string | null; created_at: string }[];
+};
+const EVENT: Record<string, string> = { login: 'Connexion', signup: 'Inscription', open: 'Ouverture de l’application' };
+const device = (ua: string | null) => !ua ? '—' : /iPhone|iPad/.test(ua) ? 'iPhone / iPad' : /Android/.test(ua) ? 'Android'
+  : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Autre';
+
 export default function UserDetail() {
   const { id } = useParams();
   const nav = useNavigate();
   const d = useAsync(() => rpc<Detail>('admin_user_detail', { p_user: id }), [id]);
+  const [days, setDays] = useState(30);
+  const act30 = useAsync(() => rpc<Activity>('admin_user_activity', { p_user: id,
+    p_from: new Date(Date.now() - days * 86_400_000).toISOString(), p_to: new Date().toISOString() }), [id, days]);
   const [msg, setMsg] = useState<string | null>(null);
-  const [modal, setModal] = useState<'suspend' | 'coins' | 'sub' | 'delete' | null>(null);
+  const [modal, setModal] = useState<'suspend' | 'coins' | 'sub' | 'delete' | 'notify' | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const set = (k: string) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
@@ -47,6 +62,7 @@ export default function UserDetail() {
             {suspended
               ? <button className="btn-small" onClick={act(() => users({ action: 'unsuspend' }), 'Compte réactivé')}>Réactiver</button>
               : <button className="btn-small warn" onClick={() => setModal('suspend')}>Suspendre</button>}
+            <button className="btn-small" onClick={() => setModal('notify')}>Envoyer une notification</button>
             <button className="btn-small ghost" onClick={() => setModal('coins')}>Pièces</button>
             <button className="btn-small ghost" onClick={() => setModal('sub')}>Offrir un abonnement</button>
             {subActive && <button className="btn-small ghost" onClick={act(() => rpc('admin_revoke_subscription', { p_user: id }), 'Abonnement retiré')}>Retirer l’abonnement</button>}
@@ -69,6 +85,31 @@ export default function UserDetail() {
         <Stat label="Filleuls" value={num(d.data.referrals)} />
         <Stat label="Jours de visite (60 j)" value={num(d.data.visits.length)} />
       </div>
+
+      <Panel title="Activité" actions={<select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+        <option value={1}>24 h</option><option value={7}>7 jours</option><option value={30}>30 jours</option><option value={90}>90 jours</option><option value={3650}>Depuis l’inscription</option></select>}>
+        {act30.data && (<>
+          <div className="stats">
+            <Stat label="Connexions" value={num(act30.data.logins)} sub={`${num(act30.data.opens)} ouvertures de l’app`} />
+            <Stat label="Jours actifs" value={num(act30.data.active_days)} />
+            <Stat label="Dramas regardés" value={num(act30.data.dramas_watched)} sub={`${num(act30.data.episodes_started)} épisodes commencés`} />
+            <Stat label="Lectures" value={num(act30.data.views)} sub={`≈ ${num(act30.data.watch_minutes)} min regardées`} />
+            <Stat label="Saisons complètes" value={num(act30.data.seasons.filter((x) => x.complete).length)} sub="depuis l’inscription" />
+            <Stat label="Pubs récompensées" value={num(act30.data.ads_rewarded)} />
+            <Stat label="Pièces gagnées / dépensées" value={`+${num(act30.data.coins_earned)} / −${num(act30.data.coins_spent)}`} />
+          </div>
+          {act30.data.seasons.length > 0 && <table className="table"><thead><tr><th>Série</th><th>Saison</th><th>Épisodes validés</th><th>État</th></tr></thead><tbody>
+            {act30.data.seasons.map((x, i) => <tr key={i}><td>{x.drama}</td><td>{x.season}</td><td>{x.watched}/{x.planned}</td>
+              <td>{x.complete ? <span className="tag paid">Complète</span> : x.missing.length ? `Épisodes vus à moins de la moitié : ${x.missing.join(', ')}` : 'En cours'}</td></tr>)}
+          </tbody></table>}
+          <details><summary>Journal de connexion ({act30.data.events.length})</summary>
+            <table className="table"><tbody>{act30.data.events.map((e, i) => <tr key={i}><td>{dateTimeFr(e.created_at)}</td><td>{EVENT[e.kind] ?? e.kind}</td><td>{device(e.user_agent)}</td></tr>)}</tbody></table>
+          </details>
+          <details><summary>Dramas regardés ({act30.data.dramas.length})</summary>
+            <table className="table"><tbody>{act30.data.dramas.map((x, i) => <tr key={i}><td>{x.title}</td><td>{x.episodes} épisode(s)</td><td>{dateTimeFr(x.last)}</td></tr>)}</tbody></table>
+          </details>
+        </>)}
+      </Panel>
 
       <Panel title="Achats">
         <table className="table"><tbody>
@@ -94,6 +135,17 @@ export default function UserDetail() {
             until: form.until ? new Date(form.until).toISOString() : null }), 'Compte suspendu')}>Suspendre</button>
         </Modal>
       )}
+      {modal === 'notify' && (
+        <Modal title="Notification à ce compte" onClose={() => setModal(null)}>
+          <label>Titre<input maxLength={80} value={form.title ?? ''} onChange={set('title')} /></label>
+          <label>Message<textarea rows={3} maxLength={300} value={form.body ?? ''} onChange={set('body')} /></label>
+          <label>Lien (facultatif)<input value={form.link ?? ''} onChange={set('link')} /></label>
+          <button className="btn-primary" disabled={!form.title?.trim()} onClick={act(async () => {
+            const r = await sendNotification({ audience: 'user', user: id, title: form.title, body: form.body ?? '', link: form.link });
+            if (r.pushed === 0) setMsg('Notification envoyée dans l’application (pas d’alerte téléphone activée sur ce compte).');
+          }, 'Notification envoyée')}>Envoyer</button>
+        </Modal>
+      )}
       {modal === 'coins' && (
         <Modal title="Ajuster les pièces" onClose={() => setModal(null)}>
           <label>Montant (négatif pour retirer)<input type="number" value={form.amount ?? ''} onChange={set('amount')} /></label>
@@ -104,7 +156,7 @@ export default function UserDetail() {
       {modal === 'sub' && (
         <Modal title="Offrir un abonnement" onClose={() => setModal(null)}>
           <label>Formule<select value={form.plan ?? 'monthly'} onChange={set('plan')}>
-            <option value="weekly">Hebdomadaire</option><option value="monthly">Mensuel</option><option value="yearly">Annuel</option></select></label>
+            <option value="daily">VIP 24 h</option><option value="weekly">Hebdomadaire</option><option value="monthly">Mensuel</option><option value="yearly">Annuel</option></select></label>
           <label>Nombre de jours<input type="number" min={1} value={form.days ?? '30'} onChange={set('days')} /></label>
           <button className="btn-primary" onClick={act(() => rpc('admin_grant_subscription', { p_user: id, p_plan: form.plan ?? 'monthly', p_days: Number(form.days ?? 30) }), 'Abonnement offert')}>Offrir</button>
         </Modal>

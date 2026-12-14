@@ -6,14 +6,16 @@ import { useAds } from '../components/AdProvider';
 import { CheckinCard } from '../components/CheckinCard';
 import type { PublicConfig } from '../lib/types';
 
-type Quest = { code: string; title: string; reward: number; period: 'once' | 'daily'; target: number;
-  action_url: string | null; progress: number; claimed: boolean };
+type Quest = { code: string; title: string; description: string | null; reward: number; period: 'once' | 'daily' | 'interval';
+  repeat_hours: number | null; target: number; kind: string; vip_only: boolean; action_url: string | null; progress: number; claimed: boolean };
 type Game = { id: string; title: string; partner: string; image_url: string | null; play_url: string;
   reward_per_task: number; total_cap: number; multiplier: number; multiplier_until: string | null; earned: number };
 type State = {
   balance: number; config: PublicConfig; referral_code: string; quests: Quest[]; games: Game[];
   checkin: { day: number; last_claim_at: string | null; boosted_today: boolean } | null;
-  ads: { unlocks_used: number; watch_seconds: number; tiers_claimed: number[] } | null;
+  ad_rewards: { used: number; limit: number; coins: number; next_at: string | null };
+  seasons: { completed: number; incomplete: { drama: string; season: number; missing: number[] }[] };
+  is_vip: boolean;
 };
 
 export default function Rewards() {
@@ -49,18 +51,27 @@ export default function Rewards() {
         .then(() => supabase.rpc('track_quest', { p_code: 'share_app' })).then(() => load()).catch(() => undefined);
     } else location.assign(q.action_url ?? '/');
   };
-  const watched = s.ads?.watch_seconds ?? 0;
-  const tiers = s.config.ad_tiers;
-  const maxSeconds = tiers[tiers.length - 1]?.seconds ?? 900;
+  const ar = s.ad_rewards;
+  const adsLeft = Math.max(0, ar.limit - ar.used);
   const once = s.quests.filter((q) => q.period === 'once');
-  const daily = s.quests.filter((q) => q.period === 'daily');
+  const repeat = s.quests.filter((q) => q.period !== 'once');
+  const every = (q: Quest) => q.period === 'daily' ? 'Chaque jour'
+    : q.repeat_hours ? (q.repeat_hours % 24 === 0 ? `Tous les ${q.repeat_hours / 24} j` : `Toutes les ${q.repeat_hours} h`) : '';
 
   const QuestRow = ({ q }: { q: Quest }) => (
     <li className="quest">
       <div><strong>{q.title}{q.target > 1 ? ` (${Math.min(q.progress, q.target)}/${q.target})` : ''}</strong>
-        <span className="coin">+{q.reward} ●</span></div>
+        {q.vip_only && <span className="vip-only">VIP</span>}
+        <span className="coin">+{q.reward} ●</span>
+        {q.period === 'interval' && <small className="desc">{every(q)}</small>}
+        {q.description && <small className="desc">{q.description}</small>}
+        {q.kind === 'seasons_completed' && s.seasons.incomplete.map((x, i) => (
+          <span key={i} className="warn-text">{x.drama} · saison {x.season} non validée : épisode{x.missing.length > 1 ? 's' : ''} {x.missing.join(', ')} regardé{x.missing.length > 1 ? 's' : ''} à moins de la moitié.</span>
+        ))}
+      </div>
       {q.claimed ? <button className="btn-small" disabled>Reçu ✓</button>
         : q.progress >= q.target ? <button className="btn-small" onClick={act(() => rpc('claim_quest', { p_code: q.code }), `+${q.reward} pièces !`)}>Réclamer</button>
+        : q.kind === 'seasons_completed' ? <Link className="btn-small ghost" to="/">Regarder</Link>
         : <button className="btn-small ghost" onClick={() => go(q)}>Aller</button>}
     </li>
   );
@@ -76,7 +87,7 @@ export default function Rewards() {
 
       <CheckinCard rewards={s.config.checkin_rewards} windowHours={s.config.checkin_window_hours}
         resetHours={s.config.checkin_reset_hours} day={s.checkin?.day ?? 0} lastClaimAt={s.checkin?.last_claim_at ?? null}
-        boostedToday={!!s.checkin?.boosted_today} onChange={() => void load()} />
+        onChange={() => void load()} />
 
       {s.games.length > 0 && (
         <section>
@@ -97,30 +108,23 @@ export default function Rewards() {
       )}
 
       <section className="card">
-        <h2>Voir des publicités pour gagner des pièces</h2>
-        <p className="muted small">{Math.floor(watched / 60)} min regardées aujourd’hui</p>
-        <div className="tiers">
-          {tiers.map((t, i) => {
-            const claimed = s.ads?.tiers_claimed.includes(i + 1);
-            const reached = watched >= t.seconds;
-            return (
-              <button key={i} className={`tier ${claimed ? 'done' : reached ? 'ready' : ''}`} disabled={!reached || claimed}
-                onClick={act(() => rpc('claim_ad_tier', { p_tier: i + 1 }), `+${t.coins} pièces !`)}>
-                <b>+{t.coins}</b><small>{Math.round(t.seconds / 60)} min</small>
-              </button>
-            );
-          })}
+        <h2>Regarder une publicité : +{ar.coins} pièces</h2>
+        <p className="muted small">Une publicité d’au moins {s.config.ad_reward_min_seconds} s · {ar.limit} fois par période de 24 h · pièces à réclamer après la vidéo</p>
+        <div className="ad-reward-dots" aria-label={`${ar.used} sur ${ar.limit}`}>
+          {Array.from({ length: ar.limit }, (_, i) => <i key={i} className={i < ar.used ? 'done' : ''} />)}
         </div>
-        <progress max={maxSeconds} value={Math.min(watched, maxSeconds)} />
-        <button className="btn-primary" disabled={watched >= maxSeconds} onClick={act(async () => {
-          const id = await rpc<string>('start_ad_session', { p_purpose: 'reward' });
-          if (await playAd(30)) await rpc('complete_ad_session', { p_session: id });
-        })}>Regarder une publicité</button>
+        {adsLeft > 0
+          ? <button className="btn-primary" onClick={act(async () => {
+              const id = await rpc<string>('start_ad_session', { p_purpose: 'reward' });
+              if (!(await playAd(s.config.ad_reward_min_seconds, 'reward'))) return;
+              await rpc('complete_ad_session', { p_session: id });
+              await rpc('claim_ad_reward', { p_session: id });
+            }, `+${ar.coins} pièces !`)}>Regarder une publicité ({ar.used}/{ar.limit})</button>
+          : <button className="btn-primary" disabled>Revenez {ar.next_at ? `à ${new Date(ar.next_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'plus tard'}</button>}
       </section>
 
-      {once.length > 0 && <section className="card"><h2>Quête spéciale pour débutants</h2><ul>{once.map((q) => <QuestRow key={q.code} q={q} />)}</ul></section>}
-      <section className="card"><h2>Récompenses du jour</h2><ul>{daily.map((q) => <QuestRow key={q.code} q={q} />)}</ul>
-        <p className="muted small">Terminez toutes les tâches du jour pour un bonus supplémentaire.</p></section>
+      {once.length > 0 && <section className="card"><h2>Quêtes spéciales</h2><ul>{once.map((q) => <QuestRow key={q.code} q={q} />)}</ul></section>}
+      {repeat.length > 0 && <section className="card"><h2>Quêtes du jour et récurrentes</h2><ul>{repeat.map((q) => <QuestRow key={q.code} q={q} />)}</ul></section>}
 
       <section className="card">
         <h2>Parrainage</h2>

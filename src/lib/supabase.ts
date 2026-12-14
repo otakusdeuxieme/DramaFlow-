@@ -54,6 +54,18 @@ const ERRORS: Record<string, string> = {
   motif_required: 'Indiquez un motif.',
   locked_key: 'Ce paramètre ne se modifie qu’en SQL.',
   payment_provider_error: 'Le service de paiement ne répond pas. Réessayez.',
+  ad_reward_limit: 'Vous avez regardé vos 5 publicités récompensées. Revenez dans 24 h.',
+  boost_disabled: 'Option indisponible.',
+  title_required: 'Indiquez un titre.',
+  invalid_audience: 'Choisissez un public.',
+  'Invalid login credentials': 'E-mail ou mot de passe incorrect.',
+  'Email not confirmed': 'Confirmez d’abord votre adresse avec le lien reçu par e-mail.',
+  'User already registered': 'Un compte existe déjà avec cet e-mail : connectez-vous.',
+  'Password should be at least': 'Le mot de passe doit contenir au moins 8 caractères.',
+  'should be different from the old password': 'Choisissez un mot de passe différent de l’ancien.',
+  'For security purposes': 'Patientez une minute avant de réessayer.',
+  'rate limit': 'Trop de tentatives, réessayez dans quelques minutes.',
+  'Unable to validate email address': 'Adresse e-mail invalide.',
 };
 
 export function errorText(e: unknown): string {

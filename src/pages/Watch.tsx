@@ -5,6 +5,7 @@ import { compact } from '../lib/format';
 import { useEpisode } from '../hooks/useEpisode';
 import { useAuth } from '../hooks/useAuth';
 import { useAds } from '../components/AdProvider';
+import { useConfig } from '../hooks/useConfig';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { UnlockSheet } from '../components/UnlockSheet';
 import { Comments } from '../components/Comments';
@@ -15,6 +16,7 @@ export default function Watch() {
   const nav = useNavigate();
   const { session, refresh } = useAuth();
   const { playAd } = useAds();
+  const config = useConfig();
   const { state, unlockWithCoins, unlockWithAd, saveProgress } = useEpisode(episodeId);
   const [ep, setEp] = useState<Episode | null>(null);
   const [season, setSeason] = useState<Season | null>(null);
@@ -52,7 +54,7 @@ export default function Watch() {
     if (!state.play.show_ads) { setPrerollDone(true); return; }
     if (prerollFor.current === episodeId) return;
     prerollFor.current = episodeId ?? null;
-    void playAd(5).then(() => setPrerollDone(true));
+    void playAd(5, 'preroll').then(() => setPrerollDone(true));
   }, [state, episodeId, playAd]);
 
   const toggleLike = async () => {
@@ -72,22 +74,23 @@ export default function Watch() {
       {state.kind === 'loading' && <div className="player placeholder" aria-busy="true" />}
       {state.kind === 'login' && (
         <div className="player placeholder center">
-          <p>Créez votre compte gratuit pour regarder.</p>
-          <Link className="btn-primary" to={`/connexion?next=/regarder/${episodeId}`}>Se connecter</Link>
+          <p>Les premiers épisodes sont gratuits sans compte. Pour la suite, créez votre compte gratuit
+            ({config?.welcome_bonus ?? 200} pièces offertes) ou devenez VIP.</p>
+          <Link className="btn-primary" to={`/connexion?next=/regarder/${episodeId}`}>Créer un compte / Se connecter</Link>
         </div>
       )}
       {state.kind === 'error' && <div className="player placeholder center"><p>{state.reason === 'video_processing'
         ? 'La vidéo est en cours de préparation.' : 'Épisode indisponible.'}</p></div>}
       {state.kind === 'ready' && prerollDone && state.play.url && (
         <VideoPlayer key={episodeId} src={state.play.url} maxQuality={state.play.max_quality} startAt={state.play.resume_at}
-          watermark={state.play.watermark} poster={ep?.thumbnail_url} onProgress={(s, c) => saveProgress(s, c)} onEnded={goNext} />
+          watermark={state.play.watermark} poster={ep?.thumbnail_url} onProgress={(s, c) => session && saveProgress(s, c)} onEnded={goNext} />
       )}
       {state.kind === 'locked' && (
         <>
           <div className="player placeholder" style={{ backgroundImage: `url(${ep?.thumbnail_url ?? drama?.cover_url ?? ''})` }} />
           <UnlockSheet info={state.info}
             onCoins={async () => { await unlockWithCoins(); void refresh(); }}
-            onAd={() => unlockWithAd(() => playAd())} />
+            onAd={() => unlockWithAd(() => playAd(config?.ad_unlock_min_seconds ?? 60, 'unlock'))} />
         </>
       )}
 

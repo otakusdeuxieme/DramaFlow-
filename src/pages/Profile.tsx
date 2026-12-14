@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase';
 import { dateFr, PLAN_LABEL } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
 
+const PROMO_END = Date.parse('2027-01-10T00:00:00Z');
+
 /** Neige qui tombe en boucle, dans le bouton S’abonner (fin d’année). */
 function Snowfall() {
   return (
@@ -46,6 +48,8 @@ export default function Profile() {
             ? `${PLAN_LABEL[subscription!.plan]} · jusqu’au ${dateFr(subscription!.current_period_end)}`
             : 'Privilèges exclusifs'}</small>
           <ul><li>Dramas VIP gratuits</li><li>Sans publicité</li><li>1080p HD</li><li>Téléchargement</li></ul>
+          {!isSubscriber && Date.now() < PROMO_END && (
+            <p className="xmas-promo">🎄 Tarifs actuels : promo de fin d’année, jusqu’au 9 janvier</p>)}
         </div>
         <span className="vip-cta xmas">
           {!isSubscriber && <Snowfall />}

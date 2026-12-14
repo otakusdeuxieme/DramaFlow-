@@ -168,47 +168,56 @@ select t.ok((select unlocks_used from ad_daily where user_id = auth.uid()) = 3, 
 select t.ok((select balance from (select (unlock_episode((select id from s1 where number = 8), 'coins') ->> 'balance')::int balance) x) = 80,
             'pièces toujours utilisables après la limite pub');
 
--- ---------------------------------------------------------------- connexion quotidienne
-select t.ok((claim_daily_checkin() ->> 'reward')::int = 35, 'jour 1 : 35 pièces');
+-- ---------------------------------------------------------------- connexion quotidienne (cycle 10 jours)
+select t.ok((claim_daily_checkin() ->> 'reward')::int = 20, 'jour 1 : 20 pièces');
 select t.ok((claim_daily_checkin() ->> 'reason') = 'too_early', 'deuxième réclamation refusée');
 reset role;
 update daily_checkins set last_claim_at = now() - interval '25 hours';
 set role authenticated;
-select t.ok((claim_daily_checkin() ->> 'day')::int = 2, 'jour 2 après 25 h');
+select t.ok((claim_daily_checkin() ->> 'reward')::int = 40, 'jour 2 : 40 pièces après 25 h');
 reset role;
-update daily_checkins set last_claim_at = now() - interval '25 hours', streak_day = 6;
+update daily_checkins set last_claim_at = now() - interval '25 hours', streak_day = 9;
 set role authenticated;
-select t.ok((claim_daily_checkin() ->> 'reward')::int = 80, 'jour 7 : 80 pièces');
+select t.ok((claim_daily_checkin() ->> 'reward')::int = 200, 'jour 10 : 200 pièces');
 reset role;
 update daily_checkins set last_claim_at = now() - interval '25 hours';
 set role authenticated;
-select t.ok((claim_daily_checkin() ->> 'reward')::int = 80, 'plateau à 80 après le jour 7');
+select t.ok((claim_daily_checkin() ->> 'day')::int = 1, 'après le jour 10 : retour au jour 1');
 reset role;
+update daily_checkins set last_claim_at = now() - interval '25 hours', streak_day = 4;
 update daily_checkins set last_claim_at = now() - interval '49 hours';
 set role authenticated;
-select t.ok((claim_daily_checkin() ->> 'day')::int = 1, 'retour au jour 1 après 48 h');
+select t.ok((claim_daily_checkin() ->> 'day')::int = 1, 'retour au jour 1 après 48 h sans connexion');
+select t.expect_error($q$select boost_daily_checkin(gen_random_uuid())$q$, 'boost_disabled');
 
--- ---------------------------------------------------------------- quêtes et paliers pub
+-- ---------------------------------------------------------------- quêtes
 select track_quest('view_2_dramas', 'serie-a');
 select track_quest('view_2_dramas', 'serie-a');
 select t.expect_error($q$select claim_quest('view_2_dramas')$q$, 'quest_not_completed');
 select track_quest('view_2_dramas', 'serie-b');
-select t.ok((claim_quest('view_2_dramas') ->> 'reward')::int = 100, 'quête consultée 2 séries');
-select t.expect_error($q$select claim_quest('view_2_dramas')$q$, 'quest_not_completed');
-do $$ declare c text; i int; begin
-  for c in select code from quests where period = 'daily' and active and code <> 'view_2_dramas' loop
-    for i in 1..3 loop perform track_quest(c); end loop;
-    perform claim_quest(c);
+select t.ok((claim_quest('view_2_dramas') ->> 'reward')::int = 10, 'quête consultée 2 séries : 10 pièces');
+select t.expect_error($q$select claim_quest('view_2_dramas')$q$, 'already_claimed');
+select t.ok(not exists (select 1 from coin_transactions where ref_id like 'daily_all:%'), 'bonus global désactivé');
+select t.expect_error($q$select track_quest('seasons_10')$q$, 'quest_not_found');
+select t.expect_error($q$select claim_quest('seasons_10')$q$, 'quest_not_completed');
+
+-- ---------------------------------------------------------------- publicités rémunérées : 5 x 30 pièces / 24 h
+do $$ declare s uuid; i int; begin
+  for i in 1..6 loop
+    s := start_ad_session('reward');
+    reset role;
+    update ad_sessions set started_at = now() - interval '61 seconds' where id = s;
+    update ad_sessions set started_at = now() - interval '2 minutes' where id <> s and purpose = 'reward';
+    set role authenticated;
+    perform complete_ad_session(s);
+    if i <= 5 then perform t.ok((claim_ad_reward(s) ->> 'reward')::int = 30, 'pub rémunérée ' || i || '/5');
+    else perform t.expect_error(format('select claim_ad_reward(%L)', s), 'ad_reward_limit'); end if;
   end loop;
 end $$;
-select t.ok(exists (select 1 from coin_transactions where ref_id like 'daily_all:%'), 'bonus toutes les quêtes du jour');
-reset role;
-insert into ad_daily (user_id, day, watch_seconds) values ('00000000-0000-0000-0000-0000000000a1', app_today(), 500)
-  on conflict (user_id, day) do update set watch_seconds = 500;
-set role authenticated;
-select t.ok((claim_ad_tier(3) ->> 'reward')::int = 35, 'palier 8 min atteint');
-select t.expect_error('select claim_ad_tier(4)', 'tier_not_reached');
-select t.expect_error('select claim_ad_tier(3)', 'already_claimed');
+select t.ok(((get_rewards_state() -> 'ad_rewards') ->> 'used')::int = 5
+            and (get_rewards_state() -> 'ad_rewards' ->> 'next_at') is not null, 'état pubs : 5/5 et prochaine date');
+select s.id as short_sess from (select start_ad_session('reward') as id) s \gset
+select t.expect_error($q$select complete_ad_session('$q$ || :'short_sess' || $q$')$q$, 'ad_too_short');
 
 -- ---------------------------------------------------------------- commentaires et abonnement
 select t.expect_error($q$insert into comments (episode_id, user_id, body) values
@@ -311,6 +320,84 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select t.ok((select count(*) from audit_log) = 0, 'journal d’audit illisible par un membre');
 reset role;
 select t.ok((select count(*) from audit_log where action in ('suspend_user', 'unsuspend_user')) = 2, 'suspension journalisée');
+
+-- ---------------------------------------------------------------- 0007 : saisons, offres, notifications, pubs, journal
+update episodes set duration_seconds = 100;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1"}', false);
+do $$ declare e record; begin
+  for e in select id, number from s1 order by number loop
+    perform save_progress(e.id, case when e.number = 4 then 30 else 60 end, false);
+  end loop;
+end $$;
+select t.ok((my_season_progress() ->> 'completed')::int = 0, 'saison non validée : épisode 4 vu à moins de la moitié');
+select t.ok((my_season_progress() -> 'incomplete' -> 0 -> 'missing' ->> 0)::int = 4, 'message : épisode 4 manquant');
+select save_progress((select id from s1 where number = 4), 55, false);
+select save_progress((select id from s1 where number = 4), 10, false);
+select t.ok((my_season_progress() ->> 'completed')::int = 1, 'saison validée (position max conservée)');
+select t.ok(((get_rewards_state() -> 'quests' -> 0) ->> 'progress')::int = 1, 'quête 10 saisons : 1/10');
+select t.expect_error($q$select claim_quest('seasons_10')$q$, 'quest_not_completed');
+reset role;
+update quests set target = 1 where code = 'seasons_10';
+set role authenticated;
+select t.ok((claim_quest('seasons_10') ->> 'reward')::int = 1000, 'quête saisons réclamée à la main : 1 000 pièces');
+select t.expect_error($q$select claim_quest('seasons_10')$q$, 'already_claimed');
+select log_member_event('login', 'appareil-awa-0001', 'test');
+select log_member_event('login', 'appareil-awa-0001', 'test');
+select log_member_event('open', 'appareil-awa-0001', 'test');
+select t.ok((select count(*) from member_events) = 0, 'journal illisible par le membre');
+select register_push('https://push.example/abc', '{"p256dh":"k","auth":"a"}', 'appareil-awa-0001');
+
+-- visiteur sans compte
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select register_push('https://push.example/anon', '{"p256dh":"k","auth":"a"}', 'visiteur-anonyme-001');
+select t.expect_error($q$select can_watch(null, (select id from episodes limit 1))$q$, 'permission denied');
+reset role;
+select t.ok((can_watch(null, (select id from s1 where number = 3)) ->> 'allowed')::boolean, 'sans compte : épisode gratuit lisible');
+select t.ok((can_watch(null, (select id from s1 where number = 6)) ->> 'reason') = 'login_required', 'sans compte : épisode payant → connexion');
+select t.ok((select count(*) from member_events where kind = 'login') = 1 and (select count(*) from member_events) = 1,
+            'journal : connexion dédoublonnée, ouverture regroupée');
+select t.ok((select product_price(p) from products p where sku = 'sub_weekly') = 1500, 'promo : hebdo 1 500 F');
+update products set next_price_at = now() - interval '1 minute' where sku = 'sub_weekly';
+select t.ok((select product_price(p) from products p where sku = 'sub_weekly') = 2000, 'après la promo : hebdo 2 000 F');
+update products set next_price_at = '2027-01-10T00:00:00Z' where sku = 'sub_weekly';
+select t.ok((select price_fcfa from products where sku = 'sub_daily') = 600, 'VIP 24 h à 600 F');
+
+-- super admin : notifications ciblées, quêtes, campagnes
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false);
+reset role;
+create temp table expect_n as select count(*) filter (where has_active_sub(id)) as vip, count(*) filter (where not has_active_sub(id)) as free from profiles;
+grant select on expect_n to authenticated;
+set role authenticated;
+select t.ok((admin_send_notification('vip', 'Promo', 'Pour les VIP') ->> 'members')::int = (select vip from expect_n), 'notification aux VIP');
+select t.ok((admin_send_notification('free', 'Abonnez-vous', 'Offre') ->> 'members')::int = (select free from expect_n), 'notification aux non-VIP');
+select admin_send_notification('all', 'Nouveau drama', 'Ce soir', '/');
+select t.ok((admin_send_notification('user', 'Bonjour', 'Message perso', null, '00000000-0000-0000-0000-0000000000a1') ->> 'members')::int = 1, 'notification à un compte');
+select t.ok(json_array_length(admin_notifications()) >= 4, 'historique des envois');
+select admin_save_quest('{"title":"Suivez-nous sur Instagram","reward":15,"period":"interval","repeat_hours":72,"action_url":"https://instagram.com/","kind":"link"}');
+select t.ok((select repeat_hours from quests where title = 'Suivez-nous sur Instagram') = 72, 'quête créée par le super admin');
+select t.ok(json_array_length(admin_quests()) >= 8, 'liste des quêtes');
+insert into ad_campaigns (title, video_url, duration_seconds, cpm_fcfa) values ('Pub A', 'https://x/a.mp4', 25, 1000), ('Pub B', 'https://x/b.mp4', 15, 500);
+select t.ok((ads_playlist(60) ->> 'total')::int >= 60, 'compilation de pubs ≥ 60 s');
+select t.ok((admin_user_activity('00000000-0000-0000-0000-0000000000a1') ->> 'logins')::int = 1, 'fiche membre : connexions');
+select t.ok(json_array_length(admin_user_activity('00000000-0000-0000-0000-0000000000a1') -> 'seasons') = 1, 'fiche membre : saisons');
+select id as pub_a from ad_campaigns where title = 'Pub A' \gset
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select t.ok((select count(*) from notifications) = 1, 'visiteur : voit uniquement la notification publique');
+select record_ad_impression(:'pub_a', 'preroll', true, 'visiteur-anonyme-001');
+select record_ad_impression(:'pub_a', 'preroll', true, 'visiteur-anonyme-001');
+select record_ad_impression(gen_random_uuid(), 'preroll', true, 'visiteur-anonyme-001');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1"}', false);
+select t.ok((select count(*) from notifications where type = 'broadcast' and batch is not null) >= 2 and not exists (select 1 from notifications where audience = 'public')
+            , 'membre : uniquement les notifications qui le visent');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false);
+select t.ok((select views_count from ad_campaigns where title = 'Pub A') = 1, 'vue de pub comptée une fois (anti-gonflage)');
+reset role;
+select t.ok((select count(*) from push_targets('all')) = 2 and (select count(*) from push_targets('members')) = 1, 'cibles push');
 
 -- ---------------------------------------------------------------- suppression de compte : l’historique financier reste
 delete from auth.users where id = '00000000-0000-0000-0000-0000000000b1';

@@ -34,7 +34,7 @@ export default function Monetization() {
       <Panel title="Produits (prix en FCFA)">
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>SKU</th><th>Libellé</th><th>Prix</th><th>Prix barré</th><th>Pièces</th><th>Jours</th><th>Mis en avant</th><th>Actif</th><th></th></tr></thead>
+            <thead><tr><th>SKU</th><th>Libellé</th><th>Prix</th><th>Prix barré</th><th>Nouveau prix</th><th>À partir du</th><th>Pièces</th><th>Jours</th><th>Mis en avant</th><th>Actif</th><th></th></tr></thead>
             <tbody>
               {(products.data ?? []).map((p) => {
                 const v = { ...p, ...edits[p.sku] };
@@ -44,6 +44,8 @@ export default function Monetization() {
                     <td><input value={v.label} onChange={(e) => edit(p.sku, { label: e.target.value })} /></td>
                     <td><input type="number" value={v.price_fcfa} onChange={(e) => edit(p.sku, { price_fcfa: Number(e.target.value) })} /></td>
                     <td><input type="number" value={v.compare_at_fcfa ?? ''} onChange={(e) => edit(p.sku, { compare_at_fcfa: e.target.value ? Number(e.target.value) : null })} /></td>
+                    <td><input type="number" value={v.next_price_fcfa ?? ''} onChange={(e) => edit(p.sku, { next_price_fcfa: e.target.value ? Number(e.target.value) : null })} /></td>
+                    <td><input type="date" value={v.next_price_at ? v.next_price_at.slice(0, 10) : ''} onChange={(e) => edit(p.sku, { next_price_at: e.target.value ? new Date(e.target.value + 'T00:00:00Z').toISOString() : null })} /></td>
                     <td>{p.kind === 'coins' ? <input type="number" value={v.coins} onChange={(e) => edit(p.sku, { coins: Number(e.target.value) })} /> : '—'}</td>
                     <td>{p.duration_days ? <input type="number" value={v.duration_days ?? ''} onChange={(e) => edit(p.sku, { duration_days: Number(e.target.value) })} /> : '—'}</td>
                     <td><input type="checkbox" checked={v.highlight} onChange={(e) => edit(p.sku, { highlight: e.target.checked })} /></td>
@@ -55,7 +57,7 @@ export default function Monetization() {
             </tbody>
           </table>
         </div>
-        <p className="muted small">Un nouveau prix s’applique aux commandes suivantes. Exemple actuel : hebdo {fcfa(products.data?.find((p) => p.sku === 'sub_weekly')?.price_fcfa)}.</p>
+        <p className="muted small">« Nouveau prix » + « À partir du » : le prix change tout seul à cette date (fin de la promo de fin d’année : 10 janvier). Un prix modifié directement s’applique aux commandes suivantes. Exemple actuel : hebdo {fcfa(products.data?.find((p) => p.sku === 'sub_weekly')?.price_fcfa)}.</p>
       </Panel>
       <Panel title="Codes promo">
         <div className="form-grid">

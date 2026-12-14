@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { callFn, errorText, supabase } from '../lib/supabase';
 import { dateTimeFr, fcfa } from '../lib/format';
+import { priceNow } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
 import { useProducts } from '../hooks/useConfig';
 import { useCheckout } from '../hooks/useCheckout';
@@ -47,13 +48,13 @@ export default function Wallet() {
       <div className="packs">
         {products.filter((p) => p.kind === 'coins').map((p) => (
           <button key={p.sku} className={`pack ${p.highlight ? 'highlight' : ''}`} disabled={!!busy} onClick={() => purchase(p.sku)}>
-            <strong className="coin">● {p.coins}</strong><span>{fcfa(p.price_fcfa)}</span>
+            <strong className="coin">● {p.coins}</strong><span>{fcfa(priceNow(p))}</span>
           </button>
         ))}
       </div>
       {!profile?.lifetime_ad_free && products.filter((p) => p.kind === 'lifetime_ad_free').map((p) => (
         <button key={p.sku} className="card adfree" disabled={!!busy} onClick={() => purchase(p.sku)}>
-          <strong>{p.label}</strong><span>{p.description}</span><b>{fcfa(p.price_fcfa)} · une seule fois</b>
+          <strong>{p.label}</strong><span>{p.description}</span><b>{fcfa(priceNow(p))} · une seule fois</b>
         </button>
       ))}
       {profile?.lifetime_ad_free && <p className="card">✓ Sans publicité à vie activé</p>}

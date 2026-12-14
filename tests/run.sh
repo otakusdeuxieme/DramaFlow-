@@ -11,4 +11,5 @@ sed -e '/create extension if not exists pg_cron/d' -e '/create extension if not 
   ../supabase/migrations/0005_cron.sql | $Q >/dev/null
 $Q -f ../supabase/migrations/0006_storage.sql >/dev/null
 $Q -f ../supabase/seed.sql >/dev/null
+$Q -f ../supabase/migrations/0007_evolutions.sql >/dev/null
 $Q -t -f tests.sql 2>&1 | grep -E "ok -|FAILED|ERROR|TOUS"

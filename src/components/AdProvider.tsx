@@ -1,43 +1,47 @@
 // =====================================================================================
-// Publicités récompensées. Par défaut : vidéo « maison » configurée dans l’espace admin
-// (house_ad_url). Pour une régie externe, remplacer le contenu de playAd par l’appel au SDK
-// et ne résoudre true que lorsque la régie confirme la fin de la vidéo.
+// Publicités : compilation de vidéos d’annonceurs (campagnes gérées dans l’espace admin)
+// jouées à la suite jusqu’à la durée demandée. Chaque vue est comptée pour la facturation.
+// Sans campagne active : écran maison (offre VIP) avec le même compte à rebours.
 // =====================================================================================
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useConfig } from '../hooks/useConfig';
+import { supabase } from '../lib/supabase';
+import { visitorId } from '../lib/visitor';
 
-type Ctx = { playAd: (minSeconds?: number) => Promise<boolean> };
+export type AdPurpose = 'unlock' | 'reward' | 'preroll';
+type Ctx = { playAd: (minSeconds: number, purpose: AdPurpose) => Promise<boolean> };
 const AdCtx = createContext<Ctx>({ playAd: async () => false });
 export const useAds = () => useContext(AdCtx);
 
+type Item = { id: string; url: string; click_url: string | null; duration: number; advertiser: string | null };
+
 export function AdProvider({ children }: { children: ReactNode }) {
-  const config = useConfig();
-  const [open, setOpen] = useState<{ min: number } | null>(null);
+  const [open, setOpen] = useState<{ min: number; purpose: AdPurpose; items: Item[] } | null>(null);
   const resolver = useRef<(v: boolean) => void>();
 
-  const playAd = useCallback((minSeconds?: number) => new Promise<boolean>((resolve) => {
-    resolver.current = resolve;
-    setOpen({ min: minSeconds ?? config?.ad_unlock_min_seconds ?? 60 });
-  }), [config]);
+  const playAd = useCallback(async (minSeconds: number, purpose: AdPurpose) => {
+    const { data } = await supabase.rpc('ads_playlist', { p_min_seconds: minSeconds });
+    const items = ((data as { items?: Item[] } | null)?.items ?? []);
+    return new Promise<boolean>((resolve) => { resolver.current = resolve; setOpen({ min: minSeconds, purpose, items }); });
+  }, []);
 
-  const close = (completed: boolean) => {
-    setOpen(null);
-    resolver.current?.(completed);
-  };
+  const close = (completed: boolean) => { setOpen(null); resolver.current?.(completed); };
 
   return (
     <AdCtx.Provider value={{ playAd }}>
       {children}
-      {open && <AdPlayer src={config?.house_ad_url || ''} minSeconds={open.min} onClose={close} />}
+      {open && <AdPlayer {...open} onClose={close} />}
     </AdCtx.Provider>
   );
 }
 
-function AdPlayer({ src, minSeconds, onClose }: { src: string; minSeconds: number; onClose: (done: boolean) => void }) {
+function AdPlayer({ items, min, purpose, onClose }: { items: Item[]; min: number; purpose: AdPurpose; onClose: (done: boolean) => void }) {
   const [elapsed, setElapsed] = useState(0);
+  const [index, setIndex] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
+  const counted = useRef(new Set<number>());
+  const current = items[index];
 
-  // Le temps ne compte que lorsque l’onglet est visible (et la vidéo en lecture si elle existe)
+  // Le temps ne compte que si l’onglet est visible et la vidéo en lecture
   useEffect(() => {
     const t = setInterval(() => {
       if (document.visibilityState !== 'visible') return;
@@ -47,19 +51,33 @@ function AdPlayer({ src, minSeconds, onClose }: { src: string; minSeconds: numbe
     return () => clearInterval(t);
   }, []);
 
-  const done = elapsed >= minSeconds + 1;   // marge d’une seconde sur la vérification serveur
+  const record = (i: number, completed: boolean) => {
+    const it = items[i];
+    if (!it || counted.current.has(i)) return;
+    counted.current.add(i);
+    void supabase.rpc('record_ad_impression', { p_campaign: it.id, p_purpose: purpose, p_completed: completed, p_visitor: visitorId() });
+  };
+  const nextAd = () => {
+    record(index, true);
+    if (index + 1 < items.length) setIndex(index + 1); else if (video.current) { video.current.currentTime = 0; void video.current.play(); }
+  };
+  const quit = (done: boolean) => { if (current) record(index, done); onClose(done); };
+
+  const done = elapsed >= min + 1;     // marge d’une seconde sur la vérification serveur
   return (
     <div className="ad-overlay" role="dialog" aria-label="Publicité">
       <div className="ad-top">
-        <span className="ad-tag">Publicité</span>
+        <span className="ad-tag">Publicité{items.length > 1 ? ` ${Math.min(index + 1, items.length)}/${items.length}` : ''}</span>
         {done
-          ? <button className="btn-small" onClick={() => onClose(true)}>Continuer ›</button>
-          : <span>Récompense dans {minSeconds + 1 - elapsed} s</span>}
+          ? <button className="btn-small" onClick={() => quit(true)}>Continuer ›</button>
+          : <span>{purpose === 'preroll' ? 'Votre épisode' : 'Récompense'} dans {min + 1 - elapsed} s</span>}
       </div>
-      {src
-        ? <video ref={video} src={src} autoPlay playsInline loop className="ad-video" />
-        : <div className="ad-placeholder"><strong>Drama Flow VIP</strong><p>Tous les épisodes, sans publicité, dès 1 500 FCFA par semaine.</p></div>}
-      {!done && <button className="ad-quit" onClick={() => onClose(false)}>Quitter sans récompense</button>}
+      {current
+        ? <video key={current.id + index} ref={video} src={current.url} autoPlay playsInline className="ad-video"
+            onEnded={nextAd} onClick={() => current.click_url && window.open(current.click_url, '_blank', 'noopener')} />
+        : <div className="ad-placeholder"><strong>Drama Flow VIP</strong><p>Tous les épisodes, sans publicité, dès 600 FCFA les 24 heures.</p></div>}
+      {current?.advertiser && <small className="ad-advertiser">{current.advertiser}</small>}
+      {!done && <button className="ad-quit" onClick={() => quit(false)}>Quitter sans récompense</button>}
     </div>
   );
 }

@@ -6,10 +6,13 @@ const NAV = [
   { to: '/admin', label: 'Tableau de bord', end: true },
   { to: '/admin/recettes', label: 'Recettes' },
   { to: '/admin/membres', label: 'Membres' },
+  { to: '/admin/notifications', label: 'Notifications' },
   { to: '/admin/contenus', label: 'Séries et épisodes' },
   { to: '/admin/moderation', label: 'Modération' },
   { to: '/admin/offres', label: 'Prix et promotions' },
-  { to: '/admin/engagement', label: 'Quêtes, jeux, accueil' },
+  { to: '/admin/quetes', label: 'Quêtes' },
+  { to: '/admin/publicites', label: 'Publicités' },
+  { to: '/admin/engagement', label: 'Jeux et accueil' },
   { to: '/admin/parametres', label: 'Paramètres et journal' },
 ];
 

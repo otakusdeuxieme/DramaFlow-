@@ -4,7 +4,6 @@ import { uploadImage } from '../lib/upload';
 import { dateFr, dateTimeFr } from '../lib/format';
 import { Notice, Panel, useAsync } from './ui';
 
-type Quest = { code: string; title: string; reward: number; period: string; target: number; action_url: string | null; active: boolean; sort: number };
 type Offer = { id: string; partner: string; title: string; image_url: string | null; play_url: string; reward_per_task: number;
   total_cap: number; multiplier: number; multiplier_until: string | null; ends_at: string | null; active: boolean };
 type Banner = { id: string; image_url: string; link: string | null; sort: number; active: boolean };
@@ -14,14 +13,12 @@ const list = async <T,>(table: string, order: string, asc = true) =>
   ((await supabase.from(table).select('*').order(order, { ascending: asc })).data ?? []) as T[];
 
 export default function Engagement() {
-  const quests = useAsync(() => list<Quest>('quests', 'sort'), []);
   const offers = useAsync(() => list<Offer>('game_offers', 'created_at', false), []);
   const banners = useAsync(() => list<Banner>('banners', 'sort'), []);
   const posts = useAsync(() => list<Post>('posts', 'created_at', false), []);
   const [msg, setMsg] = useState<string | null>(null);
   const [offer, setOffer] = useState({ partner: '', title: '', play_url: '', reward_per_task: 4, total_cap: 18, multiplier: 1, multiplier_until: '', ends_at: '' });
   const [post, setPost] = useState({ title: '', body: '' });
-  const [quest, setQuest] = useState({ code: '', title: '', reward: 100, period: 'daily', target: 1, action_url: '' });
 
   const done = (error: { message: string } | null, ok: string, reload: () => Promise<void>) => { setMsg(error ? errorText(error.message) : ok); void reload(); };
   const upd = async (table: string, key: string, id: string, patch: Record<string, unknown>, reload: () => Promise<void>) => {
@@ -34,39 +31,8 @@ export default function Engagement() {
 
   return (
     <div className="admin-page">
-      <header className="admin-head"><h1>Quêtes, jeux et accueil</h1></header>
+      <header className="admin-head"><h1>Jeux et accueil</h1></header>
       <Notice msg={msg} onClose={() => setMsg(null)} />
-
-      <Panel title="Quêtes">
-        <table className="table">
-          <thead><tr><th>Code</th><th>Titre</th><th>Pièces</th><th>Fréquence</th><th>Objectif</th><th>Lien « Aller »</th><th>Active</th><th></th></tr></thead>
-          <tbody>
-            {(quests.data ?? []).map((q) => (
-              <tr key={q.code}>
-                <td><code>{q.code}</code></td>
-                <td><input defaultValue={q.title} onBlur={(e) => e.target.value !== q.title && void upd('quests', 'code', q.code, { title: e.target.value }, quests.reload)} /></td>
-                <td><input type="number" defaultValue={q.reward} onBlur={(e) => void upd('quests', 'code', q.code, { reward: Number(e.target.value) }, quests.reload)} /></td>
-                <td>{q.period === 'daily' ? 'Chaque jour' : 'Une fois'}</td>
-                <td><input type="number" defaultValue={q.target} onBlur={(e) => void upd('quests', 'code', q.code, { target: Number(e.target.value) }, quests.reload)} /></td>
-                <td><input defaultValue={q.action_url ?? ''} onBlur={(e) => void upd('quests', 'code', q.code, { action_url: e.target.value || null }, quests.reload)} /></td>
-                <td><input type="checkbox" checked={q.active} onChange={(e) => void upd('quests', 'code', q.code, { active: e.target.checked }, quests.reload)} /></td>
-                <td><button className="link danger" onClick={() => void del('quests', 'code', q.code, quests.reload)}>×</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <details><summary>Ajouter une quête (lien externe : Facebook, TikTok…)</summary>
-          <div className="form-grid">
-            <label>Code<input value={quest.code} onChange={(e) => setQuest({ ...quest, code: e.target.value })} /></label>
-            <label>Titre<input value={quest.title} onChange={(e) => setQuest({ ...quest, title: e.target.value })} /></label>
-            <label>Pièces<input type="number" value={quest.reward} onChange={(e) => setQuest({ ...quest, reward: Number(e.target.value) })} /></label>
-            <label>Fréquence<select value={quest.period} onChange={(e) => setQuest({ ...quest, period: e.target.value })}><option value="daily">Chaque jour</option><option value="once">Une fois</option></select></label>
-            <label>Objectif<input type="number" min={1} value={quest.target} onChange={(e) => setQuest({ ...quest, target: Number(e.target.value) })} /></label>
-            <label>Lien<input value={quest.action_url} onChange={(e) => setQuest({ ...quest, action_url: e.target.value })} /></label>
-          </div>
-          <button className="btn-primary" onClick={async () => { const { error } = await supabase.from('quests').insert({ ...quest, action_url: quest.action_url || null, sort: 50 }); done(error, 'Quête ajoutée', quests.reload); }}>Ajouter</button>
-        </details>
-      </Panel>
 
       <Panel title="Jeux partenaires">
         <table className="table">

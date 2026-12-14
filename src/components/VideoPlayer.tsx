@@ -6,7 +6,7 @@ type Props = {
   onProgress: (seconds: number, completed: boolean) => void; onEnded: () => void;
 };
 
-/** Lecteur HLS vertical : qualité plafonnée selon l’offre, reprise, sauvegarde toutes les 10 s, filigrane. */
+/** Lecteur vertical (MP4 ou HLS) : qualité plafonnée selon l’offre, reprise, sauvegarde toutes les 10 s, filigrane. */
 export function VideoPlayer({ src, maxQuality, startAt, watermark, poster, onProgress, onEnded }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const lastSave = useRef(0);
@@ -17,7 +17,11 @@ export function VideoPlayer({ src, maxQuality, startAt, watermark, poster, onPro
     let hls: Hls | null = null;
     const start = () => { if (startAt > 0 && startAt < (video.duration || Infinity) - 5) video.currentTime = startAt; };
 
-    if (Hls.isSupported()) {
+    if (!src.includes('.m3u8')) {             // fichier MP4 (stockage Supabase) : lecture directe
+      video.src = src;
+      video.addEventListener('loadedmetadata', start, { once: true });
+      void video.play().catch(() => undefined);
+    } else if (Hls.isSupported()) {
       hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 20 });
       hls.loadSource(src);
       hls.attachMedia(video);
