@@ -187,6 +187,8 @@ progress { width: 100%; accent-color: var(--accent); height: 8px; }
 .vip-card { display: flex; justify-content: space-between; gap: 12px; background: var(--grad-card); color: #3A2400; border-radius: 16px; padding: 16px; }
 .vip-card ul { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 0; list-style: none; font-size: 13px; margin: 10px 0 0; }
 .vip-card small { color: #6B4E1F; }
+.vip-cta { display: inline-flex; align-items: center; justify-content: center; align-self: center; min-width: 150px; padding: 12px 22px; border-radius: 999px; background: #3A2400; color: #F7B93E; font-weight: 900; font-size: 16px; letter-spacing: .5px; text-transform: uppercase; text-align: center; white-space: nowrap; box-shadow: 0 6px 16px rgba(58, 36, 0, .35); }
+@media (max-width: 420px) { .vip-card { flex-direction: column; align-items: stretch; } .vip-card > div { text-align: center; } .vip-cta { width: 100%; } }
 .menu { display: grid; margin-top: 12px; }
 .menu a { display: flex; justify-content: space-between; padding: 16px 4px; border-bottom: 1px solid var(--border); font-size: 16px; }
 .menu a::after { content: "›"; color: var(--text-muted); } .admin-link { color: var(--accent); font-weight: 700; }

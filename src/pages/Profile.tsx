@@ -8,12 +8,10 @@ import { useConfig } from '../hooks/useConfig';
 export default function Profile() {
   const { session, profile, subscription, isSubscriber } = useAuth();
   const config = useConfig();
-  const [isAdmin, setIsAdmin] = useState(false);
   const [unread, setUnread] = useState(0);
 
   useEffect(() => {
-    if (!session) { setIsAdmin(false); return; }
-    supabase.rpc('is_super_admin').then(({ data }) => setIsAdmin(data === true));
+    if (!session) return;
     supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null).eq('user_id', session.user.id)
       .then(({ count }) => setUnread(count ?? 0));
   }, [session]);
@@ -38,7 +36,7 @@ export default function Profile() {
             : 'Privilèges exclusifs'}</small>
           <ul><li>Dramas VIP gratuits</li><li>Sans publicité</li><li>1080p HD</li><li>Téléchargement</li></ul>
         </div>
-        <span className="btn-small dark">{isSubscriber ? 'Gérer' : 'S’abonner'}</span>
+        <span className="vip-cta">{isSubscriber ? 'Gérer' : 'S’abonner'}</span>
       </Link>
 
       <nav className="menu">
@@ -50,7 +48,6 @@ export default function Profile() {
         <Link to="/abonnement#cadeau">Cartes cadeaux</Link>
         <Link to="/parametres">Paramètres, thème et langue</Link>
         <a href="mailto:support@dramaflow.app">Service client</a>
-        {isAdmin && <Link to="/admin" className="admin-link">Espace super administrateur</Link>}
       </nav>
     </main>
   );
