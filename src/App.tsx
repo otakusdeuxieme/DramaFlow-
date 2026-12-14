@@ -10,6 +10,7 @@ import { RequireAuth } from './components/RequireAuth';
 import { trackVisit } from './lib/visitor';
 import { supabase } from './lib/supabase';
 import Home from './pages/Home';
+import { ADMIN } from './lib/adminPath';
 
 const ForYou = lazy(() => import('./pages/ForYou'));
 const Search = lazy(() => import('./pages/Search'));
@@ -27,7 +28,7 @@ const Notifications = lazy(() => import('./pages/Notifications'));
 const News = lazy(() => import('./pages/News'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Faq = lazy(() => import('./pages/Faq'));
-// Espace super admin : chargé uniquement à l’ouverture de /admin
+// Espace super admin : chargé uniquement à l’ouverture de son adresse secrète (VITE_ADMIN_PATH)
 const AdminGuard = lazy(() => import('./admin/AdminGuard').then((m) => ({ default: m.AdminGuard })));
 const AdminLayout = lazy(() => import('./admin/AdminLayout'));
 const Dashboard = lazy(() => import('./admin/Dashboard'));
@@ -52,7 +53,7 @@ function Effects() {
   const { setTheme } = useTheme();
   useEffect(() => {
     trackVisit();
-    if (session && !loc.pathname.startsWith('/admin')) {
+    if (session && !loc.pathname.startsWith(ADMIN)) {
       void supabase.rpc('track_quest', { p_code: 'visit_2_pages', p_ref: loc.pathname.split('/')[1] || 'accueil' });
     }
   }, [loc.pathname, session]);
@@ -120,7 +121,7 @@ export default function App() {
           <Effects />
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
             <Routes>
-              <Route path="/admin/*" element={<AdminGuard><AdminRoutes /></AdminGuard>} />
+              <Route path={`${ADMIN}/*`} element={<AdminGuard><AdminRoutes /></AdminGuard>} />
               <Route path="/*" element={<MemberShell />} />
             </Routes>
           </Suspense>
@@ -149,7 +150,7 @@ function AdminRoutes() {
         <Route path="quetes" element={<Quests />} />
         <Route path="notifications" element={<Notify />} />
         <Route path="publicites" element={<Ads />} />
-        <Route path="*" element={<Navigate to="/admin" replace />} />
+        <Route path="*" element={<Navigate to={ADMIN} replace />} />
       </Route>
     </Routes>
   );

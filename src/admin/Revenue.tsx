@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { rpc } from '../lib/supabase';
 import { addDays, compact, dateFr, fcfa, isoDay, num, timeFr, dateTimeFr } from '../lib/format';
 import { downloadCsv, Pager, Panel, Stat, TimeChart, useAsync } from './ui';
+import { ADMIN } from '../lib/adminPath';
 
 type Tx = { id: string; paid_at: string; user_id: string | null; email: string | null; name: string | null; product: string;
   amount_fcfa: number; promo_code: string | null; provider_ref: string | null; account_deleted: boolean };
@@ -59,7 +60,7 @@ export default function Revenue() {
                 {d.transactions.map((t) => (
                   <tr key={t.id}>
                     <td>{timeFr(t.paid_at)}</td>
-                    <td>{t.user_id ? <Link to={`/admin/membres/${t.user_id}`}>{t.email ?? t.name}</Link> : <>{t.email} <small className="muted">(compte supprimé)</small></>}
+                    <td>{t.user_id ? <Link to={`${ADMIN}/membres/${t.user_id}`}>{t.email ?? t.name}</Link> : <>{t.email} <small className="muted">(compte supprimé)</small></>}
                       {t.name && <small className="muted"> · {t.name}</small>}</td>
                     <td>{t.product}</td><td><b>{fcfa(t.amount_fcfa)}</b></td><td>{t.promo_code ?? '—'}</td>
                     <td><small>{t.provider_ref ?? '—'}</small></td>
@@ -89,7 +90,7 @@ export default function Revenue() {
               {(all.data?.rows ?? []).map((o) => (
                 <tr key={o.id}>
                   <td>{dateTimeFr(o.paid_at ?? o.created_at)}</td>
-                  <td>{o.user_id ? <Link to={`/admin/membres/${o.user_id}`}>{o.customer_email ?? o.customer_name}</Link> : o.customer_email}</td>
+                  <td>{o.user_id ? <Link to={`${ADMIN}/membres/${o.user_id}`}>{o.customer_email ?? o.customer_name}</Link> : o.customer_email}</td>
                   <td>{o.product_label}</td><td>{fcfa(o.amount_fcfa)}</td>
                   <td><span className={`tag ${o.status}`}>{o.status === 'paid' ? 'Payée' : o.status === 'pending' ? 'En attente' : 'Échouée'}</span></td>
                 </tr>

@@ -5,6 +5,7 @@ import { dateFr, dateTimeFr, fcfa, num, PLAN_LABEL } from '../lib/format';
 import { Modal, Notice, Panel, Stat, useAsync } from './ui';
 import { sendNotification } from './Notify';
 import type { Profile } from '../lib/types';
+import { ADMIN } from '../lib/adminPath';
 
 type Detail = {
   profile: Profile & { status: string; suspend_reason: string | null; suspended_until: string | null; last_seen_at: string | null; phone: string | null };
@@ -166,7 +167,7 @@ export default function UserDetail() {
           <p>Le compte, ses pièces, son historique et ses commentaires seront effacés. Les recettes restent dans les statistiques.</p>
           <label>Tapez SUPPRIMER pour confirmer<input value={form.confirm ?? ''} onChange={set('confirm')} /></label>
           <button className="btn-primary danger" disabled={form.confirm !== 'SUPPRIMER'} onClick={async () => {
-            try { await users({ action: 'delete' }); nav('/admin/membres'); } catch (e) { setMsg(errorText(e)); }
+            try { await users({ action: 'delete' }); nav(`${ADMIN}/membres`); } catch (e) { setMsg(errorText(e)); }
           }}>Supprimer le compte</button>
         </Modal>
       )}

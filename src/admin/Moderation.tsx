@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { errorText, rpc, supabase } from '../lib/supabase';
 import { dateTimeFr } from '../lib/format';
 import { Notice, Panel, useAsync } from './ui';
+import { ADMIN } from '../lib/adminPath';
 
 type C = { id: string; body: string; hidden: boolean; created_at: string; user_id: string; author_email: string | null;
   author: string | null; episode_number: number; drama_title: string; reports: number };
@@ -28,7 +29,7 @@ export default function Moderation() {
               {(q.data ?? []).map((c) => (
                 <tr key={c.id}>
                   <td>{dateTimeFr(c.created_at)}</td>
-                  <td><Link to={`/admin/membres/${c.user_id}`}>{c.author_email ?? c.author}</Link></td>
+                  <td><Link to={`${ADMIN}/membres/${c.user_id}`}>{c.author_email ?? c.author}</Link></td>
                   <td>{c.drama_title} · É{c.episode_number}</td>
                   <td>{c.body}{c.hidden && <small className="tag failed">masqué</small>}</td>
                   <td>{c.reports}</td>

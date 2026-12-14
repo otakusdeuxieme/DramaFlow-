@@ -7,6 +7,7 @@ import { uploadImage } from '../lib/upload';
 import { addDays, dateTimeFr, duration, isoDay, num } from '../lib/format';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { Notice, Panel, Stat, TimeChart, useAsync } from './ui';
+import { ADMIN } from '../lib/adminPath';
 
 type E = { id: string; number: number; title: string | null; synopsis: string | null; thumbnail_url: string | null;
   video_id: string | null; video_status: string; duration_seconds: number | null; coin_price: number; publish_at: string | null;
@@ -98,7 +99,7 @@ export default function EpisodeEditor() {
     try {
       const r = await rpc<{ id?: string; season_full: boolean; planned?: number }>('admin_next_episode', { p_season: d.data!.season.id });
       if (r.season_full) setMsg(`Saison complète (${r.planned} épisodes) : créez la saison suivante depuis la fiche de la série.`);
-      else nav(`/admin/episodes/${r.id}`);
+      else nav(`${ADMIN}/episodes/${r.id}`);
     } catch (e) { setMsg(errorText(e)); }
   };
   const loadPreview = async () => {
@@ -115,13 +116,13 @@ export default function EpisodeEditor() {
     <div className="admin-page">
       <header className="admin-head">
         <div>
-          <Link to={`/admin/contenus/${drama.id}`} className="muted small">‹ {drama.title} · {season.title}</Link>
+          <Link to={`${ADMIN}/contenus/${drama.id}`} className="muted small">‹ {drama.title} · {season.title}</Link>
           <h1>Épisode {e.number} <small className="muted">/ {season.planned_episodes}</small></h1>
         </div>
         <div className="row wrap">
-          <button className="btn-small ghost" disabled={!d.data.prev_id} onClick={() => nav(`/admin/episodes/${d.data!.prev_id}`)}>‹ Précédent</button>
+          <button className="btn-small ghost" disabled={!d.data.prev_id} onClick={() => nav(`${ADMIN}/episodes/${d.data!.prev_id}`)}>‹ Précédent</button>
           {d.data.next_id
-            ? <button className="btn-small ghost" onClick={() => nav(`/admin/episodes/${d.data!.next_id}`)}>Suivant ›</button>
+            ? <button className="btn-small ghost" onClick={() => nav(`${ADMIN}/episodes/${d.data!.next_id}`)}>Suivant ›</button>
             : <button className="btn-small" onClick={createNext}>+ Épisode suivant</button>}
         </div>
       </header>
@@ -165,7 +166,7 @@ export default function EpisodeEditor() {
           <input type="datetime-local" value={schedule} onChange={(ev) => setSchedule(ev.target.value)} aria-label="Date de publication" />
           <button className="btn-secondary" disabled={e.video_status !== 'ready' || !schedule} onClick={publish(schedule ? new Date(schedule).toISOString() : null, 'Publication programmée')}>Programmer</button>
           {e.publish_at && <button className="btn-small ghost" onClick={publish(null, 'Épisode dépublié')}>Dépublier</button>}
-          <button className="btn-small danger" onClick={() => { if (confirm('Supprimer cet épisode et ses statistiques ?')) void run(async () => { await rpc('admin_delete_episode', { p_episode: episodeId }); nav(`/admin/contenus/${drama.id}`); })(); }}>Supprimer</button>
+          <button className="btn-small danger" onClick={() => { if (confirm('Supprimer cet épisode et ses statistiques ?')) void run(async () => { await rpc('admin_delete_episode', { p_episode: episodeId }); nav(`${ADMIN}/contenus/${drama.id}`); })(); }}>Supprimer</button>
         </div>
         <p className="muted small">Les membres qui suivent la série sont prévenus automatiquement à l’heure de publication.</p>
       </Panel>

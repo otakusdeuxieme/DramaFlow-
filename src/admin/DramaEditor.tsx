@@ -5,6 +5,7 @@ import { uploadImage } from '../lib/upload';
 import { compact, dateTimeFr, num } from '../lib/format';
 import { Notice, Panel, Stat, useAsync } from './ui';
 import type { Drama } from '../lib/types';
+import { ADMIN } from '../lib/adminPath';
 
 type Ep = { id: string; number: number; title: string | null; video_status: string; publish_at: string | null;
   views: number; likes: number; comments: number; coin_unlocks: number; ad_unlocks: number; coins_earned: number };
@@ -59,7 +60,7 @@ export default function DramaEditor() {
     try {
       const r = await rpc<{ id?: string; number?: number; season_full: boolean; planned?: number }>('admin_next_episode', { p_season: seasonId });
       if (r.season_full) { setMsg(`La saison est complète (${r.planned} épisodes). Créez la saison suivante ou augmentez le nombre prévu.`); return; }
-      nav(`/admin/episodes/${r.id}`);
+      nav(`${ADMIN}/episodes/${r.id}`);
     } catch (e) { setMsg(errorText(e)); }
   };
   const img = (target: 'drama-cover' | 'drama-banner' | 'season-cover') => async (f?: File) => {
@@ -81,7 +82,7 @@ export default function DramaEditor() {
   return (
     <div className="admin-page">
       <header className="admin-head">
-        <div><Link to="/admin/contenus" className="muted small">‹ Toutes les séries</Link><h1>{d.title}</h1></div>
+        <div><Link to={`${ADMIN}/contenus`} className="muted small">‹ Toutes les séries</Link><h1>{d.title}</h1></div>
         <Link to={`/serie/${d.slug}`} target="_blank" className="btn-small ghost">Voir côté membre</Link>
       </header>
       <Notice msg={msg} onClose={() => setMsg(null)} />
@@ -150,9 +151,9 @@ export default function DramaEditor() {
                   <th>Déblocages pièces</th><th>Déblocages pub</th><th>Pièces</th></tr></thead>
                 <tbody>
                   {current.episodes.map((e) => (
-                    <tr key={e.id} className="clickable" onClick={() => nav(`/admin/episodes/${e.id}`)}>
+                    <tr key={e.id} className="clickable" onClick={() => nav(`${ADMIN}/episodes/${e.id}`)}>
                       <td>{e.number}{e.number <= current.free_episodes && <small className="tag">gratuit</small>}</td>
-                      <td><Link to={`/admin/episodes/${e.id}`}>{e.title ?? `Épisode ${e.number}`}</Link></td>
+                      <td><Link to={`${ADMIN}/episodes/${e.id}`}>{e.title ?? `Épisode ${e.number}`}</Link></td>
                       <td><span className={`tag ${e.video_status}`}>{VIDEO[e.video_status]}</span></td>
                       <td>{pubState(e)}</td><td>{num(e.views)}</td><td>{num(e.likes)}</td><td>{num(e.comments)}</td>
                       <td>{num(e.coin_unlocks)}</td><td>{num(e.ad_unlocks)}</td><td>{num(e.coins_earned)}</td>

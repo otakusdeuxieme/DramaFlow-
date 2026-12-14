@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { rpc } from '../lib/supabase';
 import { dateFr, dateTimeFr, fcfa, num, PLAN_LABEL } from '../lib/format';
 import { downloadCsv, Pager, Panel, useAsync } from './ui';
+import { ADMIN } from '../lib/adminPath';
 
 type U = { id: string; email: string | null; phone: string | null; display_name: string | null; status: string;
   suspended_until: string | null; created_at: string; last_seen_at: string | null; coin_balance: number;
@@ -34,7 +35,7 @@ export default function Users() {
             <tbody>
               {(list.data?.rows ?? []).map((u) => (
                 <tr key={u.id}>
-                  <td><Link to={`/admin/membres/${u.id}`}>{u.email ?? u.phone ?? u.id.slice(0, 8)}</Link>
+                  <td><Link to={`${ADMIN}/membres/${u.id}`}>{u.email ?? u.phone ?? u.id.slice(0, 8)}</Link>
                     {u.display_name && <small className="muted"> · {u.display_name}</small>}</td>
                   <td>{dateFr(u.created_at)}</td>
                   <td>{online(u) ? <span className="tag paid">En ligne</span> : dateTimeFr(u.last_seen_at)}</td>

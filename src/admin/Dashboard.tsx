@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { rpc } from '../lib/supabase';
 import { addDays, compact, dateFr, fcfa, isoDay, num, PLAN_LABEL } from '../lib/format';
 import { downloadCsv, Panel, Stat, TimeChart, useAsync } from './ui';
+import { ADMIN } from '../lib/adminPath';
 
 type Overview = {
   created_on: string | null; users_total: number; users_suspended: number; online_members: number; online_visitors: number;
@@ -85,7 +86,7 @@ export default function Dashboard() {
             <Stat label="Sans pub à vie" value={num(o.lifetime_ad_free)} />
             <Stat label="Catalogue" value={`${num(o.dramas_total)} séries`} sub={`${num(o.episodes_published)} épisodes publiés`} />
             <Stat label="Pièces en circulation" value={compact(o.coins_in_circulation)} />
-            <Stat label="Signalements" value={<Link to="/admin/moderation">{num(o.pending_reports)}</Link>} tone={o.pending_reports ? 'warn' : undefined} />
+            <Stat label="Signalements" value={<Link to={`${ADMIN}/moderation`}>{num(o.pending_reports)}</Link>} tone={o.pending_reports ? 'warn' : undefined} />
           </div>
           <p className="muted small">Plateforme créée le {dateFr(o.created_on)}.</p>
         </>
@@ -117,7 +118,7 @@ export default function Dashboard() {
               <tbody>
                 {[...(series.data ?? [])].reverse().map((row) => (
                   <tr key={row.period}>
-                    <td>{r.g === 'day' ? <Link to={`/admin/recettes?jour=${row.period}`}>{dateFr(row.period!)}</Link> : dateFr(row.period!)}</td>
+                    <td>{r.g === 'day' ? <Link to={`${ADMIN}/recettes?jour=${row.period}`}>{dateFr(row.period!)}</Link> : dateFr(row.period!)}</td>
                     {METRICS.map((x) => <td key={x.key}>{x.money ? fcfa(Number(row[x.key])) : num(Number(row[x.key]))}</td>)}
                   </tr>
                 ))}
@@ -129,7 +130,7 @@ export default function Dashboard() {
 
       <Panel title="Séries les plus regardées sur la période">
         <ol className="top-list">
-          {(top.data ?? []).map((d) => <li key={d.id}><Link to={`/admin/contenus/${d.id}`}>{d.title}</Link><b>{num(d.views)} vues</b></li>)}
+          {(top.data ?? []).map((d) => <li key={d.id}><Link to={`${ADMIN}/contenus/${d.id}`}>{d.title}</Link><b>{num(d.views)} vues</b></li>)}
         </ol>
       </Panel>
     </div>
