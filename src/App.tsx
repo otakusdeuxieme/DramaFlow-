@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './hooks/useAuth';
+import { LangProvider, useLang } from './lib/i18n';
 import { useTheme } from './hooks/useTheme';
 import { useConfig } from './hooks/useConfig';
 import { AdProvider } from './components/AdProvider';
@@ -25,6 +26,7 @@ const Settings = lazy(() => import('./pages/Settings'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const News = lazy(() => import('./pages/News'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const Faq = lazy(() => import('./pages/Faq'));
 // Espace super admin : chargé uniquement à l’ouverture de /admin
 const AdminGuard = lazy(() => import('./admin/AdminGuard').then((m) => ({ default: m.AdminGuard })));
 const AdminLayout = lazy(() => import('./admin/AdminLayout'));
@@ -62,6 +64,8 @@ function MemberShell() {
   const loc = useLocation();
   const config = useConfig();
   const { session, profile } = useAuth();
+  const { t, setLang } = useLang();
+  useEffect(() => { if (profile?.locale === 'en' || profile?.locale === 'fr') setLang(profile.locale as 'fr' | 'en'); }, [profile?.locale, setLang]);
   const [canClaim, setCanClaim] = useState(0);
   useEffect(() => {
     if (!session) { setCanClaim(0); return; }
@@ -72,10 +76,10 @@ function MemberShell() {
   }, [session, loc.pathname, config]);
 
   if (config?.maintenance_mode) {
-    return <main className="page center"><h1>Maintenance</h1><p>Drama Flow revient très vite.</p></main>;
+    return <main className="page center"><h1>{t('Maintenance')}</h1><p>{t('Drama Flow revient très vite.')}</p></main>;
   }
   if (profile?.status === 'suspended') {
-    return <main className="page center"><h1>Compte suspendu</h1><p>Contactez le service client.</p></main>;
+    return <main className="page center"><h1>{t('Compte suspendu')}</h1><p>{t('Contactez le service client.')}</p></main>;
   }
   const hideTabs = loc.pathname.startsWith('/regarder') || loc.pathname.startsWith('/connexion') || loc.pathname.startsWith('/reinitialiser');
   return (
@@ -93,6 +97,7 @@ function MemberShell() {
           <Route path="/abonnement" element={<Subscribe />} />
           <Route path="/connexion" element={<Login />} />
           <Route path="/actualites" element={<News />} />
+          <Route path="/faq" element={<Faq />} />
           <Route path="/parametres" element={<Settings />} />
           <Route path="/portefeuille" element={<RequireAuth><Wallet /></RequireAuth>} />
           <Route path="/notifications" element={<Notifications />} />
@@ -108,6 +113,7 @@ function MemberShell() {
 
 export default function App() {
   return (
+    <LangProvider>
     <BrowserRouter>
       <AuthProvider>
         <AdProvider>
@@ -121,6 +127,7 @@ export default function App() {
         </AdProvider>
       </AuthProvider>
     </BrowserRouter>
+    </LangProvider>
   );
 }
 

@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import { errorText, rpc, supabase } from '../lib/supabase';
 import { dateTimeFr } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
+import { useT } from '../lib/i18n';
 
 type Comment = { id: string; body: string; created_at: string; author: string; is_mine: boolean };
 
 /** Lecture pour tous ; publication réservée aux abonnés (contrôlée aussi par la base). */
 export function Comments({ episodeId }: { episodeId: string }) {
   const { session, isSubscriber } = useAuth();
+  const t = useT();
   const [items, setItems] = useState<Comment[]>([]);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -29,19 +31,19 @@ export function Comments({ episodeId }: { episodeId: string }) {
   const report = async (id: string) => {
     if (!session) return;
     await supabase.from('comment_reports').insert({ comment_id: id, reporter_id: session.user.id });
-    setError('Merci, le commentaire a été signalé.');
+    setError(t('Merci, le commentaire a été signalé.'));
   };
 
   return (
     <section className="comments">
-      <h3>Commentaires ({items.length})</h3>
+      <h3>{t('Commentaires ({n})', { n: items.length })}</h3>
       {isSubscriber ? (
         <div className="comment-form">
-          <textarea maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="Votre avis sur l’épisode…" />
-          <button className="btn-small" disabled={!text.trim()} onClick={send}>Publier</button>
+          <textarea maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Votre avis sur l’épisode…')} />
+          <button className="btn-small" disabled={!text.trim()} onClick={send}>{t('Publier')}</button>
         </div>
       ) : (
-        <p className="muted">Les commentaires sont réservés aux abonnés. <Link to="/abonnement">S’abonner</Link></p>
+        <p className="muted">{t('Les commentaires sont réservés aux abonnés.')} <Link to="/abonnement">{t('S’abonner')}</Link></p>
       )}
       {error && <p className="error" role="status">{error}</p>}
       <ul>
@@ -50,8 +52,8 @@ export function Comments({ episodeId }: { episodeId: string }) {
             <div><b>{c.author}</b> <small className="muted">{dateTimeFr(c.created_at)}</small></div>
             <p>{c.body}</p>
             {c.is_mine
-              ? <button className="link small" onClick={() => remove(c.id)}>Supprimer</button>
-              : session && <button className="link small" onClick={() => report(c.id)}>Signaler</button>}
+              ? <button className="link small" onClick={() => remove(c.id)}>{t('Supprimer')}</button>
+              : session && <button className="link small" onClick={() => report(c.id)}>{t('Signaler')}</button>}
           </li>
         ))}
       </ul>

@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useProducts } from '../hooks/useConfig';
 import { useCheckout } from '../hooks/useCheckout';
 import { PlanCards } from '../components/PlanCards';
+import { useT } from '../lib/i18n';
 
 type Gift = { code: string; plan: string; duration_days: number; redeemed_at: string | null };
 const PERKS = ['Plus de séries chaque semaine, toutes débloquées', 'Téléchargement pour regarder hors ligne',
@@ -14,6 +15,7 @@ const PERKS = ['Plus de séries chaque semaine, toutes débloquées', 'Télécha
 
 export default function Subscribe() {
   const { session, subscription, isSubscriber, refresh } = useAuth();
+  const t = useT();
   const products = useProducts();
   const { buy, busy } = useCheckout();
   const [promo, setPromo] = useState('');
@@ -31,7 +33,7 @@ export default function Subscribe() {
     void buy(sku, promo || undefined).catch((e) => setMsg(errorText(e)));
   };
   const redeem = async () => {
-    try { const r = await rpc<{ until: string }>('redeem_gift', { p_code: giftCode }); setMsg(`Abonnement actif jusqu’au ${dateFr(r.until)} !`); setGiftCode(''); await refresh(); }
+    try { const r = await rpc<{ until: string }>('redeem_gift', { p_code: giftCode }); setMsg(t('Abonnement actif jusqu’au {d} !', { d: dateFr(r.until) })); setGiftCode(''); await refresh(); }
     catch (e) { setMsg(errorText(e)); }
   };
   const toggleRenew = async () => {
@@ -40,44 +42,44 @@ export default function Subscribe() {
 
   return (
     <main className="page subscribe">
-      <h1>Devenir VIP</h1>
+      <h1>{t('Devenir VIP')}</h1>
       {isSubscriber && subscription && (
         <section className="card">
-          <p>Formule <b>{PLAN_LABEL[subscription.plan]}</b> · active jusqu’au <b>{dateFr(subscription.current_period_end)}</b></p>
+          <p>{t('Formule')} <b>{t(PLAN_LABEL[subscription.plan])}</b> · {t('active jusqu’au')} <b>{dateFr(subscription.current_period_end)}</b></p>
           <label className="switch"><input type="checkbox" checked={subscription.auto_renew} onChange={toggleRenew} />
-            Renouvellement automatique</label>
-          <p className="muted small">Un nouvel achat prolonge votre période actuelle.</p>
+            {t('Renouvellement automatique')}</label>
+          <p className="muted small">{t('Un nouvel achat prolonge votre période actuelle.')}</p>
         </section>
       )}
       <PlanCards products={products} busy={busy} onBuy={purchase} />
       <div className="promo">
-        <input value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} placeholder="Code promo (facultatif)" aria-label="Code promo" />
+        <input value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} placeholder={t('Code promo (facultatif)')} aria-label={t('Code promo')} />
       </div>
       {msg && <p className="toast-inline" role="status">{msg}</p>}
-      <section className="card"><h2>Pourquoi devenir VIP ?</h2><ul className="perks">{PERKS.map((p) => <li key={p}>{p}</li>)}</ul></section>
+      <section className="card"><h2>{t('Pourquoi devenir VIP ?')}</h2><ul className="perks">{PERKS.map((p) => <li key={p}>{t(p)}</li>)}</ul></section>
 
       <section className="card" id="cadeau">
-        <h2>Cartes cadeaux</h2>
+        <h2>{t('Cartes cadeaux')}</h2>
         <div className="packs">
           {products.filter((p) => p.kind === 'gift').map((p) => (
             <button key={p.sku} className="pack" disabled={!!busy} onClick={() => purchase(p.sku)}>
-              <strong>{p.label}</strong><span>{fcfa(priceNow(p))}</span>
+              <strong>{t(p.label)}</strong><span>{fcfa(priceNow(p))}</span>
             </button>
           ))}
         </div>
         {gifts.length > 0 && (
           <ul className="ledger">{gifts.map((g) => (
-            <li key={g.code}><span><b className="code">{g.code}</b><small>{PLAN_LABEL[g.plan]} · {g.redeemed_at ? 'utilisée' : 'à offrir'}</small></span>
-              {!g.redeemed_at && <button className="btn-small" onClick={() => void navigator.clipboard.writeText(g.code).then(() => setMsg('Code copié'))}>Copier</button>}</li>
+            <li key={g.code}><span><b className="code">{g.code}</b><small>{t(PLAN_LABEL[g.plan])} · {g.redeemed_at ? t('utilisée') : t('à offrir')}</small></span>
+              {!g.redeemed_at && <button className="btn-small" onClick={() => void navigator.clipboard.writeText(g.code).then(() => setMsg(t('Code copié')))}>{t('Copier')}</button>}</li>
           ))}</ul>
         )}
-        <h3>J’ai reçu un code</h3>
+        <h3>{t('J’ai reçu un code')}</h3>
         <div className="row">
-          <input value={giftCode} onChange={(e) => setGiftCode(e.target.value)} placeholder="Code cadeau" aria-label="Code cadeau" />
-          <button className="btn-small" disabled={!giftCode.trim() || !session} onClick={redeem}>Activer</button>
+          <input value={giftCode} onChange={(e) => setGiftCode(e.target.value)} placeholder={t('Code cadeau')} aria-label={t('Code cadeau')} />
+          <button className="btn-small" disabled={!giftCode.trim() || !session} onClick={redeem}>{t('Activer')}</button>
         </div>
       </section>
-      <p className="muted small center">Renouvellement automatique · annulation à tout moment · l’accès reste actif jusqu’à la fin de la période payée.</p>
+      <p className="muted small center">{t('Renouvellement automatique · annulation à tout moment · l’accès reste actif jusqu’à la fin de la période payée.')}</p>
     </main>
   );
 }

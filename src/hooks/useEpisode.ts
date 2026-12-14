@@ -30,14 +30,19 @@ export function useEpisode(episodeId: string | undefined) {
     await load();
   }, [episodeId, load]);
 
-  /** playAd doit renvoyer true uniquement si la publicité a été regardée jusqu’au bout. */
-  const unlockWithAd = useCallback(async (playAd: () => Promise<boolean>) => {
-    const session = await rpc<string>('start_ad_session', { p_purpose: 'unlock' });
-    if (!(await playAd())) return false;
-    await rpc('complete_ad_session', { p_session: session });
-    await rpc('unlock_episode', { p_episode: episodeId, p_method: 'ad', p_ad_session: session });
-    await load();
-    return true;
+  /** Enchaîne les publicités requises (2 par défaut) ; l’épisode se débloque tout seul après la dernière.
+   *  playAd doit renvoyer true uniquement si la publicité a été regardée jusqu’au bout. */
+  const unlockWithAd = useCallback(async (playAd: () => Promise<boolean>, onProgress?: (done: number, need: number) => void) => {
+    for (let i = 0; i < 5; i++) {
+      const session = await rpc<string>('start_ad_session', { p_purpose: 'unlock' });
+      if (!(await playAd())) return false;
+      await rpc('complete_ad_session', { p_session: session });
+      const r = await rpc<{ unlocked: boolean; progress?: number; required?: number }>('unlock_episode',
+        { p_episode: episodeId, p_method: 'ad', p_ad_session: session });
+      onProgress?.(r.progress ?? 0, r.required ?? 0);
+      if (r.unlocked) { await load(); return true; }
+    }
+    return false;
   }, [episodeId, load]);
 
   const saveProgress = useCallback((position: number, completed = false) => {

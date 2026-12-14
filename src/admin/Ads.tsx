@@ -67,7 +67,7 @@ export default function Ads() {
         <Stat label="Gain estimé" value={fcfa(rows.reduce((a, c) => a + Number(c.period_revenue_fcfa), 0))} sub="vues complètes × tarif / 1 000" />
         <Stat label="Campagnes actives" value={num(rows.filter((c) => c.active).length)} />
       </div>
-      <Panel title="Campagnes">
+      <Panel title="Publicités vidéo (avant épisode, déblocage, récompense)">
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Publicité</th><th>Durée</th><th>Tarif / 1 000 vues</th><th>Priorité</th><th>Vues (période)</th><th>Complètes</th><th>Gain estimé</th><th>Total vues</th><th>Active</th><th></th></tr></thead>
           <tbody>{rows.map((c) => (
@@ -83,7 +83,9 @@ export default function Ads() {
         </table></div>
         <p className="muted small">Les publicités actives sont enchaînées jusqu’à la durée demandée : 60 s pour une récompense ou un déblocage, 5 s minimum avant un épisode gratuit. Les abonnés VIP et les comptes « sans pub à vie » n’en voient aucune.</p>
       </Panel>
-      <Panel title="Ajouter une publicité">
+      <Banners days={days} />
+
+      <Panel title="Ajouter une publicité vidéo">
         <div className="form-grid">
           <label>Nom de la campagne<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
           <label>Annonceur<input value={f.advertiser} onChange={(e) => setF({ ...f, advertiser: e.target.value })} /></label>
@@ -95,5 +97,84 @@ export default function Ads() {
         <button className="btn-primary" disabled={busy || !file || !f.title.trim()} onClick={() => void add()}>{busy ? 'Envoi…' : 'Ajouter'}</button>
       </Panel>
     </div>
+  );
+}
+
+type Banner = { id: string; title: string; advertiser: string | null; image_url: string; link: string; placements: string[];
+  pricing: 'cpm' | 'cpc' | 'flat'; rate_fcfa: number; weight: number; active: boolean; impressions: number; clicks: number;
+  period_views: number; period_clicks: number; period_revenue_fcfa: number };
+const PLACES: Record<string, string> = { home: 'Accueil', mylist: 'Ma liste', profile: 'Profil' };
+const PRICING: Record<string, string> = { cpm: 'Pour 1 000 affichages (CPM)', cpc: 'Par clic (CPC)', flat: 'Forfait sur la période' };
+
+/** Bandeaux publicitaires : image + lien, emplacements, mode de rémunération, affichages et clics. */
+function Banners({ days }: { days: number }) {
+  const list = useAsync(() => rpc<Banner[]>('admin_banner_stats', {
+    p_from: new Date(Date.now() - days * 86_400_000).toISOString(), p_to: new Date().toISOString() }), [days]);
+  const [f, setF] = useState({ title: '', advertiser: '', link: '', pricing: 'cpm', rate_fcfa: 0, weight: 1, placements: ['home', 'mylist', 'profile'] });
+  const [file, setFile] = useState<File | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const add = async () => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const path = `bandeaux/${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`;
+      const up = await supabase.storage.from('ads').upload(path, file, { contentType: file.type });
+      if (up.error) throw up.error;
+      const { error } = await supabase.from('ad_banners').insert({ ...f, advertiser: f.advertiser || null,
+        image_url: supabase.storage.from('ads').getPublicUrl(path).data.publicUrl });
+      if (error) throw error;
+      setMsg('Bandeau ajouté'); setFile(null); setF({ ...f, title: '', advertiser: '', link: '' }); await list.reload();
+    } catch (e) { setMsg(errorText(e)); } finally { setBusy(false); }
+  };
+  const update = async (id: string, patch: Partial<Banner>) => {
+    const { error } = await supabase.from('ad_banners').update(patch).eq('id', id);
+    setMsg(error ? errorText(error.message) : 'Enregistré'); void list.reload();
+  };
+  const remove = async (b: Banner) => {
+    if (!confirm(`Supprimer le bandeau « ${b.title} » ?`)) return;
+    const { error } = await supabase.from('ad_banners').delete().eq('id', b.id);
+    setMsg(error ? errorText(error.message) : 'Supprimé'); void list.reload();
+  };
+  const togglePlace = (p: string) => setF({ ...f, placements: f.placements.includes(p) ? f.placements.filter((x) => x !== p) : [...f.placements, p] });
+
+  return (
+    <Panel title="Bandeaux publicitaires (image + lien)">
+      <Notice msg={msg} onClose={() => setMsg(null)} />
+      <div className="table-wrap"><table className="table">
+        <thead><tr><th>Bandeau</th><th>Emplacements</th><th>Rémunération</th><th>Affichages</th><th>Clics</th><th>Taux de clic</th><th>Gain estimé</th><th>Actif</th><th></th></tr></thead>
+        <tbody>{(list.data ?? []).map((b) => (
+          <tr key={b.id}>
+            <td><img src={b.image_url} alt="" style={{ height: 32, borderRadius: 4 }} /><br /><b>{b.title}</b> <small className="muted">{b.advertiser}</small><br />
+              <a className="link small" href={b.link} target="_blank" rel="noreferrer">{b.link}</a></td>
+            <td><small>{b.placements.map((p) => PLACES[p] ?? p).join(', ')}</small></td>
+            <td><small>{PRICING[b.pricing]}</small><br /><input type="number" min={0} defaultValue={b.rate_fcfa}
+              onBlur={(e) => Number(e.target.value) !== b.rate_fcfa && void update(b.id, { rate_fcfa: Number(e.target.value) })} /> F</td>
+            <td>{num(b.period_views)}</td><td>{num(b.period_clicks)}</td>
+            <td>{b.period_views ? `${((b.period_clicks / b.period_views) * 100).toFixed(1)} %` : '—'}</td>
+            <td>{fcfa(Number(b.period_revenue_fcfa))}</td>
+            <td><input type="checkbox" checked={b.active} onChange={(e) => void update(b.id, { active: e.target.checked })} /></td>
+            <td><button className="link danger" onClick={() => void remove(b)}>×</button></td>
+          </tr>))}</tbody>
+      </table></div>
+      <details><summary>Ajouter un bandeau</summary>
+        <div className="form-grid">
+          <label>Nom<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+          <label>Annonceur<input value={f.advertiser} onChange={(e) => setF({ ...f, advertiser: e.target.value })} /></label>
+          <label className="full">Lien à l’ouverture (https://…)<input value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} /></label>
+          <label>Rémunération<select value={f.pricing} onChange={(e) => setF({ ...f, pricing: e.target.value })}>
+            {Object.entries(PRICING).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label>Montant (FCFA)<input type="number" min={0} value={f.rate_fcfa} onChange={(e) => setF({ ...f, rate_fcfa: Number(e.target.value) })} /></label>
+          <label>Priorité (1 à 100)<input type="number" min={1} max={100} value={f.weight} onChange={(e) => setF({ ...f, weight: Number(e.target.value) })} /></label>
+          <label>Image (format bandeau, ex. 728 × 90)<input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+          <div className="full row wrap">{Object.entries(PLACES).map(([k, v]) => (
+            <label key={k} className="switch"><input type="checkbox" checked={f.placements.includes(k)} onChange={() => togglePlace(k)} />{v}</label>))}</div>
+        </div>
+        <button className="btn-primary" disabled={busy || !file || !f.title.trim() || !/^https?:\/\//.test(f.link) || !f.placements.length} onClick={() => void add()}>
+          {busy ? 'Envoi…' : 'Ajouter'}</button>
+      </details>
+      <p className="muted small">Un affichage est compté au plus une fois toutes les 10 minutes par appareil, un clic une fois par minute. Les abonnés VIP et les comptes « sans pub à vie » ne voient aucun bandeau.</p>
+    </Panel>
   );
 }

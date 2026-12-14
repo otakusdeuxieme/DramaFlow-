@@ -5,6 +5,7 @@ import { dateTimeFr } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
 import { useConfig } from '../hooks/useConfig';
 import { disablePush, enablePush, pushStatus } from '../lib/push';
+import { useT } from '../lib/i18n';
 
 type Notif = { id: number; user_id: string | null; type: string; title: string; body: string | null;
   data: { link?: string; episode?: string; drama?: string } | null; read_at: string | null; created_at: string };
@@ -13,6 +14,7 @@ type Notif = { id: number; user_id: string | null; type: string; title: string; 
 export default function Notifications() {
   const { session, loading } = useAuth();
   const config = useConfig();
+  const t = useT();
   const [items, setItems] = useState<Notif[]>([]);
   const [push, setPush] = useState<'on' | 'off' | 'denied' | 'unsupported'>('off');
   const [msg, setMsg] = useState<string | null>(null);
@@ -28,20 +30,20 @@ export default function Notifications() {
 
   const toggle = async () => {
     try {
-      if (push === 'on') { await disablePush(); setPush('off'); setMsg('Notifications désactivées sur cet appareil.'); }
-      else { await enablePush(config?.vapid_public_key ?? ''); setPush('on'); setMsg('Notifications activées sur cet appareil.'); }
-    } catch (e) { setMsg(e instanceof Error ? e.message : errorText(e)); }
+      if (push === 'on') { await disablePush(); setPush('off'); setMsg(t('Notifications désactivées sur cet appareil.')); }
+      else { await enablePush(config?.vapid_public_key ?? ''); setPush('on'); setMsg(t('Notifications activées sur cet appareil.')); }
+    } catch (e) { setMsg(e instanceof Error ? t(e.message) : errorText(e)); }
   };
 
   const link = (n: Notif) => n.data?.episode ? `/regarder/${n.data.episode}` : n.data?.link ?? null;
   return (
     <main className="page">
-      <h1>Notifications</h1>
+      <h1>{t('Notifications')}</h1>
       {push !== 'unsupported' && (
         <section className="card push-card">
-          <span>{push === 'on' ? 'Alertes activées sur cet appareil' : push === 'denied'
-            ? 'Alertes bloquées dans les réglages du navigateur' : 'Recevez les nouveaux épisodes et les promos sur votre téléphone'}</span>
-          {push !== 'denied' && <button className="btn-small" onClick={() => void toggle()}>{push === 'on' ? 'Désactiver' : 'Activer'}</button>}
+          <span>{push === 'on' ? t('Alertes activées sur cet appareil') : push === 'denied'
+            ? t('Alertes bloquées dans les réglages du navigateur') : t('Recevez les nouveaux épisodes et les promos sur votre téléphone')}</span>
+          {push !== 'denied' && <button className="btn-small" onClick={() => void toggle()}>{push === 'on' ? t('Désactiver') : t('Activer')}</button>}
         </section>
       )}
       {msg && <p className="toast-inline" role="status" onClick={() => setMsg(null)}>{msg}</p>}
@@ -52,7 +54,7 @@ export default function Notifications() {
           return <li key={n.id} className={!n.read_at && n.user_id ? 'unread' : ''}>
             {to ? (to.startsWith('http') ? <a href={to} target="_blank" rel="noopener noreferrer">{body}</a> : <Link to={to}>{body}</Link>) : body}</li>;
         })}
-        {items.length === 0 && <p className="muted">Aucune notification.</p>}
+        {items.length === 0 && <p className="muted">{t('Aucune notification.')}</p>}
       </ul>
     </main>
   );

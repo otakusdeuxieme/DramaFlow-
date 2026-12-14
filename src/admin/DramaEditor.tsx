@@ -39,7 +39,7 @@ export default function DramaEditor() {
   const saveDrama = run(async () => {
     const { error } = await supabase.from('dramas').update({
       title: drama.title, synopsis: drama.synopsis, cover_url: drama.cover_url, banner_url: drama.banner_url,
-      audio: drama.audio, categories: drama.categories, badge: drama.badge || null, subscribers_only: drama.subscribers_only,
+      audio: drama.audio, language: drama.language ?? 'fr', categories: drama.categories, badge: drama.badge || null, subscribers_only: drama.subscribers_only,
       status: drama.status, release_at: drama.release_at || null, updated_at: new Date().toISOString(),
     }).eq('id', dramaId!);
     if (error) throw error;
@@ -100,8 +100,10 @@ export default function DramaEditor() {
             <option value="published">Publiée</option><option value="archived">Archivée (masquée de l’accueil)</option></select></label>
           <label>Date de sortie (séries « Bientôt »)<input type="datetime-local" value={drama.release_at ? drama.release_at.slice(0, 16) : ''}
             onChange={(e) => setDrama({ ...drama, release_at: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
+          <label>Langue de la série<select value={drama.language ?? 'fr'} onChange={(e) => setDrama({ ...drama, language: e.target.value as 'fr' | 'en' })}>
+            <option value="fr">Français (catalogue FR)</option><option value="en">English (catalogue EN)</option></select></label>
           <label>Version<select value={drama.audio ?? 'VF'} onChange={(e) => setDrama({ ...drama, audio: e.target.value })}>
-            <option value="VF">VF (doublée)</option><option value="VOSTFR">VOSTFR</option></select></label>
+            <option value="VF">VF (doublée)</option><option value="VOSTFR">VOSTFR</option><option value="VO">VO (version originale)</option></select></label>
           <label>Badge<select value={drama.badge ?? ''} onChange={(e) => setDrama({ ...drama, badge: e.target.value || null })}>
             <option value="">Aucun</option><option value="tendance">Tendance</option><option value="nouveau">Nouveau</option>
             <option value="exclusif">Exclusif</option><option value="abonnes">Abonnés</option></select></label>

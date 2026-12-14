@@ -34,7 +34,7 @@ select '00000000-0000-0000-0000-0000000000b1', 'binta@test.bf', now(),
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000c1', 'imposteur@test.bf', now());
 
-select t.ok((select coin_balance from profiles where id = '00000000-0000-0000-0000-0000000000a1') = 200, 'bonus de bienvenue 200');
+select t.ok((select coin_balance from profiles where id = '00000000-0000-0000-0000-0000000000a1') = 135, 'bonus de bienvenue : 35 par défaut + 100 à l’inscription');
 select t.ok((select referred_by from profiles where id = '00000000-0000-0000-0000-0000000000b1')
             = '00000000-0000-0000-0000-0000000000a1', 'parrainage enregistré');
 
@@ -129,7 +129,7 @@ select t.ok((can_watch('00000000-0000-0000-0000-0000000000a1', (select id from s
             'épisode 6 verrouillé');
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1"}', false);
-select t.ok((unlock_episode((select id from s1 where number = 6), 'coins') ->> 'balance')::int = 140, 'déblocage 60 pièces');
+select t.ok((unlock_episode((select id from s1 where number = 6), 'coins') ->> 'balance')::int = 75, 'déblocage 60 pièces');
 select t.ok((unlock_episode((select id from s1 where number = 6), 'coins') ->> 'already')::boolean, 'pas de double débit');
 select t.expect_error($q$select unlock_episode((select id from s1 where number = 7), 'ad', gen_random_uuid())$q$, 'ad_session_invalid');
 
@@ -140,32 +140,30 @@ reset role;
 update ad_sessions set started_at = now() - interval '61 seconds';
 set role authenticated;
 select complete_ad_session(:'sess');
-select t.ok((unlock_episode((select id from s1 where number = 7), 'ad', :'sess') ->> 'ad_unlocks_left')::int = 2, 'pub 1/3');
+select t.ok(not (unlock_episode((select id from s1 where number = 7), 'ad', :'sess') ->> 'unlocked')::boolean, 'pub 1/2 : pas encore débloqué');
+select t.ok((ad_unlock_progress_of((select id from s1 where number = 7)) ->> 'progress')::int = 1, 'avancement 1/2 conservé');
 select t.expect_error($q$select unlock_episode((select id from s1 where number = 8), 'ad', '$q$ || :'sess' || $q$')$q$,
                       'ad_session_invalid');
+create or replace function pg_temp.watch_ad() returns uuid language plpgsql as $f$
+declare s uuid; begin
+  s := start_ad_session('unlock');
+  reset role;
+  update ad_sessions set started_at = now() - interval '61 seconds';
+  set role authenticated;
+  perform complete_ad_session(s);
+  return s;
+end $f$;
+select t.ok((unlock_episode((select id from s1 where number = 7), 'ad', pg_temp.watch_ad()) ->> 'unlocked')::boolean, 'pub 2/2 : épisode débloqué');
 reset role;
--- deux autres déblocages par pub sur la saison 2 (publiée pour l’occasion)
+-- deuxième épisode du jour par pub sur la saison 2 (publiée pour l’occasion)
 update episodes set publish_at = now() - interval '1 minute' where season_id = (select id from seasons where number = 2);
 update seasons set status = 'published';
 set role authenticated;
-do $$ declare s uuid; e record; n int := 0; begin
-  for e in select ep.id from episodes ep join seasons se on se.id = ep.season_id where se.number = 2 order by ep.number loop
-    n := n + 1;
-    s := start_ad_session('unlock');
-    reset role;
-    update ad_sessions set started_at = now() - interval '61 seconds' where id = s;
-    set role authenticated;
-    perform complete_ad_session(s);
-    if n <= 2 then
-      perform unlock_episode(e.id, 'ad', s);
-    else
-      perform t.expect_error(format('select unlock_episode(%L, ''ad'', %L)', e.id, s), 'daily_ad_limit');
-      exit;
-    end if;
-  end loop;
-end $$;
-select t.ok((select unlocks_used from ad_daily where user_id = auth.uid()) = 3, '3 déblocages pub max par jour');
-select t.ok((select balance from (select (unlock_episode((select id from s1 where number = 8), 'coins') ->> 'balance')::int balance) x) = 80,
+select unlock_episode((select ep.id from episodes ep join seasons se on se.id = ep.season_id where se.number = 2 and ep.number = 1), 'ad', pg_temp.watch_ad());
+select t.ok((unlock_episode((select ep.id from episodes ep join seasons se on se.id = ep.season_id where se.number = 2 and ep.number = 1), 'ad', pg_temp.watch_ad()) ->> 'ad_unlocks_left')::int = 0, '2e épisode du jour débloqué');
+select t.expect_error($q$select unlock_episode((select ep.id from episodes ep join seasons se on se.id = ep.season_id where se.number = 2 and ep.number = 2), 'ad', pg_temp.watch_ad())$q$, 'daily_ad_limit');
+select t.ok((select unlocks_used from ad_daily where user_id = auth.uid()) = 2, '2 épisodes par pub max par jour');
+select t.ok((select balance from (select (unlock_episode((select id from s1 where number = 8), 'coins') ->> 'balance')::int balance) x) = 15,
             'pièces toujours utilisables après la limite pub');
 
 -- ---------------------------------------------------------------- connexion quotidienne (cycle 10 jours)
@@ -251,7 +249,7 @@ select create_order('coins_1000') ->> 'id' as order_binta2 \gset
 reset role;
 select activate_order(:'order_binta');
 select activate_order(:'order_binta2');
-select t.ok((select coin_balance from profiles where id = '00000000-0000-0000-0000-0000000000b1') = 200 + 100 + 1000,
+select t.ok((select coin_balance from profiles where id = '00000000-0000-0000-0000-0000000000b1') = 135 + 100 + 1000,
             'filleul : bienvenue + parrainage + pack');
 select t.ok(exists (select 1 from coin_transactions where user_id = '00000000-0000-0000-0000-0000000000a1'
                     and reason = 'referral'), 'parrain récompensé');
@@ -398,6 +396,35 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select t.ok((select views_count from ad_campaigns where title = 'Pub A') = 1, 'vue de pub comptée une fois (anti-gonflage)');
 reset role;
 select t.ok((select count(*) from push_targets('all')) = 2 and (select count(*) from push_targets('members')) = 1, 'cibles push');
+
+-- ---------------------------------------------------------------- 0008 : invitations, bandeaux, langue
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1"}', false);
+select t.ok((my_invites() ->> 'friends')::int = 1 and (my_invites() ->> 'claimable')::int = 1, 'invitation : 1 ami inscrit à réclamer');
+select t.ok((claim_invite_rewards() ->> 'reward')::int = 50, 'invitation réclamée : 50 pièces');
+select t.expect_error('select claim_invite_rewards()', 'nothing_to_claim');
+select t.ok((get_rewards_state() -> 'invites' ->> 'claimable')::int = 0, 'plus rien à réclamer');
+reset role;
+insert into ad_banners (title, image_url, link, placements, pricing, rate_fcfa) values ('Alibaba', 'https://x/b.png', 'https://alibaba.com', '{mylist}', 'cpc', 25);
+select id as ban from ad_banners limit 1 \gset
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select t.ok((banner_for('mylist') ->> 'link') = 'https://alibaba.com', 'bandeau visible pour un visiteur');
+select t.ok(banner_for('home') is null, 'pas de bandeau hors emplacement');
+select record_banner_event(:'ban', 'view', 'mylist', 'visiteur-anonyme-001');
+select record_banner_event(:'ban', 'view', 'mylist', 'visiteur-anonyme-001');
+select record_banner_event(:'ban', 'click', 'mylist', 'visiteur-anonyme-001');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1"}', false);
+select t.ok(case when has_active_sub(auth.uid()) then banner_for('mylist') is null else true end, 'pas de bandeau pour un abonné');
+update profiles set locale = 'en' where id = auth.uid();
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false);
+select t.ok((admin_banner_stats() -> 0 ->> 'period_views')::int = 1 and (admin_banner_stats() -> 0 ->> 'period_revenue_fcfa')::int = 25,
+            'bandeau : 1 affichage, 1 clic facturé 25 F');
+reset role;
+select t.ok((select locale from profiles where id = '00000000-0000-0000-0000-0000000000a1') = 'en', 'langue du membre modifiable');
+insert into dramas (slug, title, language) values ('english-one', 'English drama', 'en');
+select t.ok((select language from dramas where slug = 'heritier') = 'fr', 'drama français par défaut');
 
 -- ---------------------------------------------------------------- suppression de compte : l’historique financier reste
 delete from auth.users where id = '00000000-0000-0000-0000-0000000000b1';

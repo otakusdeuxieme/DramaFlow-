@@ -6,6 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { visitorId } from '../lib/visitor';
+import { useT } from '../lib/i18n';
 
 export type AdPurpose = 'unlock' | 'reward' | 'preroll';
 type Ctx = { playAd: (minSeconds: number, purpose: AdPurpose) => Promise<boolean> };
@@ -35,6 +36,7 @@ export function AdProvider({ children }: { children: ReactNode }) {
 }
 
 function AdPlayer({ items, min, purpose, onClose }: { items: Item[]; min: number; purpose: AdPurpose; onClose: (done: boolean) => void }) {
+  const t = useT();
   const [elapsed, setElapsed] = useState(0);
   const [index, setIndex] = useState(0);
   const video = useRef<HTMLVideoElement>(null);
@@ -65,19 +67,19 @@ function AdPlayer({ items, min, purpose, onClose }: { items: Item[]; min: number
 
   const done = elapsed >= min + 1;     // marge d’une seconde sur la vérification serveur
   return (
-    <div className="ad-overlay" role="dialog" aria-label="Publicité">
+    <div className="ad-overlay" role="dialog" aria-label={t('Publicité')}>
       <div className="ad-top">
-        <span className="ad-tag">Publicité{items.length > 1 ? ` ${Math.min(index + 1, items.length)}/${items.length}` : ''}</span>
+        <span className="ad-tag">{t('Publicité')}{items.length > 1 ? ` ${Math.min(index + 1, items.length)}/${items.length}` : ''}</span>
         {done
-          ? <button className="btn-small" onClick={() => quit(true)}>Continuer ›</button>
-          : <span>{purpose === 'preroll' ? 'Votre épisode' : 'Récompense'} dans {min + 1 - elapsed} s</span>}
+          ? <button className="btn-small" onClick={() => quit(true)}>{t('Continuer ›')}</button>
+          : <span>{t(purpose === 'preroll' ? 'Votre épisode dans {s} s' : 'Récompense dans {s} s', { s: min + 1 - elapsed })}</span>}
       </div>
       {current
         ? <video key={current.id + index} ref={video} src={current.url} autoPlay playsInline className="ad-video"
             onEnded={nextAd} onClick={() => current.click_url && window.open(current.click_url, '_blank', 'noopener')} />
-        : <div className="ad-placeholder"><strong>Drama Flow VIP</strong><p>Tous les épisodes, sans publicité, dès 600 FCFA les 24 heures.</p></div>}
+        : <div className="ad-placeholder"><strong>Drama Flow VIP</strong><p>{t('Tous les épisodes, sans publicité, dès 600 FCFA les 24 heures.')}</p></div>}
       {current?.advertiser && <small className="ad-advertiser">{current.advertiser}</small>}
-      {!done && <button className="ad-quit" onClick={() => quit(false)}>Quitter sans récompense</button>}
+      {!done && <button className="ad-quit" onClick={() => quit(false)}>{t('Quitter sans récompense')}</button>}
     </div>
   );
 }

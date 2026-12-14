@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { callFn, supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
+import { useT } from '../lib/i18n';
 
 /** Retour de Maketou : attend la confirmation (temps réel + vérification), puis met à jour le compte. */
 export default function PaymentReturn() {
   const [params] = useSearchParams();
   const { refresh } = useAuth();
+  const t = useT();
   const orderId = params.get('order') ?? (() => { try { return sessionStorage.getItem('df-pending-order'); } catch { return null; } })();
   const [status, setStatus] = useState<'pending' | 'paid' | 'failed'>('pending');
 
@@ -29,9 +31,9 @@ export default function PaymentReturn() {
 
   return (
     <main className="page center">
-      {status === 'pending' && <><div className="spinner big" /><h1>Confirmation du paiement…</h1><p className="muted">Cela prend généralement quelques secondes.</p></>}
-      {status === 'paid' && <><h1>Paiement confirmé ✓</h1><p>Votre achat est actif.</p><Link className="btn-primary" to="/">Commencer à regarder</Link></>}
-      {status === 'failed' && <><h1>Paiement non abouti</h1><p className="muted">Aucun montant n’a été validé.</p><Link className="btn-primary" to="/abonnement">Réessayer</Link></>}
+      {status === 'pending' && <><div className="spinner big" /><h1>{t('Confirmation du paiement…')}</h1><p className="muted">{t('Cela prend généralement quelques secondes.')}</p></>}
+      {status === 'paid' && <><h1>{t('Paiement confirmé ✓')}</h1><p>{t('Votre achat est actif.')}</p><Link className="btn-primary" to="/">{t('Commencer à regarder')}</Link></>}
+      {status === 'failed' && <><h1>{t('Paiement non abouti')}</h1><p className="muted">{t('Aucun montant n’a été validé.')}</p><Link className="btn-primary" to="/abonnement">{t('Réessayer')}</Link></>}
     </main>
   );
 }

@@ -288,3 +288,32 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .quest .vip-only { color: var(--gold); font-size: 11px; font-weight: 800; margin-left: 6px; }
 .push-card { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .ad-advertiser { font-size: 12px; opacity: .8; }
+
+/* Inviter des amis */
+.invite-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin: 14px 0 0; padding: 16px;
+  border: 0; border-radius: 16px; text-align: left; color: #fff; cursor: pointer; text-decoration: none;
+  background: linear-gradient(120deg, #7F1023 0%, #C81E3A 55%, #F43F6E 100%); box-shadow: 0 8px 22px rgba(200, 30, 58, .3); }
+.invite-card b { display: block; font-size: 22px; font-weight: 900; font-style: italic; letter-spacing: -.3px; }
+.invite-card small { display: block; opacity: .9; font-size: 12px; margin-top: 2px; }
+.invite-cta { flex: none; background: #fff; color: #C81E3A; font-weight: 900; padding: 10px 18px; border-radius: 999px; }
+/* Bandeau publicitaire */
+.ad-banner-strip { position: relative; margin: 12px 0; border-radius: 10px; overflow: hidden; background: #fff; border: 1px solid var(--border); }
+.ad-banner-strip img { display: block; width: 100%; max-height: 90px; object-fit: cover; }
+.ad-mark { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,.55); color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 4px; }
+.ad-close { position: absolute; top: 2px; right: 4px; background: none; border: 0; color: #444; font-size: 18px; cursor: pointer; }
+/* Langue */
+.lang-switch { display: flex; gap: 8px; justify-content: center; margin: 18px 0; }
+.lang-switch button { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 8px 16px; border-radius: 999px; }
+.lang-switch button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* FAQ */
+.faq details { background: var(--surface); border-radius: 12px; padding: 12px 14px; margin: 8px 0; }
+.faq summary { font-weight: 700; cursor: pointer; }
+.faq p, .faq li { color: var(--text-muted); line-height: 1.5; }
+/* Déblocage par publicités */
+.unlock-hero { text-align: center; padding: 18px 12px; }
+.unlock-hero h3 { margin: 0 0 12px; }
+.btn-gold { display: block; width: 100%; padding: 14px; border: 0; border-radius: 12px; font-weight: 800; font-size: 16px;
+  background: linear-gradient(180deg, #FFD88A, #F7B93E); color: #3A2400; cursor: pointer; }
+.btn-outline { display: block; width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--text);
+  background: transparent; color: var(--text); font-weight: 700; cursor: pointer; }
+.btn-outline:disabled, .btn-gold:disabled { opacity: .5; }

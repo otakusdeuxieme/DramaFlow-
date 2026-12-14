@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { dateFr } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
+import { useT } from '../lib/i18n';
 
 type Post = { id: string; title: string; body: string | null; image_url: string | null; published_at: string };
 
 /** Publications de Drama Flow (lecture = progression de la quête « Lire 3 publications »). */
 export default function News() {
   const { session } = useAuth();
+  const t = useT();
   const [posts, setPosts] = useState<Post[]>([]);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -21,7 +23,7 @@ export default function News() {
 
   return (
     <main className="page">
-      <h1>Actualités</h1>
+      <h1>{t('Actualités')}</h1>
       {posts.map((p) => (
         <article key={p.id} className="card post" onClick={() => read(p.id)}>
           {p.image_url && <img src={p.image_url} alt="" loading="lazy" />}
@@ -29,7 +31,7 @@ export default function News() {
           <p className={open === p.id ? '' : 'clamp-3'}>{p.body}</p>
         </article>
       ))}
-      {posts.length === 0 && <p className="muted">Aucune publication.</p>}
+      {posts.length === 0 && <p className="muted">{t('Aucune publication.')}</p>}
     </main>
   );
 }

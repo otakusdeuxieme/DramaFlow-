@@ -4,10 +4,12 @@ import { supabase } from '../lib/supabase';
 import { compact } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
 import type { Drama } from '../lib/types';
+import { useT } from '../lib/i18n';
 
 /** Flux vertical : catégories préférées d’abord, puis tendances. */
 export default function ForYou() {
   const { profile } = useAuth();
+  const t = useT();
   const [items, setItems] = useState<Drama[]>([]);
 
   useEffect(() => {
@@ -26,8 +28,8 @@ export default function ForYou() {
           <div className="feed-info">
             <h2>{d.title}</h2>
             <p className="clamp-3">{d.synopsis}</p>
-            <p className="small">▶ {compact(d.views_count)} · ♥ {compact(d.likes_count)} · {d.total_episodes} épisodes</p>
-            <Link className="btn-primary" to={`/serie/${d.slug}?play=1`}>Regarder la série</Link>
+            <p className="small">▶ {compact(d.views_count)} · ♥ {compact(d.likes_count)} · {t('{n} épisodes', { n: d.total_episodes })}</p>
+            <Link className="btn-primary" to={`/serie/${d.slug}?play=1`}>{t('Regarder la série')}</Link>
           </div>
         </article>
       ))}

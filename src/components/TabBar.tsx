@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { useT } from '../lib/i18n';
 
 const TABS = [
   { to: '/', label: 'Accueil', icon: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z' },
@@ -9,13 +10,14 @@ const TABS = [
 ];
 
 export function TabBar({ badge }: { badge?: number }) {
+  const t = useT();
   return (
-    <nav className="tabbar" aria-label="Navigation principale">
-      {TABS.map((t) => (
-        <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => (isActive ? 'tab active' : 'tab')}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={t.icon} /></svg>
-          <span>{t.label}</span>
-          {t.to === '/recompenses' && !!badge && <i className="tab-badge">{badge}</i>}
+    <nav className="tabbar" aria-label={t('Navigation principale')}>
+      {TABS.map((tab) => (
+        <NavLink key={tab.to} to={tab.to} end={tab.to === '/'} className={({ isActive }) => (isActive ? 'tab active' : 'tab')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={tab.icon} /></svg>
+          <span>{t(tab.label)}</span>
+          {tab.to === '/recompenses' && !!badge && <i className="tab-badge">{badge}</i>}
         </NavLink>
       ))}
     </nav>

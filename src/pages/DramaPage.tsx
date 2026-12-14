@@ -4,12 +4,14 @@ import { errorText, rpc, supabase } from '../lib/supabase';
 import { compact, dateFr, duration } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
 import { EPISODE_COLS, type Drama, type Episode, type Season } from '../lib/types';
+import { useT } from '../lib/i18n';
 
 export default function DramaPage() {
   const { slug } = useParams();
   const [params] = useSearchParams();
   const nav = useNavigate();
   const { session, isSubscriber } = useAuth();
+  const t = useT();
   const [drama, setDrama] = useState<Drama | null | undefined>(undefined);
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [seasonId, setSeasonId] = useState<string | null>(null);
@@ -50,8 +52,8 @@ export default function DramaPage() {
   // « Lire la suite » pendant au moins 10 s valide la quête du résumé
   useEffect(() => {
     if (!more || !session) return;
-    const t = setTimeout(() => void supabase.rpc('track_quest', { p_code: 'read_synopsis' }), 10_000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => void supabase.rpc('track_quest', { p_code: 'read_synopsis' }), 10_000);
+    return () => clearTimeout(timer);
   }, [more, session]);
 
   const season = seasons.find((s) => s.id === seasonId);
@@ -75,36 +77,36 @@ export default function DramaPage() {
     const url = `${location.origin}/serie/${slug}`;
     try {
       if (navigator.share) await navigator.share({ title: drama?.title, url });
-      else { await navigator.clipboard.writeText(url); setMsg('Lien copié !'); }
+      else { await navigator.clipboard.writeText(url); setMsg(t('Lien copié !')); }
       if (session) void supabase.rpc('track_quest', { p_code: 'share_app' });
     } catch { /* partage annulé */ }
   };
 
   if (drama === undefined) return <div className="page-loading" aria-busy="true" />;
-  if (drama === null) return <main className="page"><p>Série introuvable.</p><Link to="/">Retour à l’accueil</Link></main>;
+  if (drama === null) return <main className="page"><p>{t('Série introuvable.')}</p><Link to="/">{t('Retour à l’accueil')}</Link></main>;
 
   return (
     <main className="page drama-page">
       <header className="drama-hero" style={{ backgroundImage: `url(${drama.banner_url ?? drama.cover_url ?? ''})` }}>
-        <button className="back" onClick={() => nav(-1)} aria-label="Retour">‹</button>
+        <button className="back" onClick={() => nav(-1)} aria-label={t('Retour')}>‹</button>
       </header>
       <section className="drama-info">
         <h1>{drama.title}</h1>
         <p className="small muted">{drama.audio} · {drama.categories.join(', ')} · ▶ {compact(drama.views_count)} · ♥ {compact(drama.likes_count)}</p>
         {drama.synopsis && <p className={more ? '' : 'clamp-3'} onClick={() => setMore(true)}>{drama.synopsis}</p>}
-        {drama.synopsis && !more && <button className="link small" onClick={() => setMore(true)}>Lire la suite</button>}
+        {drama.synopsis && !more && <button className="link small" onClick={() => setMore(true)}>{t('Lire la suite')}</button>}
         <div className="actions">
           {drama.status === 'upcoming' ? (
             <button className="btn-primary" disabled={reserved} onClick={need(async () => {
-              await rpc('reserve_drama', { p_drama: drama.id }); setReserved(true); setMsg('Réservé ! Pièces créditées.');
-            })}>{reserved ? 'Réservé ✓' : `Réserver · sortie ${dateFr(drama.release_at)}`}</button>
+              await rpc('reserve_drama', { p_drama: drama.id }); setReserved(true); setMsg(t('Réservé ! Pièces créditées.'));
+            })}>{reserved ? t('Réservé ✓') : t('Réserver · sortie {d}', { d: dateFr(drama.release_at) })}</button>
           ) : firstEpisode && (
-            <Link className="btn-primary" to={`/regarder/${firstEpisode.id}`}>▶ Regarder</Link>
+            <Link className="btn-primary" to={`/regarder/${firstEpisode.id}`}>▶ {t('Regarder')}</Link>
           )}
           <button className="btn-secondary" onClick={need(async () => setFollowing(await rpc<boolean>('toggle_follow', { p_drama: drama.id })))}>
-            {following ? 'Suivi ✓' : '+ Suivre'}
+            {following ? t('Suivi ✓') : t('+ Suivre')}
           </button>
-          <button className="btn-secondary" onClick={share}>Partager</button>
+          <button className="btn-secondary" onClick={share}>{t('Partager')}</button>
         </div>
         {msg && <p className="toast-inline" role="status">{msg}</p>}
       </section>
@@ -125,7 +127,7 @@ export default function DramaPage() {
                 <b>{e.number}</b>
                 {lock === 'vip' && <span className="ep-lock vip">VIP</span>}
                 {lock === 'coins' && <span className="ep-lock">🔒</span>}
-                {!lock && season && e.number <= season.free_episodes && !isSubscriber && <span className="ep-free">Gratuit</span>}
+                {!lock && season && e.number <= season.free_episodes && !isSubscriber && <span className="ep-free">{t('Gratuit')}</span>}
                 <small>{duration(e.duration_seconds)}</small>
               </Link>
             </li>

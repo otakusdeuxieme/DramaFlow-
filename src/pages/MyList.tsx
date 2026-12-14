@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { rpc, supabase } from '../lib/supabase';
 import { DramaCard } from '../components/DramaCard';
+import { AdBanner } from '../components/AdBanner';
+import { locale, useT } from '../lib/i18n';
 import { useAuth } from '../hooks/useAuth';
 import type { Drama } from '../lib/types';
 
@@ -10,6 +12,7 @@ type Hist = { drama_id: string; title: string; cover_url: string | null; episode
 
 export default function MyList() {
   const { session } = useAuth();
+  const t = useT();
   const [tab, setTab] = useState<Tab>('suivre');
   const [follows, setFollows] = useState<Drama[]>([]);
   const [reserved, setReserved] = useState<Drama[]>([]);
@@ -25,28 +28,29 @@ export default function MyList() {
     void rpc<Hist[]>('continue_watching').then(setHistory).catch(() => undefined);
   }, [session]);
 
-  if (!session) return <main className="page center"><p>Connectez-vous pour retrouver vos séries.</p>
-    <Link className="btn-primary" to="/connexion?next=/ma-liste">Se connecter</Link></main>;
+  if (!session) return <main className="page center"><AdBanner placement="mylist" /><p>{t('Connectez-vous pour retrouver vos séries.')}</p>
+    <Link className="btn-primary" to="/connexion?next=/ma-liste">{t('Se connecter')}</Link></main>;
 
   const unfollow = async (id: string) => { await rpc('toggle_follow', { p_drama: id }); setFollows((l) => l.filter((d) => d.id !== id)); };
 
   return (
     <main className="page">
       <div className="tabs">
-        <button className={tab === 'suivre' ? 'active' : ''} onClick={() => setTab('suivre')}>Ma liste</button>
-        <button className={tab === 'historique' ? 'active' : ''} onClick={() => setTab('historique')}>Historique</button>
-        <button className={tab === 'reserve' ? 'active' : ''} onClick={() => setTab('reserve')}>Réservé</button>
-        {tab === 'suivre' && <button className="link" onClick={() => setEditing(!editing)}>{editing ? 'Terminé' : 'Modifier'}</button>}
+        <button className={tab === 'suivre' ? 'active' : ''} onClick={() => setTab('suivre')}>{t('Ma liste')}</button>
+        <button className={tab === 'historique' ? 'active' : ''} onClick={() => setTab('historique')}>{t('Historique')}</button>
+        <button className={tab === 'reserve' ? 'active' : ''} onClick={() => setTab('reserve')}>{t('Réservé')}</button>
+        {tab === 'suivre' && <button className="link" onClick={() => setEditing(!editing)}>{editing ? t('Terminé') : t('Modifier')}</button>}
       </div>
+      <AdBanner placement="mylist" />
       {tab === 'suivre' && (
         <div className="grid">
           {follows.map((d) => (
             <div key={d.id} className="editable">
-              <DramaCard d={d} progress={`${d.total_episodes} épisodes`} />
-              {editing && <button className="remove" onClick={() => unfollow(d.id)} aria-label="Retirer">×</button>}
+              <DramaCard d={d} progress={t('{n} épisodes', { n: d.total_episodes })} />
+              {editing && <button className="remove" onClick={() => unfollow(d.id)} aria-label={t('Retirer')}>×</button>}
             </div>
           ))}
-          <Link to="/" className="drama-card add" aria-label="Ajouter"><div className="poster">+</div></Link>
+          <Link to="/" className="drama-card add" aria-label={t('Ajouter')}><div className="poster">+</div></Link>
         </div>
       )}
       {tab === 'historique' && (
@@ -57,13 +61,13 @@ export default function MyList() {
               <div><strong>{h.title}</strong><small>S{h.season_number} · É{h.episode_number}</small></div>
             </Link></li>
           ))}
-          {history.length === 0 && <p className="muted">Aucun épisode regardé pour l’instant.</p>}
+          {history.length === 0 && <p className="muted">{t('Aucun épisode regardé pour l’instant.')}</p>}
         </ul>
       )}
       {tab === 'reserve' && (
         <div className="grid">
-          {reserved.map((d) => <DramaCard key={d.id} d={d} progress={d.release_at ? `Sortie le ${new Date(d.release_at).toLocaleDateString('fr-FR')}` : 'Bientôt'} />)}
-          {reserved.length === 0 && <p className="muted">Réservez les séries à venir pour gagner des pièces.</p>}
+          {reserved.map((d) => <DramaCard key={d.id} d={d} progress={d.release_at ? t('Sortie le {d}', { d: new Date(d.release_at).toLocaleDateString(locale()) }) : t('Bientôt')} />)}
+          {reserved.length === 0 && <p className="muted">{t('Réservez les séries à venir pour gagner des pièces.')}</p>}
         </div>
       )}
     </main>

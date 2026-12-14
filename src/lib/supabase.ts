@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { tr } from './i18n';
 
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 export const SUPABASE_ANON = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
@@ -54,6 +55,8 @@ const ERRORS: Record<string, string> = {
   motif_required: 'Indiquez un motif.',
   locked_key: 'Ce paramètre ne se modifie qu’en SQL.',
   payment_provider_error: 'Le service de paiement ne répond pas. Réessayez.',
+  nothing_to_claim: 'Rien à réclamer pour le moment.',
+  login_required: 'Créez un compte ou connectez-vous pour continuer.',
   ad_reward_limit: 'Vous avez regardé vos 5 publicités récompensées. Revenez dans 24 h.',
   boost_disabled: 'Option indisponible.',
   title_required: 'Indiquez un titre.',
@@ -71,5 +74,5 @@ const ERRORS: Record<string, string> = {
 export function errorText(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === 'string' ? e : JSON.stringify(e);
   const key = Object.keys(ERRORS).find((k) => msg.includes(k));
-  return key ? ERRORS[key] : 'Une erreur est survenue. Réessayez.';
+  return tr(key ? ERRORS[key] : 'Une erreur est survenue. Réessayez.');
 }

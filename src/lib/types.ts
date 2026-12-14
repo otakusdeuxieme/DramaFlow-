@@ -1,7 +1,7 @@
 export type Profile = {
   id: string; email: string | null; phone: string | null; display_name: string | null; avatar_url: string | null;
   status: 'active' | 'suspended'; theme: 'dark' | 'light' | 'system'; data_saver: boolean;
-  favorite_categories: string[]; coin_balance: number; lifetime_ad_free: boolean; referral_code: string;
+  favorite_categories: string[]; locale?: string; coin_balance: number; lifetime_ad_free: boolean; referral_code: string;
   created_at: string;
 };
 export type Subscription = {
@@ -10,7 +10,7 @@ export type Subscription = {
 };
 export type Drama = {
   id: string; slug: string; title: string; synopsis: string | null; cover_url: string | null; banner_url: string | null;
-  audio: string; categories: string[]; badge: string | null; subscribers_only: boolean; status: string;
+  audio: string; language?: 'fr' | 'en'; categories: string[]; badge: string | null; subscribers_only: boolean; status: string;
   release_at: string | null; total_episodes: number; views_count: number; likes_count: number; follows_count: number;
   trending_score: number; created_at: string;
 };
@@ -37,7 +37,7 @@ export type Access = {
 export type PublicConfig = {
   checkin_rewards: number[]; checkin_window_hours: number; checkin_reset_hours: number; ad_unlock_limit: number;
   ad_unlock_min_seconds: number; ad_reward_min_seconds: number; ad_reward_coins: number; ad_reward_limit: number;
-  checkin_boost_enabled: boolean; house_ad_url: string; vapid_public_key: string; video_max_mb: number;
+  checkin_boost_enabled: boolean; ad_unlock_ads: number; guest_coins: number; signup_bonus: number; invite_reward: number; house_ad_url: string; vapid_public_key: string; video_max_mb: number;
   maintenance_mode: boolean; referral_reward: number; reservation_reward: number; welcome_bonus: number;
 };
 

@@ -1,13 +1,13 @@
-const nf = new Intl.NumberFormat('fr-FR');
-export const num = (n: number | null | undefined) => nf.format(n ?? 0);
+import { locale } from './i18n';
+export const num = (n: number | null | undefined) => new Intl.NumberFormat(locale()).format(n ?? 0);
 export const compact = (n: number | null | undefined) =>
-  new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(n ?? 0);
-export const fcfa = (n: number | null | undefined) => `${nf.format(n ?? 0)} FCFA`;
+  new Intl.NumberFormat(locale(), { notation: 'compact', maximumFractionDigits: 1 }).format(n ?? 0);
+export const fcfa = (n: number | null | undefined) => `${num(n)} FCFA`;
 export const dateFr = (d: string | Date | null | undefined) =>
-  d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+  d ? new Date(d).toLocaleDateString(locale(), { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 export const dateTimeFr = (d: string | Date | null | undefined) =>
-  d ? new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
-export const timeFr = (d: string | Date) => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  d ? new Date(d).toLocaleString(locale(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+export const timeFr = (d: string | Date) => new Date(d).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 export const isoDay = (d: Date) => d.toISOString().slice(0, 10);   // UTC = heure de Ouagadougou
 export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
 export const hms = (ms: number) => new Date(Math.max(0, ms)).toISOString().slice(11, 19);
