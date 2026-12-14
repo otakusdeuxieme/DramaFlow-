@@ -3,6 +3,17 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { dateFr, PLAN_LABEL } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
+
+/** Neige qui tombe en boucle, dans le bouton S’abonner (fin d’année). */
+function Snowfall() {
+  return (
+    <span className="snow" aria-hidden="true">
+      {Array.from({ length: 12 }, (_, i) => (
+        <i key={i} style={{ left: `${(i * 8.3) % 100}%`, animationDuration: `${3 + (i % 5) * 0.7}s`, animationDelay: `${-(i * 0.45)}s` }} />
+      ))}
+    </span>
+  );
+}
 import { useConfig } from '../hooks/useConfig';
 
 export default function Profile() {
@@ -36,7 +47,11 @@ export default function Profile() {
             : 'Privilèges exclusifs'}</small>
           <ul><li>Dramas VIP gratuits</li><li>Sans publicité</li><li>1080p HD</li><li>Téléchargement</li></ul>
         </div>
-        <span className="vip-cta">{isSubscriber ? 'Gérer' : 'S’abonner'}</span>
+        <span className="vip-cta xmas">
+          {!isSubscriber && <Snowfall />}
+          <svg className="hat" viewBox="0 0 30 22" aria-hidden="true"><path d="M3 20 Q6 2 22 4 Q26 6 24 10 Q18 9 16 20 Z" fill="#E11D48" /><rect x="1" y="17" width="26" height="5" rx="2.5" fill="#fff" /><circle cx="25" cy="4" r="3" fill="#fff" /></svg>
+          <b>{isSubscriber ? 'Gérer' : 'S’abonner'}</b>
+        </span>
       </Link>
 
       <nav className="menu">

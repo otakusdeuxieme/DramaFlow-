@@ -262,3 +262,12 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
   .admin-page { padding: 14px; } .stats.compact { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Bouton S’abonner — thème de fin d’année (neige + bonnet du Père Noël) */
+.vip-cta.xmas { position: relative; min-width: 170px; }
+.vip-cta.xmas b { position: relative; z-index: 1; font-weight: 900; }
+.vip-cta .hat { position: absolute; top: -13px; right: -8px; width: 28px; height: 21px; transform: rotate(14deg); z-index: 2; }
+.vip-cta .snow { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.vip-cta .snow i { position: absolute; top: -8px; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: .9; animation-name: snow-fall; animation-iteration-count: infinite; animation-timing-function: linear; }
+@keyframes snow-fall { from { transform: translateY(0); } to { transform: translateY(70px); } }
+@media (prefers-reduced-motion: reduce) { .vip-cta .snow i { animation: none; } }
