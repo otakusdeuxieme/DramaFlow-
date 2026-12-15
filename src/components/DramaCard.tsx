@@ -3,7 +3,7 @@ import { compact } from '../lib/format';
 import type { Drama } from '../lib/types';
 import { useT } from '../lib/i18n';
 
-const BADGES: Record<string, string> = { tendance: 'Tendance', nouveau: 'Nouveau', exclusif: 'Exclusif', abonnes: 'Abonnés' };
+export const BADGES: Record<string, string> = { tendance: 'Tendance', nouveau: 'Nouvelle', doublee: 'Doublée', exclusif: 'Exclusif', populaire: 'Populaire', top: 'Top 10', abonnes: 'VIP' };
 
 export function DramaCard({ d, progress }: { d: Drama; progress?: string }) {
   const t = useT();
@@ -11,7 +11,7 @@ export function DramaCard({ d, progress }: { d: Drama; progress?: string }) {
     <Link to={`/serie/${d.slug}`} className="drama-card">
       <div className="poster" style={{ backgroundImage: d.cover_url ? `url(${d.cover_url})` : undefined }}>
         {d.badge && <span className={`badge badge-${d.badge}`}>{t(BADGES[d.badge])}</span>}
-        {!d.badge && d.audio === 'VF' && <span className="badge">VF</span>}
+        {!d.badge && d.audio === 'VF' && <span className="badge badge-doublee">{t('Doublée')}</span>}
         <span className="views">▶ {compact(d.views_count)}</span>
       </div>
       <strong className="clamp-2">{d.title}</strong>

@@ -1,26 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { errorText, rpc, supabase } from '../lib/supabase';
-import { compact, dateFr, duration } from '../lib/format';
+import { compact, dateFr } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
-import { EPISODE_COLS, type Drama, type Episode, type Season } from '../lib/types';
+import type { Drama, Season } from '../lib/types';
 import { useT } from '../lib/i18n';
 import { Toast } from '../components/Toast';
 
+type Ep = { id: string; number: number; season_id: string };
+
+/**
+ * Ouvrir une série lance directement la lecture (là où le membre s’était arrêté, sinon l’épisode 1).
+ * Plusieurs saisons : on choisit d’abord la saison, qui s’ouvre sur son épisode 1.
+ * Série « Bientôt » : fiche avec réservation.
+ */
 export default function DramaPage() {
   const { slug } = useParams();
-  const [params] = useSearchParams();
   const nav = useNavigate();
-  const { session, isSubscriber } = useAuth();
+  const { session } = useAuth();
   const t = useT();
   const [drama, setDrama] = useState<Drama | null | undefined>(undefined);
-  const [seasons, setSeasons] = useState<Season[]>([]);
-  const [seasonId, setSeasonId] = useState<string | null>(null);
-  const [episodes, setEpisodes] = useState<Episode[]>([]);
-  const [unlocked, setUnlocked] = useState<Set<string>>(new Set());
-  const [following, setFollowing] = useState(false);
+  const [seasons, setSeasons] = useState<(Season & { eps: Ep[] })[] | null>(null);
   const [reserved, setReserved] = useState(false);
-  const [more, setMore] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -29,62 +30,43 @@ export default function DramaPage() {
 
   useEffect(() => {
     if (!drama) return;
-    supabase.from('seasons').select('*').eq('drama_id', drama.id).order('number').then(({ data }) => {
-      const s = (data as Season[]) ?? [];
-      setSeasons(s);
-      setSeasonId((cur) => cur ?? s[0]?.id ?? null);
-    });
-    if (session) {
-      void supabase.rpc('track_quest', { p_code: 'view_2_dramas', p_ref: drama.id });
-      supabase.from('follows').select('drama_id').eq('drama_id', drama.id).maybeSingle().then(({ data }) => setFollowing(!!data));
-      supabase.from('reservations').select('drama_id').eq('drama_id', drama.id).maybeSingle().then(({ data }) => setReserved(!!data));
+    if (drama.status === 'upcoming') {
+      setSeasons([]);
+      if (session) supabase.from('reservations').select('drama_id').eq('drama_id', drama.id).maybeSingle().then(({ data }) => setReserved(!!data));
+      return;
     }
-  }, [drama, session]);
+    void (async () => {
+      const [{ data: s }, { data: e }] = await Promise.all([
+        supabase.from('seasons').select('*').eq('drama_id', drama.id).eq('status', 'published').order('number'),
+        supabase.from('episodes').select('id, number, season_id').eq('drama_id', drama.id)
+          .not('publish_at', 'is', null).lte('publish_at', new Date().toISOString()).order('number'),
+      ]);
+      const eps = (e as Ep[]) ?? [];
+      const list = ((s as Season[]) ?? []).map((x) => ({ ...x, eps: eps.filter((p) => p.season_id === x.id) })).filter((x) => x.eps.length > 0);
+      if (list.length === 1) {
+        // Une seule saison : reprise là où le membre s’était arrêté, sinon épisode 1
+        let target = list[0].eps[0].id;
+        if (session) {
+          const { data: w } = await supabase.from('watch_progress').select('episode_id').eq('drama_id', drama.id)
+            .order('updated_at', { ascending: false }).limit(1);
+          const last = (w as { episode_id: string }[] | null)?.[0]?.episode_id;
+          if (last && eps.some((p) => p.id === last)) target = last;
+        }
+        nav(`/regarder/${target}`, { replace: true });
+        return;
+      }
+      setSeasons(list);
+    })();
+  }, [drama, session, nav]);
 
-  useEffect(() => {
-    if (!seasonId) return;
-    supabase.from('episodes').select(EPISODE_COLS).eq('season_id', seasonId).order('number').then(({ data }) => setEpisodes((data as unknown as Episode[]) ?? []));
-    if (session) {
-      supabase.from('episode_unlocks').select('episode_id').then(({ data }) =>
-        setUnlocked(new Set((data ?? []).map((r: { episode_id: string }) => r.episode_id))));
-    }
-  }, [seasonId, session]);
-
-  // « Lire la suite » pendant au moins 10 s valide la quête du résumé
-  useEffect(() => {
-    if (!more || !session) return;
-    const timer = setTimeout(() => void supabase.rpc('track_quest', { p_code: 'read_synopsis' }), 10_000);
-    return () => clearTimeout(timer);
-  }, [more, session]);
-
-  const season = seasons.find((s) => s.id === seasonId);
-  const isLocked = (e: Episode) => {
-    if (isSubscriber) return false;
-    if (drama?.subscribers_only || (e.early_access_until && new Date(e.early_access_until) > new Date())) return 'vip';
-    if (season && e.number <= season.free_episodes) return false;
-    return unlocked.has(e.id) ? false : 'coins';
-  };
-  const firstEpisode = useMemo(() => episodes[0], [episodes]);
-
-  useEffect(() => {
-    if (params.get('play') === '1' && firstEpisode) nav(`/regarder/${firstEpisode.id}`, { replace: true });
-  }, [params, firstEpisode, nav]);
-
-  const need = (fn: () => Promise<void>) => async () => {
-    if (!session) { nav(`/connexion?next=/serie/${slug}`); return; }
-    try { await fn(); } catch (e) { setMsg(errorText(e)); }
-  };
-  const share = async () => {
-    const url = `${location.origin}/serie/${slug}`;
-    try {
-      if (navigator.share) await navigator.share({ title: drama?.title, url });
-      else { await navigator.clipboard.writeText(url); setMsg(t('Lien copié !')); }
-      if (session) void supabase.rpc('track_quest', { p_code: 'share_app' });
-    } catch { /* partage annulé */ }
-  };
-
-  if (drama === undefined) return <div className="page-loading" aria-busy="true" />;
+  if (drama === undefined || seasons === null) return <div className="page-loading" aria-busy="true" />;
   if (drama === null) return <main className="page"><p>{t('Série introuvable.')}</p><Link to="/">{t('Retour à l’accueil')}</Link></main>;
+
+  const reserve = async () => {
+    if (!session) { nav(`/connexion?next=/serie/${slug}`); return; }
+    try { await rpc('reserve_drama', { p_drama: drama.id }); setReserved(true); setMsg(t('Réservé ! Pièces créditées.')); }
+    catch (e) { setMsg(errorText(e)); }
+  };
 
   return (
     <main className="page drama-page">
@@ -93,52 +75,34 @@ export default function DramaPage() {
       </header>
       <section className="drama-info">
         <h1>{drama.title}</h1>
-        {drama.synopsis && <p className={`drama-desc ${more ? '' : 'clamp-3'}`} onClick={() => setMore(true)}>{drama.synopsis}</p>}
-        {drama.synopsis && !more && drama.synopsis.length > 140 && <button className="link small" onClick={() => setMore(true)}>{t('Lire la suite')}</button>}
-        <p className="small muted">{[drama.audio, drama.categories.join(', '), `▶ ${compact(drama.views_count)}`, `♥ ${compact(drama.likes_count)}`,
-          t('{n} épisodes', { n: episodes.length })].filter(Boolean).join(' · ')}</p>
-        <div className="actions">
-          {drama.status === 'upcoming' ? (
-            <button className="btn-primary" disabled={reserved} onClick={need(async () => {
-              await rpc('reserve_drama', { p_drama: drama.id }); setReserved(true); setMsg(t('Réservé ! Pièces créditées.'));
-            })}>{reserved ? t('Réservé ✓') : t('Réserver · sortie {d}', { d: dateFr(drama.release_at) })}</button>
-          ) : firstEpisode && (
-            <Link className="btn-primary" to={`/regarder/${firstEpisode.id}`}>▶ {t('Regarder')}</Link>
-          )}
-          <button className="btn-secondary" onClick={need(async () => setFollowing(await rpc<boolean>('toggle_follow', { p_drama: drama.id })))}>
-            {following ? t('Suivi ✓') : t('+ Suivre')}
-          </button>
-          <button className="btn-secondary" onClick={share}>{t('Partager')}</button>
-        </div>
-        <Toast msg={msg} onClose={() => setMsg(null)} />
+        {drama.synopsis && <p className="drama-desc">{drama.synopsis}</p>}
+        <p className="small muted">{[drama.audio, drama.categories.join(', '), `▶ ${compact(drama.views_count)}`].filter(Boolean).join(' · ')}</p>
+        {drama.status === 'upcoming' && (
+          <div className="actions">
+            <button className="btn-primary" disabled={reserved} onClick={reserve}>
+              {reserved ? t('Réservé ✓') : t('Réserver · sortie {d}', { d: dateFr(drama.release_at) })}</button>
+          </div>
+        )}
+        {drama.status !== 'upcoming' && seasons.length === 0 && <p className="muted">{t('Les épisodes arrivent bientôt.')}</p>}
       </section>
 
       {seasons.length > 1 && (
-        <div className="tabs">
-          {seasons.map((s) => (
-            <button key={s.id} className={s.id === seasonId ? 'active' : ''} onClick={() => setSeasonId(s.id)}>{s.title}</button>
-          ))}
-        </div>
+        <>
+          <h2 className="section-title pad">{t('Choisissez une saison')}</h2>
+          <ol className="season-cards">
+            {seasons.map((s) => (
+              <li key={s.id}>
+                <button className="season-card" onClick={() => nav(`/regarder/${s.eps[0].id}`)}
+                  style={{ backgroundImage: `url(${s.cover_url ?? drama.cover_url ?? ''})` }}>
+                  <span><b>{s.title}</b><small>{t('{n} épisodes', { n: s.eps.length })}</small></span>
+                  <i aria-hidden="true">▶</i>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </>
       )}
-      <h2 className="section-title pad">{t('Épisodes')}</h2>
-      <ol className="ep-tiles">
-        {episodes.map((e) => {
-          const lock = isLocked(e);
-          const img = e.thumbnail_url ?? season?.cover_url ?? drama.cover_url;
-          return (
-            <li key={e.id}>
-              <Link to={`/regarder/${e.id}`} className={`ep-tile ${lock ? 'locked' : ''} ${e.thumbnail_url ? '' : 'no-thumb'}`} title={e.title ?? ''}
-                style={img ? { backgroundImage: `url(${img})` } : undefined}>
-                {lock === 'vip' && <span className="ep-lock vip">VIP</span>}
-                {lock === 'coins' && <span className="ep-lock">🔒</span>}
-                {!lock && season && e.number <= season.free_episodes && !isSubscriber && <span className="ep-free">{t('Gratuit')}</span>}
-                <span className="ep-play" aria-hidden="true">▶</span>
-                <span className="ep-meta"><b>{t('Ép. {n}', { n: e.number })}</b>{e.duration_seconds ? <small>{duration(e.duration_seconds)}</small> : null}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
+      <Toast msg={msg} onClose={() => setMsg(null)} />
     </main>
   );
 }

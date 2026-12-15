@@ -43,7 +43,7 @@ export function Comments({ episodeId }: { episodeId: string }) {
           <button className="btn-small" disabled={!text.trim()} onClick={send}>{t('Publier')}</button>
         </div>
       ) : (
-        <p className="muted">{t('Les commentaires sont réservés aux abonnés.')} <Link to="/abonnement">{t('S’abonner')}</Link></p>
+        <p className="muted">{t('Tout le monde peut lire les commentaires ; seuls les VIP peuvent écrire.')} <Link to="/abonnement">{t('Devenir VIP')}</Link></p>
       )}
       {error && <p className="error" role="status">{error}</p>}
       <ul>

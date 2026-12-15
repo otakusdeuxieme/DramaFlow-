@@ -8,6 +8,7 @@ import { CONFIRM, removeContent } from './remove';
 import type { Drama } from '../lib/types';
 import { ADMIN } from '../lib/adminPath';
 import { autoThumb } from '../lib/thumb';
+import { BADGES } from '../components/DramaCard';
 
 type Ep = { id: string; number: number; title: string | null; video_status: string; publish_at: string | null;
   views: number; likes: number; comments: number; coin_unlocks: number; ad_unlocks: number; coins_earned: number };
@@ -203,8 +204,7 @@ export default function DramaEditor() {
             <label>Version<select value={drama.audio ?? 'VF'} onChange={(e) => setDrama({ ...drama, audio: e.target.value })}>
               <option value="VF">VF (doublée)</option><option value="VOSTFR">VOSTFR</option><option value="VO">VO (version originale)</option></select></label>
             <label>Badge<select value={drama.badge ?? ''} onChange={(e) => setDrama({ ...drama, badge: e.target.value || null })}>
-              <option value="">Aucun</option><option value="tendance">Tendance</option><option value="nouveau">Nouveau</option>
-              <option value="exclusif">Exclusif</option><option value="abonnes">Abonnés</option></select></label>
+              <option value="">Aucun</option>{Object.entries(BADGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             <label>Catégories (séparées par des virgules)<input value={(drama.categories ?? []).join(', ')}
               onChange={(e) => setDrama({ ...drama, categories: e.target.value.split(',').map((c) => c.trim()).filter(Boolean) })} /></label>
             <label>Date de sortie (séries « Bientôt »)<input type="datetime-local" value={drama.release_at ? drama.release_at.slice(0, 16) : ''}

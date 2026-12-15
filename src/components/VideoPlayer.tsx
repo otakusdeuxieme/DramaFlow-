@@ -9,12 +9,16 @@ type Props = {
   onProgress: (seconds: number, completed: boolean) => void; onEnded: () => void;
   /** Appelé une seule fois quand la moitié de la vidéo a été lue (compte la vue). */
   onHalf?: (duration: number) => void;
+  /** Contrôles visibles (bouton pause, barre). Masqués : la vidéo s’affiche seule. */
+  controls?: boolean;
+  /** Toucher l’image : par défaut pause/lecture ; sinon action de la page (afficher/masquer l’interface). */
+  onTap?: () => void;
 };
 
 const fmt = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
 
 /** Lecteur plein cadre façon application de dramas : toucher = pause/lecture, barre de progression fine, sans plein écran du navigateur. */
-export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf }: Props) {
+export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf, controls = true, onTap }: Props) {
   const t = useT();
   const ref = useRef<HTMLVideoElement>(null);
   const lastSave = useRef(0);
@@ -83,21 +87,21 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
       {poster && <div className="player-bg" style={{ backgroundImage: `url(${poster})` }} aria-hidden="true" />}
       <video
         ref={ref} playsInline poster={poster ?? undefined} controlsList="nodownload nofullscreen" disablePictureInPicture
-        onContextMenu={(e) => e.preventDefault()} onTimeUpdate={onTime} onClick={toggle}
+        onContextMenu={(e) => e.preventDefault()} onTimeUpdate={onTime} onClick={onTap ?? toggle}
         onLoadedMetadata={(e) => { setDur(e.currentTarget.duration); setLandscapeVideo(e.currentTarget.videoWidth > e.currentTarget.videoHeight); }}
         onPlay={() => setPaused(false)}
         onPause={() => { setPaused(true); if (ref.current) onProgress(ref.current.currentTime, false); }}
         onEnded={() => { onProgress(0, true); onEnded(); }}
       />
-      {paused && <button className="player-big" onClick={toggle} aria-label={t('Lecture')}>▶</button>}
+      {(paused || (controls && onTap)) && <button className={`player-big ${paused ? '' : 'is-playing'}`} onClick={toggle} aria-label={paused ? t('Lecture') : t('Pause')}>{paused ? '▶' : '❚❚'}</button>}
       {muted && <button className="player-unmute" onClick={() => { const v = ref.current!; v.muted = false; setMuted(false); }}>🔇 {t('Touchez pour le son')}</button>}
-      <div className="player-bar" onClick={(e) => e.stopPropagation()}>
+      {controls && <div className="player-bar" onClick={(e) => e.stopPropagation()}>
         <span>{fmt(cur)}</span>
         <input type="range" min={0} max={dur || 0} step={0.1} value={cur} aria-label={t('Position')}
           style={{ ['--p' as string]: `${dur ? (cur / dur) * 100 : 0}%` }}
           onChange={(e) => { const v = ref.current!; v.currentTime = Number(e.target.value); lastT.current = v.currentTime; setCur(v.currentTime); }} />
         <span>{fmt(dur)}</span>
-      </div>
+      </div>}
     </div>
   );
 }

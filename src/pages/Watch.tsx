@@ -13,7 +13,7 @@ import { Toast } from '../components/Toast';
 import { EPISODE_COLS, type Drama, type Episode, type Season } from '../lib/types';
 import { useT } from '../lib/i18n';
 
-type FeedEp = Episode & { seasons: { number: number } | null };
+type FeedEp = Episode & { seasons: { number: number; title: string; free_episodes: number } | null };
 const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const setPref = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* stockage indisponible */ } };
 
@@ -21,7 +21,7 @@ const setPref = (k: string, v: string) => { try { localStorage.setItem(k, v); } 
 export default function Watch() {
   const { episodeId } = useParams();
   const nav = useNavigate();
-  const { session, refresh } = useAuth();
+  const { session, refresh, isSubscriber } = useAuth();
   const { playAd } = useAds();
   const config = useConfig();
   const t = useT();
@@ -36,6 +36,12 @@ export default function Watch() {
   const [prerollDone, setPrerollDone] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'episodes' | 'comments'>(null);
+  const [sheetTab, setSheetTab] = useState<'synopsis' | 'episodes'>('episodes');
+  const [sheetSeason, setSheetSeason] = useState<number>(1);
+  const [range, setRange] = useState(0);
+  const [ui, setUi] = useState(true);
+  const [saved, setSaved] = useState(false);
+  const [unlocked, setUnlocked] = useState<Set<string>>(new Set());
   const [fit, setFit] = useState<'contain' | 'cover'>(() => (pref('df-fit', 'contain') === 'cover' ? 'cover' : 'contain'));
   const [land, setLand] = useState(false);
   const [autoNext, setAutoNext] = useState(() => pref('df-autonext', '1') === '1');
@@ -53,7 +59,13 @@ export default function Watch() {
       setCur(e); setSeason(s); setLikes(e.likes_count); setViews(e.views_count);
       if (drama?.id !== d.id) {
         setDrama(d);
-        const { data: all } = await supabase.from('episodes').select(`${EPISODE_COLS}, seasons(number)`).eq('drama_id', d.id);
+        if (session) {
+          void supabase.rpc('track_quest', { p_code: 'view_2_dramas', p_ref: d.id });
+          supabase.from('follows').select('drama_id').eq('drama_id', d.id).maybeSingle().then(({ data: f }) => setSaved(!!f));
+          supabase.from('episode_unlocks').select('episode_id').then(({ data: u }) =>
+            setUnlocked(new Set((u ?? []).map((r: { episode_id: string }) => r.episode_id))));
+        }
+        const { data: all } = await supabase.from('episodes').select(`${EPISODE_COLS}, seasons(number, title, free_episodes)`).eq('drama_id', d.id);
         setFeed(((all as unknown as FeedEp[]) ?? [])
           .filter((x) => x.publish_at && new Date(x.publish_at) <= new Date())
           .sort((a, b) => (a.seasons?.number ?? 0) - (b.seasons?.number ?? 0) || a.number - b.number));
@@ -68,6 +80,18 @@ export default function Watch() {
   const ep: Episode | null = idx >= 0 ? feed[idx] : cur;
   const next = idx >= 0 ? feed[idx + 1] ?? null : null;
   const prev = idx > 0 ? feed[idx - 1] : null;
+
+  // Un épisode lisible est débloqué : on met à jour les cadenas de la liste
+  useEffect(() => {
+    if (state.kind === 'ready' && episodeId) setUnlocked((u) => (u.has(episodeId) ? u : new Set(u).add(episodeId)));
+  }, [state.kind, episodeId]);
+
+  // Lire le résumé au moins 10 s valide la quête correspondante
+  useEffect(() => {
+    if (sheet !== 'episodes' || sheetTab !== 'synopsis' || !session) return;
+    const timer = setTimeout(() => void supabase.rpc('track_quest', { p_code: 'read_synopsis' }), 10_000);
+    return () => clearTimeout(timer);
+  }, [sheet, sheetTab, session]);
 
   // Publicité avant l’épisode pour les membres gratuits (ignorable après 5 s)
   useEffect(() => {
@@ -126,12 +150,44 @@ export default function Watch() {
     });
   };
   const onEnded = () => { if (autoNext && next) go(next, 'up'); };
+  const toggleSave = async () => {
+    if (!session) { nav(`/connexion?next=/regarder/${episodeId}`); return; }
+    if (!drama) return;
+    try { const v = await rpc<boolean>('toggle_follow', { p_drama: drama.id }); setSaved(v); setMsg(v ? t('✓ Ajoutée à Ma liste') : t('Retirée de Ma liste')); }
+    catch (e) { setMsg(errorText(e)); }
+  };
+  const share = async () => {
+    if (!drama) return;
+    const url = `${location.origin}/serie/${drama.slug}`;
+    try {
+      if (navigator.share) await navigator.share({ title: drama.title, url });
+      else { await navigator.clipboard.writeText(url); setMsg(t('Lien copié !')); }
+      if (session) void supabase.rpc('track_quest', { p_code: 'share_app' });
+    } catch { /* partage annulé */ }
+  };
+  const lockOf = (e: FeedEp): false | 'vip' | 'coins' => {
+    if (isSubscriber) return false;
+    if (drama?.subscribers_only || (e.early_access_until && new Date(e.early_access_until) > new Date())) return 'vip';
+    if (e.number <= (e.seasons?.free_episodes ?? 0)) return false;
+    return unlocked.has(e.id) ? false : 'coins';
+  };
+  const openEpisodes = () => {
+    setSheetSeason(season?.number ?? 1);
+    const n = ep?.number ?? 1;
+    setRange(Math.floor((n - 1) / 30));
+    setSheetTab('episodes'); setSheet('episodes');
+  };
+  const goBack = () => {
+    if (land) { setLand(false); return; }
+    const idx0 = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx0 > 0) nav(-1); else nav('/');
+  };
   const switchFit = () => { const f = fit === 'cover' ? 'contain' : 'cover'; setFit(f); setPref('df-fit', f); };
   const switchAuto = () => { const a = !autoNext; setAutoNext(a); setPref('df-autonext', a ? '1' : '0'); };
   const poster = ep?.thumbnail_url ?? season?.cover_url ?? drama?.cover_url ?? null;
 
   return (
-    <main className={`watch feed ${land ? 'land' : ''}`} onWheel={onWheel}>
+    <main className={`watch feed ${land ? 'land' : ''} ${ui ? '' : 'immersive'}`} onWheel={onWheel}>
       <div className={`stage ${slide ? `slide-${slide}` : ''}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {state.kind === 'loading' && <div className="player placeholder" style={poster ? { backgroundImage: `url(${poster})` } : undefined} aria-busy="true" />}
         {state.kind === 'login' && (
@@ -145,7 +201,7 @@ export default function Watch() {
         {state.kind === 'ready' && !prerollDone && <div className="player placeholder" style={poster ? { backgroundImage: `url(${poster})` } : undefined} />}
         {state.kind === 'ready' && prerollDone && state.play.url && (
           <VideoPlayer key={episodeId} src={state.play.url} maxQuality={state.play.max_quality} startAt={state.play.resume_at}
-            poster={poster} fit={fit} onHalf={countView}
+            poster={poster} fit={ui ? fit : 'contain'} onHalf={countView} controls={ui} onTap={() => setUi(!ui)}
             onProgress={(s, c) => session && saveProgress(s, c)} onEnded={onEnded} />
         )}
         {state.kind === 'locked' && (
@@ -158,21 +214,25 @@ export default function Watch() {
         )}
 
         <div className="feed-top">
-          <button className="back" onClick={() => (land ? setLand(false) : nav(drama ? `/serie/${drama.slug}` : '/'))} aria-label={t('Retour')}>‹</button>
-          <span className="clamp-1">{drama?.title} · {t('S{s} É{e}', { s: season?.number ?? '', e: ep?.number ?? '' })}</span>
+          <button className="back" onClick={goBack} aria-label={t('Retour')}>‹</button>
+          <span className="clamp-1">{drama?.title}</span>
+          <span className="feed-tools">
+            <button onClick={switchFit} aria-label={fit === 'cover' ? t('Ajuster') : t('Remplir')} title={fit === 'cover' ? t('Ajuster') : t('Remplir')}>{fit === 'cover' ? '⤡' : '⤢'}</button>
+            <button onClick={() => setLand(!land)} aria-label={land ? t('Vertical') : t('Paysage')} title={land ? t('Vertical') : t('Paysage')}>⟲</button>
+          </span>
         </div>
 
         <div className="feed-rail">
           <button className={liked ? 'active' : ''} onClick={toggleLike} aria-label={t('J’aime')}><i>♥</i><small>{compact(likes)}</small></button>
-          <span aria-label={t('Vues')}><i>▶</i><small>{compact(views)}</small></span>
           <button onClick={() => setSheet('comments')} aria-label={t('Commentaires')}><i>💬</i><small>{compact(ep?.comments_count)}</small></button>
-          <button onClick={() => setSheet('episodes')} aria-label={t('Épisodes')}><i>☰</i><small>{t('Épisodes')}</small></button>
-          <button onClick={switchFit} aria-label={t('Format')}><i>{fit === 'cover' ? '⤡' : '⤢'}</i><small>{fit === 'cover' ? t('Ajuster') : t('Remplir')}</small></button>
-          <button onClick={() => setLand(!land)} aria-label={t('Plein écran')}><i>⟲</i><small>{land ? t('Vertical') : t('Paysage')}</small></button>
+          <button className={saved ? 'active' : ''} onClick={toggleSave} aria-label={t('Enregistrer')}><i>{saved ? '★' : '☆'}</i><small>{saved ? t('Enregistré') : t('Enregistrer')}</small></button>
+          <button onClick={openEpisodes} aria-label={t('Épisodes')}><i>☰</i><small>{t('Épisodes')}</small></button>
+          <button onClick={share} aria-label={t('Partager')}><i>↗</i><small>{t('Partager')}</small></button>
         </div>
 
         <div className="feed-info">
-          <b>{drama?.title}</b> <span className="muted">· {t('Épisode {n}', { n: ep?.number ?? '' })}</span>
+          <b>{t('Épisode {n}', { n: ep?.number ?? '' })}</b>{season && feed.some((x) => (x.seasons?.number ?? 1) > 1) && <span className="muted"> · {season.title}</span>}
+          <span className="muted"> · ▶ {compact(views)}</span>
           {ep?.synopsis && <p className="clamp-2 small">{ep.synopsis}</p>}
         </div>
 
@@ -183,24 +243,62 @@ export default function Watch() {
         <div className="sheet-backdrop" onClick={() => setSheet(null)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <header>
-              <b>{sheet === 'episodes' ? drama?.title : t('Commentaires')}</b>
+              <b>{sheet === 'episodes' ? '' : t('Commentaires')}</b>
               <button className="df-toast-x" onClick={() => setSheet(null)} aria-label={t('Fermer')}>×</button>
             </header>
-            {sheet === 'episodes' && (
-              <>
-                <label className="switch small"><input type="checkbox" checked={autoNext} onChange={switchAuto} />{t('Lecture automatique de l’épisode suivant')}</label>
-                <ol className="ep-tiles mini">
-                  {feed.map((e) => (
-                    <li key={e.id}>
-                      <button className={`ep-tile ${e.id === episodeId ? 'current' : ''}`} onClick={() => go(e, idx >= 0 && feed.indexOf(e) < idx ? 'down' : 'up')}
-                        style={{ backgroundImage: `url(${e.thumbnail_url ?? drama?.cover_url ?? ''})` }}>
-                        <span className="ep-meta"><b>{e.number}</b></span>
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            )}
+            {sheet === 'episodes' && (() => {
+              const seasonNums = [...new Set(feed.map((x) => x.seasons?.number ?? 1))];
+              const inSeason = feed.filter((x) => (x.seasons?.number ?? 1) === sheetSeason);
+              const ranges = Math.max(1, Math.ceil((inSeason[inSeason.length - 1]?.number ?? 1) / 30));
+              const shown = inSeason.filter((x) => Math.floor((x.number - 1) / 30) === Math.min(range, ranges - 1));
+              return (
+                <>
+                  <div className="ep-sheet-head">
+                    <img src={drama?.cover_url ?? poster ?? '/icon.svg'} alt="" />
+                    <div><b className="clamp-2">{drama?.title}</b><small className="muted">▶ {compact(drama?.views_count)} {t('vues')}</small></div>
+                  </div>
+                  <div className="ep-sheet-tabs" role="tablist">
+                    <button className={sheetTab === 'synopsis' ? 'active' : ''} onClick={() => setSheetTab('synopsis')}>{t('Synopsis')}</button>
+                    <button className={sheetTab === 'episodes' ? 'active' : ''} onClick={() => setSheetTab('episodes')}>{t('Épisodes')}</button>
+                  </div>
+                  {sheetTab === 'synopsis' ? (
+                    <div className="ep-synopsis">
+                      <p>{drama?.synopsis || t('Pas encore de résumé pour cette série.')}</p>
+                      <p className="small muted">{[drama?.audio, drama?.categories.join(', ')].filter(Boolean).join(' · ')}</p>
+                    </div>
+                  ) : (
+                    <>
+                      {seasonNums.length > 1 && (
+                        <div className="chips">{seasonNums.map((n) => (
+                          <button key={n} className={n === sheetSeason ? 'chip active' : 'chip'} onClick={() => { setSheetSeason(n); setRange(0); }}>
+                            {feed.find((x) => x.seasons?.number === n)?.seasons?.title ?? t('Saison {n}', { n })}</button>))}</div>
+                      )}
+                      {ranges > 1 && (
+                        <div className="ep-ranges">{Array.from({ length: ranges }, (_, i) => (
+                          <button key={i} className={i === Math.min(range, ranges - 1) ? 'active' : ''} onClick={() => setRange(i)}>{i * 30 + 1}-{(i + 1) * 30}</button>))}</div>
+                      )}
+                      <ol className="ep-squares">
+                        {shown.map((e) => {
+                          const lock = lockOf(e);
+                          return (
+                            <li key={e.id}>
+                              <button className={`${e.id === episodeId ? 'current' : ''} ${lock ? 'locked' : ''} ${!lock && e.number <= (e.seasons?.free_episodes ?? 0) ? 'free' : ''}`}
+                                onClick={() => go(e, idx >= 0 && feed.indexOf(e) < idx ? 'down' : 'up')} aria-label={t('Épisode {n}', { n: e.number })}>
+                                {e.id === episodeId ? <span className="eq" aria-hidden="true"><i /><i /><i /></span> : e.number}
+                                {lock === 'vip' && <em className="vip">VIP</em>}
+                                {lock === 'coins' && <em>🔒</em>}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                      <p className="ep-legend small muted"><span className="dot free" /> {t('Gratuit')} · 🔒 {t('VIP, pièces ou pubs')} · <span className="eq mini"><i /><i /><i /></span> {t('En cours')}</p>
+                      <label className="switch small"><input type="checkbox" checked={autoNext} onChange={switchAuto} />{t('Lecture automatique de l’épisode suivant')}</label>
+                    </>
+                  )}
+                </>
+              );
+            })()}
             {sheet === 'comments' && episodeId && <Comments episodeId={episodeId} />}
           </div>
         </div>

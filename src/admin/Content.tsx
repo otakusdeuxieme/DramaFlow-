@@ -5,8 +5,9 @@ import { compact, num, slugify } from '../lib/format';
 import { Modal, Notice, Panel, useAsync } from './ui';
 import { ADMIN } from '../lib/adminPath';
 import { removeContent } from './remove';
+import { BADGES } from '../components/DramaCard';
 
-type Row = { id: string; slug: string; title: string; cover_url: string | null; status: string; views_count: number;
+type Row = { id: string; slug: string; title: string; cover_url: string | null; status: string; views_count: number; badge: string | null;
   likes_count: number; follows_count: number; seasons: number; episodes: number; published: number; comments: number; updated_at: string };
 const STATUS: Record<string, string> = { draft: 'Brouillon', upcoming: 'Bientôt', published: 'En ligne', archived: 'Archivée' };
 
@@ -20,6 +21,13 @@ export default function Content() {
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [sort, setSort] = useState<'views' | 'recent'>('views');
+  const rows = [...(list.data ?? [])].sort((a, b) => (sort === 'views' ? b.views_count - a.views_count : b.updated_at.localeCompare(a.updated_at)));
+  const setBadge = async (d: Row, badge: string) => {
+    const { error } = await supabase.from('dramas').update({ badge: badge || null }).eq('id', d.id);
+    setMsg(error ? errorText(error.message) : `✓ Badge de « ${d.title} » : ${badge ? BADGES[badge] : 'aucun'}`);
+    await list.reload();
+  };
 
   const create = async () => {
     try {
@@ -42,25 +50,32 @@ export default function Content() {
       <header className="admin-head"><h1>Séries et épisodes</h1>
         <button className="btn-primary" onClick={() => setCreating(true)}>+ Nouvelle série</button></header>
       <Notice msg={msg} onClose={() => setMsg(null)} />
-      <Panel title={`${list.data?.length ?? 0} série(s)`}>
+      <Panel title={`${list.data?.length ?? 0} série(s)`} actions={
+        <div className="seg">
+          <button className={sort === 'views' ? 'active' : ''} onClick={() => setSort('views')}>Classement par vues</button>
+          <button className={sort === 'recent' ? 'active' : ''} onClick={() => setSort('recent')}>Récentes</button>
+        </div>}>
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th></th><th>Série</th><th>État</th><th>Épisodes en ligne</th><th>Vues</th><th></th></tr></thead>
+            <thead><tr><th>#</th><th></th><th>Série</th><th>Vues (tous épisodes)</th><th>Badge</th><th>État</th><th>Épisodes en ligne</th><th></th></tr></thead>
             <tbody>
-              {(list.data ?? []).map((d) => (
+              {rows.map((d, i) => (
                 <tr key={d.id}>
+                  <td><b>{sort === 'views' ? i + 1 : ''}</b></td>
                   <td><div className="thumb" style={{ backgroundImage: d.cover_url ? `url(${d.cover_url})` : undefined }} /></td>
                   <td><b>{d.title}</b><br /><small className="muted">{num(d.seasons)} saison(s)</small></td>
+                  <td><b>{num(d.views_count)}</b><br /><small className="muted">♥ {compact(d.likes_count)} · ⭐ {compact(d.follows_count)}</small></td>
+                  <td><select value={d.badge ?? ''} onChange={(e) => void setBadge(d, e.target.value)}>
+                    <option value="">Aucun</option>{Object.entries(BADGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
                   <td><span className={`tag ${d.status}`}>{STATUS[d.status]}</span></td>
                   <td>{num(d.published)} / {num(d.episodes)}</td>
-                  <td>{compact(d.views_count)}</td>
                   <td className="row-actions">
                     <button className="btn-small" onClick={() => nav(`${ADMIN}/contenus/${d.id}`)}>Modifier</button>
                     <button className="btn-small danger" onClick={() => { setToDelete(d); setTyped(''); }}>Supprimer</button>
                   </td>
                 </tr>
               ))}
-              {list.data?.length === 0 && <tr><td colSpan={6} className="muted">Aucune série : appuyez sur « + Nouvelle série ».</td></tr>}
+              {list.data?.length === 0 && <tr><td colSpan={8} className="muted">Aucune série : appuyez sur « + Nouvelle série ».</td></tr>}
             </tbody>
           </table>
         </div>
