@@ -85,9 +85,16 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
+/** Message d’état affiché en bas de l’écran (visible même en bas de page), fermé au toucher ou après 8 s. */
 export function Notice({ msg, onClose }: { msg: string | null; onClose: () => void }) {
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(onClose, 8000);
+    return () => clearTimeout(t);
+  }, [msg]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!msg) return null;
-  return <p className="notice" role="status" onClick={onClose}>{msg}</p>;
+  const bad = !msg.startsWith('✓') && /erreur|impossible|échec|refus|trop|invalide|introuvable|expir|coupée|lente/i.test(msg);
+  return <p className={`admin-toast ${bad ? 'bad' : ''}`} role="status" onClick={onClose}>{msg}</p>;
 }
 
 /** Export CSV côté navigateur (Excel ouvre directement le fichier). */

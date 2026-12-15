@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import * as tus from 'tus-js-client';
-import { callFn, errorText, rpc, supabase, SUPABASE_ANON, SUPABASE_URL } from '../lib/supabase';
+import { callFn, errorText, rpc, supabase } from '../lib/supabase';
 import { useConfig } from '../hooks/useConfig';
-import { uploadImage } from '../lib/upload';
+import { uploadFile, uploadImage } from '../lib/upload';
 import { addDays, dateTimeFr, duration, isoDay, num } from '../lib/format';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { Notice, Panel, Stat, TimeChart, useAsync } from './ui';
@@ -40,6 +39,9 @@ export default function EpisodeEditor() {
   const [schedule, setSchedule] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [vmsg, setVmsg] = useState<string | null>(null);
+  const [imgBusy, setImgBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => { if (d.data) { setForm(d.data.episode); setSchedule(toLocal(d.data.episode.publish_at)); setPreview(null); } }, [d.data]);
 
@@ -54,54 +56,64 @@ export default function EpisodeEditor() {
     if (error) throw error;
   }, 'Épisode enregistré');
 
-  /** Envoi reprenable vers le stockage Supabase (seau privé « videos »), puis enregistrement sur l’épisode. */
+  /** Envoi de la vidéo (seau privé « videos »), puis enregistrement immédiat sur l’épisode. */
   const uploadVideo = async (file?: File) => {
     if (!file) return;
     const maxMb = config?.video_max_mb ?? 50;
     if (file.size > maxMb * 1024 * 1024) {
-      setMsg(`Vidéo trop lourde (${Math.round(file.size / 1048576)} Mo). Maximum ${maxMb} Mo : compressez-la (720p suffit) avant l’envoi.`);
+      setVmsg(`Vidéo trop lourde (${Math.round(file.size / 1048576)} Mo). Maximum ${maxMb} Mo : compressez-la en 720p avant l’envoi.`);
       return;
     }
     const seconds = await videoDuration(file);
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { setMsg('Session expirée, reconnectez-vous.'); return; }
-    const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
     const path = `${d.data!.drama.id}/${episodeId}-${Date.now()}.${ext}`;
-    setProgress(0);
-    const upload = new tus.Upload(file, {
-      endpoint: `${SUPABASE_URL}/storage/v1/upload/resumable`,
-      headers: { authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON, 'x-upsert': 'true' },
-      retryDelays: [0, 3000, 5000, 10000, 20000], uploadDataDuringCreation: true, removeFingerprintOnSuccess: true,
-      metadata: { bucketName: 'videos', objectName: path, contentType: file.type || 'video/mp4', cacheControl: '3600' },
-      chunkSize: 6 * 1024 * 1024,
-      onError: (err) => { setProgress(null); setMsg(`Échec de l’envoi : ${err.message}`); },
-      onProgress: (sent, total) => setProgress(Math.round((sent / total) * 100)),
-      onSuccess: () => {
-        void (async () => {
-          try {
-            const old = d.data?.episode.video_id;
-            await rpc('admin_set_episode_video', { p_episode: episodeId, p_path: path, p_duration: seconds });
-            if (old?.startsWith('sb:')) await supabase.storage.from('videos').remove([old.slice(3)]);
-            setMsg('Vidéo en ligne sur l’épisode. Vous pouvez la prévisualiser puis publier.');
-          } catch (e) { setMsg(errorText(e)); }
-          setProgress(null); void d.reload();
-        })();
-      },
-    });
-    upload.findPreviousUploads().then((prev) => { if (prev.length) upload.resumeFromPreviousUpload(prev[0]); upload.start(); });
+    setProgress(0); setVmsg(null);
+    try {
+      await uploadFile('videos', path, file, setProgress);
+      const old = d.data?.episode.video_id;
+      await rpc('admin_set_episode_video', { p_episode: episodeId, p_path: path, p_duration: seconds });
+      if (old?.startsWith('sb:')) await supabase.storage.from('videos').remove([old.slice(3)]);
+      setVmsg('✓ Vidéo enregistrée sur l’épisode. Il ne reste qu’à publier (étape 3).');
+      await d.reload();
+    } catch (e) {
+      setVmsg(e instanceof Error && !/^[a-z_]+$/.test(e.message) ? e.message : errorText(e));
+    } finally { setProgress(null); }
   };
   const thumb = async (f?: File) => {
     if (!f) return;
-    try { const url = await uploadImage('media', `episodes/${episodeId}`, f); setForm((x) => ({ ...x, thumbnail_url: url })); setMsg('Miniature envoyée : pensez à enregistrer.'); }
-    catch (e) { setMsg(errorText(e)); }
+    setImgBusy(true);
+    try {
+      const url = await uploadImage('media', `episodes/${episodeId}`, f);
+      const { error } = await supabase.from('episodes').update({ thumbnail_url: url }).eq('id', episodeId!);
+      if (error) throw error;
+      setForm((x) => ({ ...x, thumbnail_url: url })); setMsg('✓ Miniature enregistrée');
+    } catch (e) { setMsg(e instanceof Error && !/^[a-z_]+$/.test(e.message) ? e.message : errorText(e)); }
+    finally { setImgBusy(false); }
   };
   const publish = (at: string | null, ok: string) => run(() => rpc('admin_publish_episode', { p_episode: episodeId, p_at: at }), ok);
+  /** Met l’épisode en ligne et rend visibles sa saison et sa série si elles sont encore en brouillon. */
+  const publishAll = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await rpc('admin_publish_episode', { p_episode: episodeId, p_at: new Date().toISOString() });
+      const { data: s1 } = await supabase.from('seasons').select('status').eq('id', d.data!.season.id).single();
+      if (s1?.status !== 'published') await supabase.from('seasons').update({ status: 'published' }).eq('id', d.data!.season.id);
+      const { data: dr } = await supabase.from('dramas').select('status').eq('id', d.data!.drama.id).single();
+      if (dr && (dr.status === 'draft' || dr.status === 'upcoming'))
+        await supabase.from('dramas').update({ status: 'published', updated_at: new Date().toISOString() }).eq('id', d.data!.drama.id);
+      setMsg(`✓ Épisode ${d.data!.episode.number} en ligne : les membres le voient dans « ${d.data!.drama.title} », ${d.data!.season.title}.`);
+      await d.reload();
+    } catch (e) { setMsg(errorText(e)); } finally { setBusy(false); }
+  };
   const createNext = async () => {
+    if (busy) return;
+    setBusy(true);
     try {
       const r = await rpc<{ id?: string; season_full: boolean; planned?: number }>('admin_next_episode', { p_season: d.data!.season.id });
       if (r.season_full) setMsg(`Saison complète (${r.planned} épisodes) : créez la saison suivante depuis la fiche de la série.`);
       else nav(`${ADMIN}/episodes/${r.id}`);
-    } catch (e) { setMsg(errorText(e)); }
+    } catch (e) { setMsg(errorText(e)); } finally { setBusy(false); }
   };
   const deleteEpisode = async () => {
     if (!confirm(CONFIRM.episode)) return;
@@ -128,7 +140,7 @@ export default function EpisodeEditor() {
           <button className="btn-small ghost" disabled={!d.data.prev_id} onClick={() => nav(`${ADMIN}/episodes/${d.data!.prev_id}`)}>‹ Précédent</button>
           {d.data.next_id
             ? <button className="btn-small ghost" onClick={() => nav(`${ADMIN}/episodes/${d.data!.next_id}`)}>Suivant ›</button>
-            : <button className="btn-small" onClick={createNext}>+ Épisode suivant</button>}
+            : <button className="btn-small" disabled={busy} onClick={createNext}>+ Épisode suivant</button>}
         </div>
       </header>
       <Notice msg={msg} onClose={() => setMsg(null)} />
@@ -138,7 +150,9 @@ export default function EpisodeEditor() {
         <label className="upload">{e.video_id ? 'Remplacer la vidéo' : 'Envoyer la vidéo'}
           <input type="file" accept="video/*" disabled={progress !== null} onChange={(ev) => void uploadVideo(ev.target.files?.[0])} /></label>
         <p className="muted small">MP4 vertical, {config?.video_max_mb ?? 50} Mo maximum (720p conseillé).</p>
-        {progress !== null && <><progress max={100} value={progress} /><small>{progress} % envoyé — ne fermez pas la page</small></>}
+        {progress !== null && <div className="upload-progress"><progress max={100} value={progress} />
+          <b>{progress} % envoyé</b><small>Restez sur cette page jusqu’à 100 %.</small></div>}
+        {vmsg && <p className={vmsg.startsWith('✓') ? 'notice' : 'error'} role="status">{vmsg}</p>}
         {e.video_status === 'ready' && !preview && <button className="btn-small ghost" onClick={loadPreview}>Prévisualiser</button>}
         {preview && <div className="admin-preview"><VideoPlayer src={preview} maxQuality={1080} startAt={0} poster={e.thumbnail_url}
           onProgress={() => undefined} onEnded={() => undefined} /></div>}
@@ -147,7 +161,7 @@ export default function EpisodeEditor() {
       <Panel title="2. Informations" actions={<button className="btn-primary" onClick={save}>Enregistrer</button>}>
         <div className="form-grid">
           <label>Titre<input value={form.title ?? ''} onChange={(ev) => setForm({ ...form, title: ev.target.value })} /></label>
-          <label>Miniature (facultatif)<input type="file" accept="image/*" onChange={(ev) => void thumb(ev.target.files?.[0])} />
+          <label>Miniature (facultatif){imgBusy && <small> · envoi…</small>}<input type="file" accept="image/*" disabled={imgBusy} onChange={(ev) => void thumb(ev.target.files?.[0])} />
             {form.thumbnail_url && <img src={form.thumbnail_url} alt="" className="preview" />}</label>
           <label className="full">Résumé (facultatif)<textarea rows={2} value={form.synopsis ?? ''} onChange={(ev) => setForm({ ...form, synopsis: ev.target.value })} /></label>
         </div>
@@ -164,7 +178,7 @@ export default function EpisodeEditor() {
       <Panel title="3. Publication">
         <p>État : <b>{online ? `✓ En ligne depuis le ${dateTimeFr(e.publish_at!)}` : scheduled ? `Programmé le ${dateTimeFr(e.publish_at!)}` : 'Brouillon (invisible)'}</b></p>
         <div className="row wrap">
-          <button className="btn-primary" disabled={e.video_status !== 'ready' || !!online} onClick={publish(new Date().toISOString(), 'Épisode en ligne')}>Publier maintenant</button>
+          <button className="btn-primary" disabled={busy || e.video_status !== 'ready' || !!online} onClick={() => void publishAll()}>Publier l’épisode maintenant</button>
           {e.publish_at && <button className="btn-small ghost" onClick={publish(null, 'Épisode retiré (brouillon)')}>Retirer de la publication</button>}
         </div>
         {e.video_status !== 'ready' && <p className="muted small">Envoyez d’abord la vidéo (étape 1).</p>}
@@ -174,7 +188,8 @@ export default function EpisodeEditor() {
             <button className="btn-secondary" disabled={e.video_status !== 'ready' || !schedule} onClick={publish(schedule ? new Date(schedule).toISOString() : null, 'Publication programmée')}>Programmer</button>
           </div>
         </details>
-        <p className="muted small">Les membres qui suivent la série sont prévenus à l’heure de publication.</p>
+        {msg?.startsWith('✓ Épisode') && <p className="notice">{msg}</p>}
+        <p className="muted small">Publier un épisode rend aussi visibles sa saison et sa série. Les épisodes suivants restent en brouillon jusqu’à ce que vous les publiiez.</p>
       </Panel>
 
       <details className="more"><summary>Statistiques de l’épisode</summary>
