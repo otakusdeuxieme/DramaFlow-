@@ -12,9 +12,9 @@ Deno.serve(async (req) => {
   if (error) return json({ error: error.message }, 400);          // auth_required, promo_invalid, already_owned…
 
   const db = admin();
-  const { data: o } = await db.from('orders').select('customer_email').eq('id', order.id).single();
+  const { data: o } = await db.from('orders').select('customer_email, customer_name').eq('id', order.id).single();
   try {
-    const pay = await createPayment({ orderId: order.id, amount: order.amount_fcfa, label: order.label, email: o?.customer_email });
+    const pay = await createPayment({ orderId: order.id, amount: order.amount_fcfa, label: order.label, email: o?.customer_email, name: o?.customer_name });
     await db.from('orders').update({ provider_ref: pay.providerRef, checkout_url: pay.checkoutUrl }).eq('id', order.id);
     return json({ orderId: order.id, checkoutUrl: pay.checkoutUrl, amount: order.amount_fcfa });
   } catch (e) {

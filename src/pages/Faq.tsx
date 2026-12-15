@@ -2,12 +2,15 @@ import { Link } from 'react-router-dom';
 import { useConfig, useProducts } from '../hooks/useConfig';
 import { fcfa, priceNow } from '../lib/format';
 import { useLang } from '../lib/i18n';
+import { useAuth } from '../hooks/useAuth';
+import { feedbackMail, supportMail } from '../lib/contact';
 
 type QA = { q: string; a: string[] };
 
 /** Aide : fonctionnement de Drama Flow, pièces, quêtes, VIP (chiffres lus dans la configuration). */
 export default function Faq() {
   const { lang, t } = useLang();
+  const { profile } = useAuth();
   const c = useConfig();
   const products = useProducts();
   const price = (sku: string) => {
@@ -105,7 +108,13 @@ export default function Faq() {
           ))}
         </section>
       ))}
-      <p className="center"><a className="link" href="mailto:support@dramaflow.app">{t('Une autre question ? Écrivez au service client')}</a></p>
+      <section className="card contact-cards">
+        <h2>{t('Nous contacter')}</h2>
+        <a className="contact-card" href={supportMail(profile?.id)}>
+          <b>{t('Service client')}</b><small>{t('Une question ou un souci pour utiliser l’application ? Écrivez-nous, réponse par e-mail.')}</small></a>
+        <a className="contact-card" href={feedbackMail(profile?.id)}>
+          <b>{t('Donner mon avis')}</b><small>{t('Ce qui vous plaît, ce qu’on peut améliorer, les séries que vous voulez voir.')}</small></a>
+      </section>
       <p className="center"><Link className="btn-primary" to="/recompenses">{t('Gagner des récompenses')}</Link></p>
     </main>
   );

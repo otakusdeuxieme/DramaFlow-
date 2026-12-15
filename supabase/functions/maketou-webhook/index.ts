@@ -1,11 +1,10 @@
-// Webhook Maketou (déployer avec --no-verify-jwt) : signature vérifiée, activation idempotente
+// Notification Maketou (déployer sans vérification JWT) : le panier est relu chez Maketou, activation idempotente
 import { admin, json } from '../_shared/utils.ts';
 import { parseWebhook } from '../_shared/maketou.ts';
 
 Deno.serve(async (req) => {
   const evt = await parseWebhook(req);
-  if (!evt) return json({ error: 'bad_signature' }, 401);
-  if (!evt.orderId) return json({ error: 'missing_reference' }, 400);
+  if (!evt) return json({ ignored: true });                          // panier inconnu : rien à faire
   const db = admin();
 
   if (evt.status === 'paid') {

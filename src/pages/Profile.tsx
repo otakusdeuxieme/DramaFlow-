@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useConfig } from '../hooks/useConfig';
 import { AdBanner } from '../components/AdBanner';
 import { shareInvite } from '../lib/share';
+import { feedbackMail, supportMail } from '../lib/contact';
 import { useLang } from '../lib/i18n';
 import { Toast } from '../components/Toast';
 
@@ -93,7 +94,8 @@ export default function Profile() {
         <Link to="/abonnement#cadeau">{t('Cartes cadeaux')}</Link>
         <Link to="/faq">{t('Aide et questions fréquentes')}</Link>
         <Link to="/parametres">{t('Paramètres, thème et langue')}</Link>
-        <a href="mailto:support@dramaflow.app">{t('Service client')}</a>
+        <a href={supportMail(profile?.id)}>{t('Service client : aide à l’utilisation')}</a>
+        <a href={feedbackMail(profile?.id)}>{t('Donner mon avis : axes d’amélioration')}</a>
       </nav>
       <div className="lang-switch" role="group" aria-label={t('Langue')}>
         <button className={lang === 'fr' ? 'active' : ''} onClick={() => switchLang('fr')}>Français</button>
