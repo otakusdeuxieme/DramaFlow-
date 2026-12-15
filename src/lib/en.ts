@@ -372,4 +372,7 @@ export const EN: Record<string, string> = {
   "Ajout du filigrane Drama Flow. Gardez cette page ouverte.": "Adding the Drama Flow watermark. Keep this page open.",
   "Annuler": "Cancel",
   "Options": "Options",
+  "Toutes les vidéos, avec le filigrane Drama Flow": "All videos, with the Drama Flow watermark",
+  "Téléchargement en cours": "Downloading",
+  "Gardez cette page ouverte jusqu’à la fin.": "Keep this page open until it finishes.",
 };

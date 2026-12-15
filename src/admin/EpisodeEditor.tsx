@@ -78,6 +78,7 @@ export default function EpisodeEditor() {
       if (old?.startsWith('sb:')) await supabase.storage.from('videos').remove([old.slice(3)]);
       setVmsg('✓ Vidéo enregistrée sur l’épisode. Il ne reste qu’à publier (étape 3).');
       try { await autoThumb(episodeId!, file, { keepThumb: true }); } catch { /* miniature facultative */ }
+      void prepareDownload(true);
       await d.reload();
     } catch (e) {
       setVmsg(e instanceof Error && !/^[a-z_]+$/.test(e.message) ? e.message : errorText(e));
@@ -115,8 +116,8 @@ export default function EpisodeEditor() {
   }, [d.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const publish = (at: string | null, ok: string) => run(() => rpc('admin_publish_episode', { p_episode: episodeId, p_at: at }), ok);
   /** Met l’épisode en ligne et rend visibles sa saison et sa série si elles sont encore en brouillon. */
-  /** Version téléchargeable VIP avec filigrane, préparée une fois (durée = durée de l’épisode, page ouverte). */
-  const prepareDownload = async () => {
+  /** Copie filigranée créée en arrière-plan après l’envoi de la vidéo, pour des téléchargements VIP instantanés (sinon faite sur l’appareil du VIP). */
+  const prepareDownload = async (silent = false) => {
     const ep = d.data?.episode; if (!ep) return;
     setPrep(0);
     try {
@@ -129,9 +130,9 @@ export default function EpisodeEditor() {
       const { error } = await supabase.from('episodes').update({ download_path: path }).eq('id', ep.id);
       if (error) throw error;
       if (old) await supabase.storage.from('videos').remove([old]);
-      setMsg('✓ Version téléchargeable prête : les VIP la téléchargent instantanément.');
+      if (!silent) setMsg('✓ Copie VIP prête');
       await d.reload();
-    } catch (e) { setMsg(e instanceof Error ? e.message : errorText(e)); }
+    } catch (e) { if (!silent) setMsg(e instanceof Error ? e.message : errorText(e)); }
     finally { setPrep(null); }
   };
   const publishAll = async () => {
@@ -196,14 +197,7 @@ export default function EpisodeEditor() {
           <b>{progress} % envoyé</b><small>Restez sur cette page jusqu’à 100 %.</small></div>}
         {vmsg && <p className={vmsg.startsWith('✓') ? 'notice' : 'error'} role="status">{vmsg}</p>}
         {e.video_status === 'ready' && !preview && <button className="btn-small ghost" onClick={loadPreview}>Prévisualiser</button>}
-        {e.video_status === 'ready' && (
-          <div className="dl-prep">
-            <p className="small">Téléchargement VIP : {(e as { download_path?: string | null }).download_path ? <b>✓ version filigranée prête</b>
-              : <span className="muted">préparée sur le téléphone du VIP au moment du téléchargement (aussi longue que l’épisode)</span>}</p>
-            <button className="btn-small ghost" disabled={prep !== null} onClick={() => void prepareDownload()}>
-              {prep === null ? 'Préparer maintenant la version téléchargeable (filigrane Drama Flow)' : prep <= 100 ? `Filigrane : ${prep} % — gardez la page ouverte` : `Envoi : ${prep - 100} %`}</button>
-          </div>
-        )}
+        {prep !== null && <p className="muted small">Copie VIP avec filigrane : {prep <= 100 ? `${prep} %` : `envoi ${prep - 100} %`}</p>}
         {preview && <div className="admin-preview"><VideoPlayer src={preview} maxQuality={1080} startAt={0} poster={e.thumbnail_url}
           onProgress={() => undefined} onEnded={() => undefined} /></div>}
       </Panel>

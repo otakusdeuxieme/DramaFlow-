@@ -183,8 +183,7 @@ export default function Watch() {
   /** Téléchargement VIP : fichier filigrané « Regardez sur Drama Flow ». */
   const download = async () => {
     setSheet(null);
-    if (!session) { nav(`/connexion?next=/regarder/${episodeId}`); return; }
-    if (!isSubscriber) { nav('/abonnement'); return; }
+    if (!session || !isSubscriber) { nav('/abonnement'); return; }
     const r = await callFn<{ download_url?: string; url?: string; name?: string; error?: string }>('playback', { episodeId, download: true });
     if (!r.ok) { setMsg(r.data.error === 'vip_required' ? t('Le téléchargement est réservé aux VIP.') : t('Téléchargement indisponible pour cet épisode.')); return; }
     if (r.data.download_url) {
@@ -328,7 +327,7 @@ export default function Watch() {
             {sheet === 'more' && (
               <div className="more-menu">
                 <button onClick={() => void download()}>
-                  <i>⬇</i><span><b>{t('Télécharger l’épisode')}</b><small>{isSubscriber ? t('Avec le filigrane Drama Flow, à regarder hors connexion') : t('Réservé aux VIP')}</small></span>
+                  <i>⬇</i><span><b>{t('Télécharger l’épisode')}</b><small>{isSubscriber ? t('Toutes les vidéos, avec le filigrane Drama Flow') : t('Réservé aux VIP')}</small></span>
                   {!isSubscriber && <em className="vip-pill">VIP</em>}
                 </button>
                 {!isSubscriber && <button className="btn-primary" onClick={() => nav('/abonnement')}>{t('S’abonner pour télécharger')}</button>}
@@ -345,8 +344,8 @@ export default function Watch() {
         <div className="sheet-backdrop center-modal">
           <div className="dl-modal">
             <img src="/icon.svg" alt="" />
-            <b>{t('Préparation du téléchargement')}</b>
-            <p className="small">{t('Ajout du filigrane Drama Flow. Gardez cette page ouverte.')}</p>
+            <b>{t('Téléchargement en cours')}</b>
+            <p className="small">{t('Gardez cette page ouverte jusqu’à la fin.')}</p>
             <div className="dl-bar"><i style={{ width: `${dl.total ? Math.min(100, (dl.done / dl.total) * 100) : 0}%` }} /></div>
             <small>{dl.total ? `${Math.round((dl.done / dl.total) * 100)} %` : '…'}</small>
             <button className="btn-secondary" onClick={() => dlAbort.current?.abort()}>{t('Annuler')}</button>
