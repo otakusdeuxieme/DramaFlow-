@@ -7,6 +7,7 @@ import { useConfig } from '../hooks/useConfig';
 import { AdBanner } from '../components/AdBanner';
 import { shareInvite } from '../lib/share';
 import { useLang } from '../lib/i18n';
+import { Toast } from '../components/Toast';
 
 const PROMO_END = Date.parse('2027-01-10T00:00:00Z');
 
@@ -80,7 +81,7 @@ export default function Profile() {
             <span><b>{t('Inviter des amis')}</b><small>{t('Créez un compte pour obtenir votre code')}</small></span>
             <span className="invite-cta">{t('Partager')}</span>
           </Link>}
-      {msg && <p className="toast-inline" role="status" onClick={() => setMsg(null)}>{msg}</p>}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
       <AdBanner placement="profile" />
 
       <nav className="menu">

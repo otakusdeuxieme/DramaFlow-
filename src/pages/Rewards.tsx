@@ -8,6 +8,7 @@ import type { PublicConfig } from '../lib/types';
 import { useConfig } from '../hooks/useConfig';
 import { shareInvite } from '../lib/share';
 import { useLang, locale } from '../lib/i18n';
+import { Toast } from '../components/Toast';
 
 type Quest = { code: string; title: string; title_en: string | null; description: string | null; description_en: string | null; reward: number; period: 'once' | 'daily' | 'interval';
   repeat_hours: number | null; target: number; kind: string; vip_only: boolean; action_url: string | null; progress: number; claimed: boolean };
@@ -91,7 +92,7 @@ export default function Rewards() {
         <strong className="coin big">● {s.balance}</strong>
         <Link to="/portefeuille" className="link small">{t('Portefeuille ›')}</Link>
       </header>
-      {msg && <p className="toast-inline" role="status" onClick={() => setMsg(null)}>{msg}</p>}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
 
       <CheckinCard rewards={s.config.checkin_rewards} windowHours={s.config.checkin_window_hours}
         resetHours={s.config.checkin_reset_hours} day={s.checkin?.day ?? 0} lastClaimAt={s.checkin?.last_claim_at ?? null}

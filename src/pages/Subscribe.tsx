@@ -7,6 +7,7 @@ import { useProducts } from '../hooks/useConfig';
 import { useCheckout } from '../hooks/useCheckout';
 import { PlanCards } from '../components/PlanCards';
 import { useT } from '../lib/i18n';
+import { Toast } from '../components/Toast';
 
 type Gift = { code: string; plan: string; duration_days: number; redeemed_at: string | null };
 const PERKS = ['Plus de séries chaque semaine, toutes débloquées', 'Téléchargement pour regarder hors ligne',
@@ -55,7 +56,7 @@ export default function Subscribe() {
       <div className="promo">
         <input value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} placeholder={t('Code promo (facultatif)')} aria-label={t('Code promo')} />
       </div>
-      {msg && <p className="toast-inline" role="status">{msg}</p>}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
       <section className="card"><h2>{t('Pourquoi devenir VIP ?')}</h2><ul className="perks">{PERKS.map((p) => <li key={p}>{t(p)}</li>)}</ul></section>
 
       <section className="card" id="cadeau">

@@ -73,7 +73,7 @@ insert into dramas (id, slug, title, categories) values
   ('11111111-1111-1111-1111-111111111111', 'heritier', 'L’héritier piégé', '{Vengeance}');
 select t.ok((admin_create_season('11111111-1111-1111-1111-111111111111', 'Saison 1', 'https://img/s1.jpg', 8) ->> 'number')::int = 1,
             'création saison 1');
-select t.expect_error($q$update seasons set free_episodes = 3 where number = 1$q$, 'check constraint');
+select t.expect_error($q$update seasons set free_episodes = -1 where number = 1$q$, 'check constraint');
 do $$ declare r json; i int; begin
   for i in 1..8 loop
     r := admin_next_episode((select id from seasons where number = 1));
@@ -425,6 +425,39 @@ select t.ok((select locale from profiles where id = '00000000-0000-0000-0000-000
 insert into dramas (slug, title, language) values ('english-one', 'English drama', 'en');
 select t.ok((select language from dramas where slug = 'heritier') = 'fr', 'drama français par défaut');
 
+-- Vues à mi-parcours
+reset role;
+create temp table hv as select id, views_count v0 from episodes where publish_at <= now() order by created_at limit 1;
+grant select on hv to authenticated, anon;
+update episodes set duration_seconds = null where id = (select id from hv);
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1"}', false);
+select record_half_view((select id from hv), 120);
+select record_half_view((select id from hv), 120);
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select record_half_view((select id from hv), 120);
+reset role;
+select t.ok((select views_count from episodes where id = (select id from hv)) = (select v0 from hv) + 2, 'vue à mi-parcours : 1 par membre / 24 h, visiteurs comptés');
+select t.ok((select duration_seconds from episodes where id = (select id from hv)) = 120, 'durée renseignée par la lecture');
+set role authenticated;
+
+-- Règles de saison : gratuits libres, prix par saison
+reset role;
+create temp table sr as select s.id from seasons s where s.number = 1 and exists (select 1 from episodes e where e.season_id = s.id) limit 1;
+grant select on sr to authenticated;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","aal":"aal2"}', false);
+select admin_season_rules((select id from sr), 30, 4, 80);
+select t.ok((select free_episodes from seasons where id = (select id from sr)) = 4, 'saison 1 : 4 épisodes gratuits acceptés');
+select t.ok((select bool_and(coin_price = 80) from episodes where season_id = (select id from sr)), 'prix appliqué à tous les épisodes de la saison');
+select t.ok(((admin_next_episode((select id from sr))) ->> 'season_full') = 'false', 'épisode suivant créé');
+select t.ok((select coin_price from episodes where season_id = (select id from sr) order by number desc limit 1) = 80, 'nouvel épisode au prix de la saison');
+select t.expect_error('select admin_season_rules((select id from sr), 30, 31, 60)', 'invalid_free');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1"}', false);
+select t.expect_error('select admin_season_rules((select id from sr), 30, 4, 60)', 'forbidden');
+set role authenticated;
+
 -- ---------------------------------------------------------------- 0009 : suppressions
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false);
@@ -458,6 +491,7 @@ select t.ok((select count(*) from orders where customer_email = 'binta@test.bf' 
             'commandes conservées après suppression du compte');
 select refresh_daily_stats(app_today());
 select t.ok((select revenue_fcfa from daily_stats where day = app_today()) = 9000, 'recettes inchangées après suppression');
+
 
 \echo
 \echo TOUS LES TESTS SONT PASSÉS

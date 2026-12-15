@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useConfig } from '../hooks/useConfig';
 import { disablePush, enablePush, pushStatus } from '../lib/push';
 import { useT } from '../lib/i18n';
+import { Toast } from '../components/Toast';
 
 type Notif = { id: number; user_id: string | null; type: string; title: string; body: string | null;
   data: { link?: string; episode?: string; drama?: string } | null; read_at: string | null; created_at: string };
@@ -46,7 +47,7 @@ export default function Notifications() {
           {push !== 'denied' && <button className="btn-small" onClick={() => void toggle()}>{push === 'on' ? t('Désactiver') : t('Activer')}</button>}
         </section>
       )}
-      {msg && <p className="toast-inline" role="status" onClick={() => setMsg(null)}>{msg}</p>}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
       <ul className="notifs">
         {items.map((n) => {
           const to = link(n);

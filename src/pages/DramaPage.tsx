@@ -5,6 +5,7 @@ import { compact, dateFr, duration } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
 import { EPISODE_COLS, type Drama, type Episode, type Season } from '../lib/types';
 import { useT } from '../lib/i18n';
+import { Toast } from '../components/Toast';
 
 export default function DramaPage() {
   const { slug } = useParams();
@@ -92,9 +93,10 @@ export default function DramaPage() {
       </header>
       <section className="drama-info">
         <h1>{drama.title}</h1>
-        <p className="small muted">{drama.audio} · {drama.categories.join(', ')} · ▶ {compact(drama.views_count)} · ♥ {compact(drama.likes_count)}</p>
-        {drama.synopsis && <p className={more ? '' : 'clamp-3'} onClick={() => setMore(true)}>{drama.synopsis}</p>}
-        {drama.synopsis && !more && <button className="link small" onClick={() => setMore(true)}>{t('Lire la suite')}</button>}
+        {drama.synopsis && <p className={`drama-desc ${more ? '' : 'clamp-3'}`} onClick={() => setMore(true)}>{drama.synopsis}</p>}
+        {drama.synopsis && !more && drama.synopsis.length > 140 && <button className="link small" onClick={() => setMore(true)}>{t('Lire la suite')}</button>}
+        <p className="small muted">{[drama.audio, drama.categories.join(', '), `▶ ${compact(drama.views_count)}`, `♥ ${compact(drama.likes_count)}`,
+          t('{n} épisodes', { n: episodes.length })].filter(Boolean).join(' · ')}</p>
         <div className="actions">
           {drama.status === 'upcoming' ? (
             <button className="btn-primary" disabled={reserved} onClick={need(async () => {
@@ -108,7 +110,7 @@ export default function DramaPage() {
           </button>
           <button className="btn-secondary" onClick={share}>{t('Partager')}</button>
         </div>
-        {msg && <p className="toast-inline" role="status">{msg}</p>}
+        <Toast msg={msg} onClose={() => setMsg(null)} />
       </section>
 
       {seasons.length > 1 && (
@@ -118,17 +120,20 @@ export default function DramaPage() {
           ))}
         </div>
       )}
-      <ol className="episode-grid">
+      <h2 className="section-title pad">{t('Épisodes')}</h2>
+      <ol className="ep-tiles">
         {episodes.map((e) => {
           const lock = isLocked(e);
+          const img = e.thumbnail_url ?? season?.cover_url ?? drama.cover_url;
           return (
             <li key={e.id}>
-              <Link to={`/regarder/${e.id}`} className={`ep ${lock ? 'locked' : ''}`} title={e.title ?? ''}>
-                <b>{e.number}</b>
+              <Link to={`/regarder/${e.id}`} className={`ep-tile ${lock ? 'locked' : ''} ${e.thumbnail_url ? '' : 'no-thumb'}`} title={e.title ?? ''}
+                style={img ? { backgroundImage: `url(${img})` } : undefined}>
                 {lock === 'vip' && <span className="ep-lock vip">VIP</span>}
                 {lock === 'coins' && <span className="ep-lock">🔒</span>}
                 {!lock && season && e.number <= season.free_episodes && !isSubscriber && <span className="ep-free">{t('Gratuit')}</span>}
-                <small>{duration(e.duration_seconds)}</small>
+                <span className="ep-play" aria-hidden="true">▶</span>
+                <span className="ep-meta"><b>{t('Ép. {n}', { n: e.number })}</b>{e.duration_seconds ? <small>{duration(e.duration_seconds)}</small> : null}</span>
               </Link>
             </li>
           );

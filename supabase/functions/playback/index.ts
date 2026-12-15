@@ -1,4 +1,5 @@
-// Lecture : vérifie les droits (visiteur sans compte compris), compte la vue, renvoie une URL de lecture temporaire
+// Lecture : vérifie les droits (visiteur sans compte compris) et renvoie une URL de lecture temporaire.
+// La vue est comptée par le lecteur quand la moitié de l’épisode a été regardée (record_half_view).
 import { admin, asUser, json, preflight, sha256B64Url } from '../_shared/utils.ts';
 
 /** Bunny CDN Token Authentication avec token_path : la signature couvre tout le dossier HLS de la vidéo. */
@@ -25,8 +26,6 @@ Deno.serve(async (req) => {
   if (!info.allowed) return json(info, info.reason === 'episode_not_found' ? 404 : 403);
   if (!video_id) return json({ ...info, allowed: false, reason: 'video_processing' }, 409);
 
-  if (!info.is_admin) await db.rpc('record_view', { p_user: user?.id ?? null, p_episode: episodeId }); // chaque lecture compte
-
   let url: string;
   const vid = String(video_id);
   if (vid.startsWith('sb:')) {                                       // stockage Supabase : lien signé 2 h
@@ -36,5 +35,5 @@ Deno.serve(async (req) => {
   } else {
     url = await signedHlsUrl(vid);
   }
-  return json({ ...info, url, watermark: user ? user.id.slice(0, 8) : undefined });
+  return json({ ...info, url });
 });

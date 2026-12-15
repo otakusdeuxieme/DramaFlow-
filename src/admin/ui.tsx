@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { errorText } from '../lib/supabase';
 import { compact } from '../lib/format';
+import { Toast } from '../components/Toast';
 
 /** Charge une donnée asynchrone avec état de chargement, erreur et rechargement. */
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
@@ -85,16 +86,9 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-/** Message d’état affiché en bas de l’écran (visible même en bas de page), fermé au toucher ou après 8 s. */
+/** Message d’état : même notification que l’application (logo, croix), fermée après 8 s. */
 export function Notice({ msg, onClose }: { msg: string | null; onClose: () => void }) {
-  useEffect(() => {
-    if (!msg) return;
-    const t = setTimeout(onClose, 8000);
-    return () => clearTimeout(t);
-  }, [msg]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!msg) return null;
-  const bad = !msg.startsWith('✓') && /erreur|impossible|échec|refus|trop|invalide|introuvable|expir|coupée|lente/i.test(msg);
-  return <p className={`admin-toast ${bad ? 'bad' : ''}`} role="status" onClick={onClose}>{msg}</p>;
+  return <Toast msg={msg} onClose={onClose} ms={8000} />;
 }
 
 /** Export CSV côté navigateur (Excel ouvre directement le fichier). */

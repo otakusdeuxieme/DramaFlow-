@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { callFn, errorText, rpc, supabase } from '../lib/supabase';
 import { useConfig } from '../hooks/useConfig';
@@ -8,6 +8,7 @@ import { VideoPlayer } from '../components/VideoPlayer';
 import { Notice, Panel, Stat, TimeChart, useAsync } from './ui';
 import { ADMIN } from '../lib/adminPath';
 import { CONFIRM, removeContent } from './remove';
+import { autoThumb } from '../lib/thumb';
 
 type E = { id: string; number: number; title: string | null; synopsis: string | null; thumbnail_url: string | null;
   video_id: string | null; video_status: string; duration_seconds: number | null; coin_price: number; publish_at: string | null;
@@ -74,6 +75,7 @@ export default function EpisodeEditor() {
       await rpc('admin_set_episode_video', { p_episode: episodeId, p_path: path, p_duration: seconds });
       if (old?.startsWith('sb:')) await supabase.storage.from('videos').remove([old.slice(3)]);
       setVmsg('✓ Vidéo enregistrée sur l’épisode. Il ne reste qu’à publier (étape 3).');
+      try { await autoThumb(episodeId!, file, { keepThumb: true }); } catch { /* miniature facultative */ }
       await d.reload();
     } catch (e) {
       setVmsg(e instanceof Error && !/^[a-z_]+$/.test(e.message) ? e.message : errorText(e));
@@ -90,6 +92,25 @@ export default function EpisodeEditor() {
     } catch (e) { setMsg(e instanceof Error && !/^[a-z_]+$/.test(e.message) ? e.message : errorText(e)); }
     finally { setImgBusy(false); }
   };
+  /** Miniature tirée de la vidéo (remplace l’actuelle). */
+  const thumbFromVideo = async (silent = false) => {
+    setImgBusy(true);
+    try {
+      const url = await autoThumb(episodeId!);
+      setForm((x) => ({ ...x, thumbnail_url: url }));
+      if (!silent) setMsg('✓ Miniature créée à partir de la vidéo');
+      await d.reload();
+    } catch (e) { if (!silent) setMsg(e instanceof Error ? e.message : errorText(e)); }
+    finally { setImgBusy(false); }
+  };
+  // Épisode avec vidéo mais sans miniature : on la crée automatiquement
+  const autoDone = useRef<string | null>(null);
+  useEffect(() => {
+    const ep = d.data?.episode;
+    if (!ep || ep.video_status !== 'ready' || (ep.thumbnail_url && ep.duration_seconds) || autoDone.current === ep.id) return;
+    autoDone.current = ep.id;
+    void autoThumb(ep.id, undefined, { keepThumb: true }).then(() => d.reload()).catch(() => undefined);
+  }, [d.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const publish = (at: string | null, ok: string) => run(() => rpc('admin_publish_episode', { p_episode: episodeId, p_at: at }), ok);
   /** Met l’épisode en ligne et rend visibles sa saison et sa série si elles sont encore en brouillon. */
   const publishAll = async () => {
@@ -149,7 +170,7 @@ export default function EpisodeEditor() {
         <p>État : <b>{e.video_status === 'ready' ? `✓ Prête (${duration(e.duration_seconds)})` : e.video_status === 'error' ? 'Erreur, renvoyez la vidéo' : 'Aucune vidéo'}</b></p>
         <label className="upload">{e.video_id ? 'Remplacer la vidéo' : 'Envoyer la vidéo'}
           <input type="file" accept="video/*" disabled={progress !== null} onChange={(ev) => void uploadVideo(ev.target.files?.[0])} /></label>
-        <p className="muted small">MP4 vertical, {config?.video_max_mb ?? 50} Mo maximum (720p conseillé).</p>
+        <p className="muted small">MP4 vertical ou horizontal, {config?.video_max_mb ?? 50} Mo maximum (720p conseillé).</p>
         {progress !== null && <div className="upload-progress"><progress max={100} value={progress} />
           <b>{progress} % envoyé</b><small>Restez sur cette page jusqu’à 100 %.</small></div>}
         {vmsg && <p className={vmsg.startsWith('✓') ? 'notice' : 'error'} role="status">{vmsg}</p>}
@@ -161,8 +182,9 @@ export default function EpisodeEditor() {
       <Panel title="2. Informations" actions={<button className="btn-primary" onClick={save}>Enregistrer</button>}>
         <div className="form-grid">
           <label>Titre<input value={form.title ?? ''} onChange={(ev) => setForm({ ...form, title: ev.target.value })} /></label>
-          <label>Miniature (facultatif){imgBusy && <small> · envoi…</small>}<input type="file" accept="image/*" disabled={imgBusy} onChange={(ev) => void thumb(ev.target.files?.[0])} />
-            {form.thumbnail_url && <img src={form.thumbnail_url} alt="" className="preview" />}</label>
+          <label>Miniature (créée automatiquement depuis la vidéo, ou la vôtre){imgBusy && <small> · envoi…</small>}<input type="file" accept="image/*" disabled={imgBusy} onChange={(ev) => void thumb(ev.target.files?.[0])} />
+            {form.thumbnail_url && <img src={form.thumbnail_url} alt="" className="preview" />}
+            {e.video_status === 'ready' && <button type="button" className="btn-small ghost" disabled={imgBusy} onClick={() => void thumbFromVideo()}>Reprendre une image de la vidéo</button>}</label>
           <label className="full">Résumé (facultatif)<textarea rows={2} value={form.synopsis ?? ''} onChange={(ev) => setForm({ ...form, synopsis: ev.target.value })} /></label>
         </div>
         <details className="more"><summary>Prix et avant-première</summary>

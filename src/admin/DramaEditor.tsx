@@ -7,6 +7,7 @@ import { Modal, Notice, Panel, Stat, useAsync } from './ui';
 import { CONFIRM, removeContent } from './remove';
 import type { Drama } from '../lib/types';
 import { ADMIN } from '../lib/adminPath';
+import { autoThumb } from '../lib/thumb';
 
 type Ep = { id: string; number: number; title: string | null; video_status: string; publish_at: string | null;
   views: number; likes: number; comments: number; coin_unlocks: number; ad_unlocks: number; coins_earned: number };
@@ -29,6 +30,9 @@ export default function DramaEditor() {
   const [busy, setBusy] = useState(false);
   const [imgBusy, setImgBusy] = useState<string | null>(null);
   const [planned, setPlanned] = useState<number>(0);
+  const [free, setFree] = useState<number>(0);
+  const [price, setPrice] = useState<number>(60);
+  const [savedPrice, setSavedPrice] = useState<number>(60);
   const [typed, setTyped] = useState('');
 
   useEffect(() => {
@@ -37,8 +41,29 @@ export default function DramaEditor() {
     const sid = seasonId && st.data.seasons.some((s) => s.id === seasonId) ? seasonId : st.data.seasons[st.data.seasons.length - 1]?.id ?? null;
     setSeasonId(sid);
   }, [st.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Miniatures manquantes : créées automatiquement à partir des vidéos
+  useEffect(() => {
+    if (!dramaId) return;
+    let stop = false;
+    void supabase.from('episodes').select('id').eq('drama_id', dramaId).eq('video_status', 'ready').is('thumbnail_url', null)
+      .then(async ({ data }) => {
+        for (const r of data ?? []) { if (stop) return; await autoThumb(r.id, undefined, { keepThumb: true }).catch(() => undefined); }
+      });
+    return () => { stop = true; };
+  }, [dramaId]);
   const current = st.data?.seasons.find((s) => s.id === seasonId);
-  useEffect(() => { if (current) { setSeason(current); setPlanned(current.planned_episodes); } }, [current]);
+  useEffect(() => {
+    if (!current) return;
+    setSeason(current); setPlanned(current.planned_episodes); setFree(current.free_episodes);
+    void supabase.from('seasons').select('episode_price').eq('id', current.id).single().then(async ({ data }) => {
+      let p = (data as { episode_price: number | null } | null)?.episode_price ?? null;
+      if (p === null) {
+        const { data: e } = await supabase.from('episodes').select('coin_price').eq('season_id', current.id).order('number').limit(1);
+        p = (e?.[0] as { coin_price: number } | undefined)?.coin_price ?? 60;
+      }
+      setPrice(p); setSavedPrice(p);
+    });
+  }, [current]);
 
   const run = (fn: () => Promise<unknown>, ok?: string) => async () => {
     try { await fn(); if (ok) setMsg(ok); await st.reload(); } catch (e) { setMsg(errorText(e)); }
@@ -51,10 +76,17 @@ export default function DramaEditor() {
     }).eq('id', dramaId!);
     if (error) throw error;
   }, 'Série enregistrée');
+  /** Enregistrement automatique d’un champ dès qu’on le quitte. */
+  const quickSave = async (patch: Record<string, unknown>) => {
+    const key = Object.keys(patch)[0];
+    if ((st.data?.drama as Record<string, unknown> | undefined)?.[key] === patch[key]) return;
+    const { error } = await supabase.from('dramas').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', dramaId!);
+    setMsg(error ? errorText(error.message) : '✓ Enregistré');
+    if (!error) await st.reload();
+  };
   const saveSeason = run(async () => {
     const { error } = await supabase.from('seasons').update({
       title: season.title, cover_url: season.cover_url, synopsis: season.synopsis, status: season.status,
-      free_episodes: Number(season.free_episodes),
     }).eq('id', seasonId!);
     if (error) throw error;
   }, 'Saison enregistrée');
@@ -101,13 +133,18 @@ export default function DramaEditor() {
     } catch (e) { setMsg(e instanceof Error && !/^[a-z_]+$/.test(e.message) ? e.message : errorText(e)); }
     finally { setImgBusy(null); }
   };
-  /** Nombre d’épisodes de la saison, enregistré directement. */
-  const savePlanned = async (n: number) => {
-    if (!current || !n || n === current.planned_episodes) return;
-    if (n < current.episodes.length) { setMsg(`La saison contient déjà ${current.episodes.length} épisodes : supprimez-en d’abord.`); return; }
-    const { error } = await supabase.from('seasons').update({ planned_episodes: n }).eq('id', current.id);
-    setMsg(error ? errorText(error.message) : `✓ ${current.title} : ${n} épisodes prévus`);
-    await st.reload();
+  /** Règles de la saison : nombre d’épisodes, épisodes gratuits (à partir du 1er) et prix d’un épisode. */
+  const saveRules = async () => {
+    if (!current) return;
+    if (planned < Math.max(1, current.episodes.length)) { setMsg(`La saison contient déjà ${current.episodes.length} épisodes : supprimez-en d’abord.`); return; }
+    if (free < 0 || free > planned) { setMsg(`Épisodes gratuits : entre 0 et ${planned}.`); return; }
+    if (price < 0) { setMsg('Prix invalide.'); return; }
+    try {
+      await rpc('admin_season_rules', { p_season: current.id, p_planned: planned, p_free: free, p_price: price });
+      setSavedPrice(price);
+      setMsg(`✓ ${current.title} : ${planned} épisodes, ${free} gratuit(s), puis ${price} pièces l’épisode`);
+      await st.reload();
+    } catch (e) { setMsg(errorText(e)); }
   };
   /** Retire d’un coup les épisodes créés par erreur (sans vidéo et jamais publiés). */
   const deleteEmpty = async () => {
@@ -149,11 +186,13 @@ export default function DramaEditor() {
 
       <Panel title="1. Fiche de la série" actions={<button className="btn-primary" onClick={saveDrama}>Enregistrer</button>}>
         <div className="form-grid">
-          <label>Titre<input value={drama.title ?? ''} onChange={(e) => setDrama({ ...drama, title: e.target.value })} /></label>
+          <label>Titre<input value={drama.title ?? ''} onChange={(e) => setDrama({ ...drama, title: e.target.value })}
+            onBlur={() => drama.title?.trim() && void quickSave({ title: drama.title.trim() })} /></label>
           <label>État<select value={drama.status ?? 'draft'} onChange={(e) => setDrama({ ...drama, status: e.target.value })}>
             <option value="draft">Brouillon (invisible)</option><option value="published">En ligne</option>
             <option value="upcoming">Bientôt (réservable)</option><option value="archived">Archivée (masquée de l’accueil)</option></select></label>
-          <label className="full">Synopsis<textarea rows={3} value={drama.synopsis ?? ''} onChange={(e) => setDrama({ ...drama, synopsis: e.target.value })} /></label>
+          <label className="full">Description (affichée sous le titre de la série)<textarea rows={3} value={drama.synopsis ?? ''}
+            onChange={(e) => setDrama({ ...drama, synopsis: e.target.value })} onBlur={() => void quickSave({ synopsis: drama.synopsis || null })} /></label>
           <label>Affiche (verticale){imgBusy === 'drama-cover' && <small> · envoi…</small>}<input type="file" accept="image/*" disabled={!!imgBusy} onChange={(e) => void img('drama-cover')(e.target.files?.[0])} />
             {drama.cover_url && <img src={drama.cover_url} alt="" className="preview" />}</label>
         </div>
@@ -188,11 +227,16 @@ export default function DramaEditor() {
         {st.data.seasons.length === 0 && <p className="muted">Aucune saison : appuyez sur « + Saison suivante ».</p>}
         {current && (
           <>
-            <div className="row wrap">
-              <label className="inline">Nombre d’épisodes de la saison
-                <input type="number" min={Math.max(1, current.episodes.length)} max={500} value={planned || ''} style={{ width: 90 }}
-                  onChange={(e) => setPlanned(Number(e.target.value))} onBlur={() => void savePlanned(planned)} /></label>
-              {planned !== current.planned_episodes && <button className="btn-small" onClick={() => void savePlanned(planned)}>Enregistrer</button>}
+            <div className="season-rules">
+              <label>Nombre d’épisodes
+                <input type="number" min={Math.max(1, current.episodes.length)} max={500} value={planned || ''} onChange={(e) => setPlanned(Number(e.target.value))} /></label>
+              <label>Épisodes gratuits <small>(du 1 au {free || 0})</small>
+                <input type="number" min={0} max={planned || 500} value={free} onChange={(e) => setFree(Number(e.target.value))} /></label>
+              <label>Prix d’un épisode <small>(pièces)</small>
+                <input type="number" min={0} step={5} value={price} onChange={(e) => setPrice(Number(e.target.value))} /></label>
+              {(planned !== current.planned_episodes || free !== current.free_episodes || price !== savedPrice) &&
+                <button className="btn-primary" onClick={() => void saveRules()}>Enregistrer</button>}
+              <p className="muted small full">Épisodes 1 à {free} gratuits pour tous ; à partir du {free + 1} : VIP, ou {price} pièces, ou 2 publicités.</p>
             </div>
             <div className="row wrap">
               <button className="btn-primary" disabled={busy || current.episodes.length >= current.planned_episodes} onClick={nextEpisode}>
@@ -227,8 +271,7 @@ export default function DramaEditor() {
                 <label>Statut<select value={season.status ?? 'draft'} onChange={(e) => setSeason({ ...season, status: e.target.value })}>
                   <option value="draft">Brouillon</option><option value="published">Publiée</option></select></label>
                 <label>Nom de la saison<input value={season.title ?? ''} onChange={(e) => setSeason({ ...season, title: e.target.value })} /></label>
-                <label>Épisodes gratuits {current.number === 1 && <small>(minimum 5)</small>}<input type="number"
-                  min={current.number === 1 ? 5 : 0} value={season.free_episodes ?? 0} onChange={(e) => setSeason({ ...season, free_episodes: Number(e.target.value) })} /></label>
+                
                 <label className="full">Résumé de la saison<textarea rows={2} value={season.synopsis ?? ''} onChange={(e) => setSeason({ ...season, synopsis: e.target.value })} /></label>
                 <label>Image de couverture{imgBusy === 'season-cover' && <small> · envoi…</small>}<input type="file" accept="image/*" disabled={!!imgBusy} onChange={(e) => void img('season-cover')(e.target.files?.[0])} />
                   {season.cover_url && <img src={season.cover_url} alt="" className="preview" />}</label>

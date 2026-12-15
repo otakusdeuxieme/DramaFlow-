@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { errorText, rpc } from '../lib/supabase';
 import { hms } from '../lib/format';
 import { useT } from '../lib/i18n';
+import { Toast } from './Toast';
 
 type Props = {
   rewards: number[]; windowHours: number; resetHours: number;
@@ -43,7 +44,7 @@ export function CheckinCard({ rewards, windowHours, resetHours, day, lastClaimAt
       {canClaim
         ? <button className="btn-primary" onClick={claim}>{t('Réclamer {n} pièces', { n: rewards[nextDay - 1] })}</button>
         : <button className="btn-primary" disabled>{t('Prochaine récompense dans {t}', { t: hms(wait) })}</button>}
-      {msg && <p className="toast-inline" role="status">{msg}</p>}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
     </section>
   );
 }

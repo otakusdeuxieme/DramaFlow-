@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useProducts } from '../hooks/useConfig';
 import { useCheckout } from '../hooks/useCheckout';
 import { useT } from '../lib/i18n';
+import { Toast } from '../components/Toast';
 
 type Tx = { id: number; amount: number; reason: string; created_at: string; balance_after: number };
 type Order = { id: string; product_label: string; amount_fcfa: number; status: string; created_at: string };
@@ -62,7 +63,7 @@ export default function Wallet() {
       {profile?.lifetime_ad_free && <p className="card">✓ {t('Sans publicité à vie activé')}</p>}
 
       <button className="btn-secondary" onClick={restore}>{t('Restaurer (paiement débité mais non crédité)')}</button>
-      {msg && <p className="toast-inline" role="status">{msg}</p>}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
 
       <h2>{t('Historique des pièces')}</h2>
       <ul className="ledger">

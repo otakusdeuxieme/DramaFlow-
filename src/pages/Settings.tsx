@@ -5,6 +5,7 @@ import { uploadImage } from '../lib/upload';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme, type Theme } from '../hooks/useTheme';
 import { useLang } from '../lib/i18n';
+import { Toast } from '../components/Toast';
 
 export default function Settings() {
   const nav = useNavigate();
@@ -84,7 +85,7 @@ export default function Settings() {
           <button className="link danger" onClick={deleteAccount}>{t('Supprimer mon compte')}</button>
         </>
       )}
-      {msg && <p className="toast-inline" role="status">{msg}</p>}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
     </main>
   );
 }
