@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent, type WheelEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { errorText, rpc, supabase } from '../lib/supabase';
+import { callFn, errorText, rpc, supabase } from '../lib/supabase';
+import { burnWatermark, saveBlob } from '../lib/watermark';
 import { compact } from '../lib/format';
 import { useEpisode } from '../hooks/useEpisode';
 import { useAuth } from '../hooks/useAuth';
@@ -35,7 +36,9 @@ export default function Watch() {
   const [views, setViews] = useState(0);
   const [prerollDone, setPrerollDone] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'episodes' | 'comments'>(null);
+  const [sheet, setSheet] = useState<null | 'episodes' | 'comments' | 'more'>(null);
+  const [dl, setDl] = useState<null | { done: number; total: number }>(null);
+  const dlAbort = useRef<AbortController | null>(null);
   const [sheetTab, setSheetTab] = useState<'synopsis' | 'episodes'>('episodes');
   const [sheetSeason, setSheetSeason] = useState<number>(1);
   const [range, setRange] = useState(0);
@@ -177,6 +180,28 @@ export default function Watch() {
     setRange(Math.floor((n - 1) / 30));
     setSheetTab('episodes'); setSheet('episodes');
   };
+  /** Téléchargement VIP : fichier filigrané « Regardez sur Drama Flow ». */
+  const download = async () => {
+    setSheet(null);
+    if (!session) { nav(`/connexion?next=/regarder/${episodeId}`); return; }
+    if (!isSubscriber) { nav('/abonnement'); return; }
+    const r = await callFn<{ download_url?: string; url?: string; name?: string; error?: string }>('playback', { episodeId, download: true });
+    if (!r.ok) { setMsg(r.data.error === 'vip_required' ? t('Le téléchargement est réservé aux VIP.') : t('Téléchargement indisponible pour cet épisode.')); return; }
+    if (r.data.download_url) {
+      const a = document.createElement('a'); a.href = r.data.download_url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+      setMsg(t('✓ Téléchargement lancé')); return;
+    }
+    if (!r.data.url) { setMsg(t('Téléchargement indisponible pour cet épisode.')); return; }
+    document.querySelector<HTMLVideoElement>('.feed .player video')?.pause();
+    const ctrl = new AbortController(); dlAbort.current = ctrl;
+    setDl({ done: 0, total: 0 });
+    try {
+      const { blob, ext } = await burnWatermark(r.data.url, (pr) => setDl(pr), ctrl.signal);
+      saveBlob(blob, `${r.data.name ?? 'Drama Flow'}.${ext}`);
+      setMsg(t('✓ Épisode téléchargé'));
+    } catch (e) { setMsg(e instanceof Error ? e.message : errorText(e)); }
+    finally { setDl(null); dlAbort.current = null; }
+  };
   const goBack = () => {
     if (land) { setLand(false); return; }
     const idx0 = (window.history.state as { idx?: number } | null)?.idx ?? 0;
@@ -219,6 +244,7 @@ export default function Watch() {
           <span className="feed-tools">
             <button onClick={switchFit} aria-label={fit === 'cover' ? t('Ajuster') : t('Remplir')} title={fit === 'cover' ? t('Ajuster') : t('Remplir')}>{fit === 'cover' ? '⤡' : '⤢'}</button>
             <button onClick={() => setLand(!land)} aria-label={land ? t('Vertical') : t('Paysage')} title={land ? t('Vertical') : t('Paysage')}>⟲</button>
+            <button onClick={() => setSheet('more')} aria-label={t('Plus d’options')} title={t('Plus d’options')}>⋯</button>
           </span>
         </div>
 
@@ -243,7 +269,7 @@ export default function Watch() {
         <div className="sheet-backdrop" onClick={() => setSheet(null)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <header>
-              <b>{sheet === 'episodes' ? '' : t('Commentaires')}</b>
+              <b>{sheet === 'comments' ? t('Commentaires') : sheet === 'more' ? t('Options') : ''}</b>
               <button className="df-toast-x" onClick={() => setSheet(null)} aria-label={t('Fermer')}>×</button>
             </header>
             {sheet === 'episodes' && (() => {
@@ -299,7 +325,31 @@ export default function Watch() {
                 </>
               );
             })()}
+            {sheet === 'more' && (
+              <div className="more-menu">
+                <button onClick={() => void download()}>
+                  <i>⬇</i><span><b>{t('Télécharger l’épisode')}</b><small>{isSubscriber ? t('Avec le filigrane Drama Flow, à regarder hors connexion') : t('Réservé aux VIP')}</small></span>
+                  {!isSubscriber && <em className="vip-pill">VIP</em>}
+                </button>
+                {!isSubscriber && <button className="btn-primary" onClick={() => nav('/abonnement')}>{t('S’abonner pour télécharger')}</button>}
+                <button onClick={() => { switchFit(); setSheet(null); }}><i>{fit === 'cover' ? '⤡' : '⤢'}</i><span><b>{fit === 'cover' ? t('Ajuster') : t('Remplir')}</b></span></button>
+                <button onClick={() => { setLand(!land); setSheet(null); }}><i>⟲</i><span><b>{land ? t('Vertical') : t('Paysage')}</b></span></button>
+                <button onClick={() => { switchAuto(); }}><i>⏭</i><span><b>{t('Lecture automatique de l’épisode suivant')}</b><small>{autoNext ? t('Activée') : t('Désactivée')}</small></span></button>
+              </div>
+            )}
             {sheet === 'comments' && episodeId && <Comments episodeId={episodeId} />}
+          </div>
+        </div>
+      )}
+      {dl && (
+        <div className="sheet-backdrop center-modal">
+          <div className="dl-modal">
+            <img src="/icon.svg" alt="" />
+            <b>{t('Préparation du téléchargement')}</b>
+            <p className="small">{t('Ajout du filigrane Drama Flow. Gardez cette page ouverte.')}</p>
+            <div className="dl-bar"><i style={{ width: `${dl.total ? Math.min(100, (dl.done / dl.total) * 100) : 0}%` }} /></div>
+            <small>{dl.total ? `${Math.round((dl.done / dl.total) * 100)} %` : '…'}</small>
+            <button className="btn-secondary" onClick={() => dlAbort.current?.abort()}>{t('Annuler')}</button>
           </div>
         </div>
       )}

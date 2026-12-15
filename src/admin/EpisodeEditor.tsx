@@ -9,6 +9,7 @@ import { Notice, Panel, Stat, TimeChart, useAsync } from './ui';
 import { ADMIN } from '../lib/adminPath';
 import { CONFIRM, removeContent } from './remove';
 import { autoThumb } from '../lib/thumb';
+import { burnWatermark } from '../lib/watermark';
 
 type E = { id: string; number: number; title: string | null; synopsis: string | null; thumbnail_url: string | null;
   video_id: string | null; video_status: string; duration_seconds: number | null; coin_price: number; publish_at: string | null;
@@ -42,6 +43,7 @@ export default function EpisodeEditor() {
   const [msg, setMsg] = useState<string | null>(null);
   const [vmsg, setVmsg] = useState<string | null>(null);
   const [imgBusy, setImgBusy] = useState(false);
+  const [prep, setPrep] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { if (d.data) { setForm(d.data.episode); setSchedule(toLocal(d.data.episode.publish_at)); setPreview(null); } }, [d.data]);
@@ -113,6 +115,25 @@ export default function EpisodeEditor() {
   }, [d.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const publish = (at: string | null, ok: string) => run(() => rpc('admin_publish_episode', { p_episode: episodeId, p_at: at }), ok);
   /** Met l’épisode en ligne et rend visibles sa saison et sa série si elles sont encore en brouillon. */
+  /** Version téléchargeable VIP avec filigrane, préparée une fois (durée = durée de l’épisode, page ouverte). */
+  const prepareDownload = async () => {
+    const ep = d.data?.episode; if (!ep) return;
+    setPrep(0);
+    try {
+      const r = await callFn<{ url?: string }>('playback', { episodeId: ep.id });
+      if (!r.ok || !r.data.url) throw new Error('Vidéo introuvable.');
+      const { blob, ext } = await burnWatermark(r.data.url, (p) => setPrep(p.total ? Math.round((p.done / p.total) * 100) : 0));
+      const path = `downloads/${ep.id}-${Date.now()}.${ext}`;
+      await uploadFile('videos', path, new File([blob], `episode.${ext}`, { type: blob.type }), (pc) => setPrep(100 + pc));
+      const old = (ep as { download_path?: string | null }).download_path;
+      const { error } = await supabase.from('episodes').update({ download_path: path }).eq('id', ep.id);
+      if (error) throw error;
+      if (old) await supabase.storage.from('videos').remove([old]);
+      setMsg('✓ Version téléchargeable prête : les VIP la téléchargent instantanément.');
+      await d.reload();
+    } catch (e) { setMsg(e instanceof Error ? e.message : errorText(e)); }
+    finally { setPrep(null); }
+  };
   const publishAll = async () => {
     if (busy) return;
     setBusy(true);
@@ -175,6 +196,14 @@ export default function EpisodeEditor() {
           <b>{progress} % envoyé</b><small>Restez sur cette page jusqu’à 100 %.</small></div>}
         {vmsg && <p className={vmsg.startsWith('✓') ? 'notice' : 'error'} role="status">{vmsg}</p>}
         {e.video_status === 'ready' && !preview && <button className="btn-small ghost" onClick={loadPreview}>Prévisualiser</button>}
+        {e.video_status === 'ready' && (
+          <div className="dl-prep">
+            <p className="small">Téléchargement VIP : {(e as { download_path?: string | null }).download_path ? <b>✓ version filigranée prête</b>
+              : <span className="muted">préparée sur le téléphone du VIP au moment du téléchargement (aussi longue que l’épisode)</span>}</p>
+            <button className="btn-small ghost" disabled={prep !== null} onClick={() => void prepareDownload()}>
+              {prep === null ? 'Préparer maintenant la version téléchargeable (filigrane Drama Flow)' : prep <= 100 ? `Filigrane : ${prep} % — gardez la page ouverte` : `Envoi : ${prep - 100} %`}</button>
+          </div>
+        )}
         {preview && <div className="admin-preview"><VideoPlayer src={preview} maxQuality={1080} startAt={0} poster={e.thumbnail_url}
           onProgress={() => undefined} onEnded={() => undefined} /></div>}
       </Panel>
