@@ -92,7 +92,7 @@ export async function burnWatermark(src: string, onProgress: (p: BurnProgress) =
   const dest = ac.createMediaStreamDestination();
   source.connect(dest);
   const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(2_500_000 * (w * h) / (720 * 1280)) + 600_000 });
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(1_300_000 * (w * h) / (720 * 1280)) + 300_000 });
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
 

@@ -48,7 +48,7 @@ export default function Rewards() {
   if (!s) return <div className="page-loading" aria-busy="true" />;
 
   const act = (fn: () => Promise<unknown>, ok?: string) => async () => {
-    try { await fn(); if (ok) setMsg(ok); await load(); } catch (e) { setMsg(errorText(e)); }
+    try { const r = await fn(); if (ok && r !== false) setMsg(ok); await load(); } catch (e) { setMsg(errorText(e)); }
   };
   const go = (q: Quest) => {
     if (q.action_url?.startsWith('http')) {
@@ -80,6 +80,7 @@ export default function Rewards() {
       </div>
       {q.claimed ? <button className="btn-small" disabled>{t('Reçu ✓')}</button>
         : q.progress >= q.target ? <button className="btn-small" onClick={act(() => rpc('claim_quest', { p_code: q.code }), t('+{n} pièces !', { n: q.reward }))}>{t('Réclamer')}</button>
+        : q.vip_only && !s.is_vip ? <Link className="btn-small vip" to="/abonnement">{t('Devenir VIP')}</Link>
         : q.kind === 'seasons_completed' ? <Link className="btn-small ghost" to="/">{t('Regarder')}</Link>
         : <button className="btn-small ghost" onClick={() => go(q)}>{t('Aller')}</button>}
     </li>
@@ -136,7 +137,7 @@ export default function Rewards() {
         {adsLeft > 0
           ? <button className="btn-primary" onClick={act(async () => {
               const id = await rpc<string>('start_ad_session', { p_purpose: 'reward' });
-              if (!(await playAd(s.config.ad_reward_min_seconds, 'reward'))) return;
+              if (!(await playAd(s.config.ad_reward_min_seconds, 'reward'))) return false;   // publicité quittée : pas de message
               await rpc('complete_ad_session', { p_session: id });
               await rpc('claim_ad_reward', { p_session: id });
             }, t('+{n} pièces !', { n: ar.coins }))}>{t('Regarder une publicité ({u}/{n})', { u: ar.used, n: ar.limit })}</button>

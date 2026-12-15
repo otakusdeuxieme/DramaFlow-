@@ -61,7 +61,7 @@ export default function Profile() {
           <small>{isSubscriber
             ? t('{plan} · jusqu’au {d}', { plan: t(PLAN_LABEL[subscription!.plan]), d: dateFr(subscription!.current_period_end) })
             : t('Privilèges exclusifs')}</small>
-          <ul><li>{t('Dramas VIP gratuits')}</li><li>{t('Sans publicité')}</li><li>1080p HD</li><li>{t('Téléchargement')}</li></ul>
+          <ul><li>{t('Dramas VIP gratuits')}</li><li>{t('Sans publicité')}</li><li>{t('Téléchargement dans la galerie')}</li><li>{t('Commentaires')}</li></ul>
           {!isSubscriber && Date.now() < PROMO_END && (
             <p className="xmas-promo">🎄 {t('Tarifs actuels : promo de fin d’année, jusqu’au 9 janvier')}</p>)}
         </div>

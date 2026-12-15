@@ -482,7 +482,7 @@ select t.ok((admin_delete_drama((select id from dramas where slug = 'english-one
 select t.ok(not exists (select 1 from dramas where slug = 'english-one'), 'série absente');
 set role anon;
 select set_config('request.jwt.claims', '', false);
-select t.expect_error($q$select admin_delete_drama((select id from dramas limit 1))$q$, 'forbidden');
+select t.expect_error($q$select admin_delete_drama((select id from dramas limit 1))$q$, 'permission denied');
 reset role;
 
 -- ---------------------------------------------------------------- suppression de compte : l’historique financier reste

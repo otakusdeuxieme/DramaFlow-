@@ -115,7 +115,6 @@ export default function EpisodeEditor() {
     void autoThumb(ep.id, undefined, { keepThumb: true }).then(() => d.reload()).catch(() => undefined);
   }, [d.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const publish = (at: string | null, ok: string) => run(() => rpc('admin_publish_episode', { p_episode: episodeId, p_at: at }), ok);
-  /** Met l’épisode en ligne et rend visibles sa saison et sa série si elles sont encore en brouillon. */
   /** Copie filigranée créée en arrière-plan après l’envoi de la vidéo, pour des téléchargements VIP instantanés (sinon faite sur l’appareil du VIP). */
   const prepareDownload = async (silent = false) => {
     const ep = d.data?.episode; if (!ep) return;
@@ -124,6 +123,7 @@ export default function EpisodeEditor() {
       const r = await callFn<{ url?: string }>('playback', { episodeId: ep.id });
       if (!r.ok || !r.data.url) throw new Error('Vidéo introuvable.');
       const { blob, ext } = await burnWatermark(r.data.url, (p) => setPrep(p.total ? Math.round((p.done / p.total) * 100) : 0));
+      if (blob.size > (config?.video_max_mb ?? 50) * 1048576) return;    // trop lourde pour le stockage : faite sur l’appareil du VIP
       const path = `downloads/${ep.id}-${Date.now()}.${ext}`;
       await uploadFile('videos', path, new File([blob], `episode.${ext}`, { type: blob.type }), (pc) => setPrep(100 + pc));
       const old = (ep as { download_path?: string | null }).download_path;
@@ -135,16 +135,18 @@ export default function EpisodeEditor() {
     } catch (e) { if (!silent) setMsg(e instanceof Error ? e.message : errorText(e)); }
     finally { setPrep(null); }
   };
+  /** Met l’épisode en ligne et rend visibles sa saison et sa série si elles sont encore en brouillon. */
   const publishAll = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      await rpc('admin_publish_episode', { p_episode: episodeId, p_at: new Date().toISOString() });
       const { data: s1 } = await supabase.from('seasons').select('status').eq('id', d.data!.season.id).single();
       if (s1?.status !== 'published') await supabase.from('seasons').update({ status: 'published' }).eq('id', d.data!.season.id);
       const { data: dr } = await supabase.from('dramas').select('status').eq('id', d.data!.drama.id).single();
       if (dr && (dr.status === 'draft' || dr.status === 'upcoming'))
         await supabase.from('dramas').update({ status: 'published', updated_at: new Date().toISOString() }).eq('id', d.data!.drama.id);
+      // publié en dernier : le compteur d’épisodes de la série tient compte de la saison désormais publiée
+      await rpc('admin_publish_episode', { p_episode: episodeId, p_at: new Date().toISOString() });
       setMsg(`✓ Épisode ${d.data!.episode.number} en ligne : les membres le voient dans « ${d.data!.drama.title} », ${d.data!.season.title}.`);
       await d.reload();
     } catch (e) { setMsg(errorText(e)); } finally { setBusy(false); }

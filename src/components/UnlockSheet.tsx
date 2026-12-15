@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { errorText, rpc } from '../lib/supabase';
 import { useProducts } from '../hooks/useConfig';
@@ -17,6 +18,7 @@ export function UnlockSheet({ episodeId, info, onCoins, onAd }: Props) {
   const t = useT();
   const nav = useNavigate();
   const products = useProducts();
+  const { session } = useAuth();
   const { buy, busy } = useCheckout();
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +61,7 @@ export function UnlockSheet({ episodeId, info, onCoins, onAd }: Props) {
       {!subOnly && (enough
         ? <button className="btn-secondary" disabled={working} onClick={run(onCoins)}>{t('Débloquer pour {n} pièces', { n: info.price })}</button>
         : <button className="btn-secondary" onClick={() => nav('/portefeuille')}>{t('Recharger des pièces')}</button>)}
-      <div id="plans"><PlanCards products={products} busy={busy} onBuy={(sku) => void buy(sku).catch((e) => setError(errorText(e)))} /></div>
+      <div id="plans"><PlanCards products={products} busy={busy} onBuy={(sku) => (session ? void buy(sku).catch((e) => setError(errorText(e))) : nav('/connexion?next=/abonnement'))} /></div>
       {error && <p role="alert" className="error">{error}</p>}
     </section>
   );

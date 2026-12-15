@@ -45,7 +45,7 @@ export default function Wallet() {
     <main className="page wallet">
       <header className="balance-head">
         <span>{t('Solde')}</span><strong className="coin big">● {profile?.coin_balance ?? 0}</strong>
-        <small className="muted">{t('1 épisode = 60 pièces')}</small>
+        <small className="muted">{t('Le prix d’un épisode s’affiche avant de le débloquer')}</small>
       </header>
       <h2>{t('Recharger')}</h2>
       <div className="packs">

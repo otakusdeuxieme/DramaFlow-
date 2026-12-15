@@ -62,22 +62,26 @@ export default function Watch() {
       setCur(e); setSeason(s); setLikes(e.likes_count); setViews(e.views_count);
       if (drama?.id !== d.id) {
         setDrama(d);
-        if (session) {
-          void supabase.rpc('track_quest', { p_code: 'view_2_dramas', p_ref: d.id });
-          supabase.from('follows').select('drama_id').eq('drama_id', d.id).maybeSingle().then(({ data: f }) => setSaved(!!f));
-          supabase.from('episode_unlocks').select('episode_id').then(({ data: u }) =>
-            setUnlocked(new Set((u ?? []).map((r: { episode_id: string }) => r.episode_id))));
-        }
         const { data: all } = await supabase.from('episodes').select(`${EPISODE_COLS}, seasons(number, title, free_episodes)`).eq('drama_id', d.id);
         setFeed(((all as unknown as FeedEp[]) ?? [])
           .filter((x) => x.publish_at && new Date(x.publish_at) <= new Date())
           .sort((a, b) => (a.seasons?.number ?? 0) - (b.seasons?.number ?? 0) || a.number - b.number));
       }
     });
+    setLiked(false);
     if (session) {
       supabase.from('episode_likes').select('episode_id').eq('episode_id', episodeId!).maybeSingle().then(({ data }) => setLiked(!!data));
     }
   }, [episodeId, session]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Données du membre liées à la série (relancées aussi quand la session arrive après le premier affichage)
+  useEffect(() => {
+    if (!drama || !session) { setSaved(false); setUnlocked(new Set()); return; }
+    void supabase.rpc('track_quest', { p_code: 'view_2_dramas', p_ref: drama.id });
+    supabase.from('follows').select('drama_id').eq('drama_id', drama.id).maybeSingle().then(({ data: f }) => setSaved(!!f));
+    supabase.from('episode_unlocks').select('episode_id').then(({ data: u }) =>
+      setUnlocked(new Set((u ?? []).map((r: { episode_id: string }) => r.episode_id))));
+  }, [drama?.id, session]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const idx = useMemo(() => feed.findIndex((e) => e.id === episodeId), [feed, episodeId]);
   const ep: Episode | null = idx >= 0 ? feed[idx] : cur;
@@ -268,7 +272,7 @@ export default function Watch() {
         <div className="sheet-backdrop" onClick={() => setSheet(null)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <header>
-              <b>{sheet === 'comments' ? t('Commentaires') : sheet === 'more' ? t('Options') : ''}</b>
+              <b>{sheet === 'more' ? t('Options') : ''}</b>
               <button className="df-toast-x" onClick={() => setSheet(null)} aria-label={t('Fermer')}>×</button>
             </header>
             {sheet === 'episodes' && (() => {

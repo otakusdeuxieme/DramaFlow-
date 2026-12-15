@@ -17,7 +17,7 @@ type Ep = { id: string; number: number; season_id: string };
 export default function DramaPage() {
   const { slug } = useParams();
   const nav = useNavigate();
-  const { session } = useAuth();
+  const { session, loading } = useAuth();
   const t = useT();
   const [drama, setDrama] = useState<Drama | null | undefined>(undefined);
   const [seasons, setSeasons] = useState<(Season & { eps: Ep[] })[] | null>(null);
@@ -29,7 +29,7 @@ export default function DramaPage() {
   }, [slug]);
 
   useEffect(() => {
-    if (!drama) return;
+    if (!drama || loading) return;            // on attend la session pour reprendre au bon épisode
     if (drama.status === 'upcoming') {
       setSeasons([]);
       if (session) supabase.from('reservations').select('drama_id').eq('drama_id', drama.id).maybeSingle().then(({ data }) => setReserved(!!data));
@@ -57,7 +57,7 @@ export default function DramaPage() {
       }
       setSeasons(list);
     })();
-  }, [drama, session, nav]);
+  }, [drama, session, loading, nav]);
 
   if (drama === undefined || seasons === null) return <div className="page-loading" aria-busy="true" />;
   if (drama === null) return <main className="page"><p>{t('Série introuvable.')}</p><Link to="/">{t('Retour à l’accueil')}</Link></main>;

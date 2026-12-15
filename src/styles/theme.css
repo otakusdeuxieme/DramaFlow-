@@ -404,8 +404,8 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
   background: rgba(0, 0, 0, .38); backdrop-filter: blur(6px); }
 .feed-rail .active i { background: var(--accent); }
 .feed-rail small { font-size: 11px; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
-.feed-info { position: absolute; left: 14px; right: 80px; bottom: 64px; z-index: 4; text-shadow: 0 1px 4px rgba(0,0,0,.8); pointer-events: none; }
-.feed-info p { margin: 4px 0 0; }
+.watch.feed .feed-info { position: absolute; left: 14px; right: 80px; bottom: 64px; z-index: 4; width: auto; padding: 0; background: none; text-shadow: 0 1px 4px rgba(0,0,0,.8); pointer-events: none; }
+.watch.feed .feed-info p { margin: 4px 0 0; }
 .swipe-hint { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 4; border: 0; border-radius: 16px;
   padding: 10px 16px; background: rgba(0,0,0,.55); color: #fff; font-weight: 600; text-align: center; animation: dfBounce 1.6s ease-in-out infinite; }
 @keyframes dfBounce { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -10px); } }
@@ -518,3 +518,5 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .dl-bar { width: 100%; height: 8px; border-radius: 8px; background: rgba(255,255,255,.12); overflow: hidden; }
 .dl-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #ff8fab); transition: width .3s; }
 .dl-prep { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
+
+.btn-small.vip { background: var(--gold); color: #1b1305; }

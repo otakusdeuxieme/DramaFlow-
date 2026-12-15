@@ -39,9 +39,10 @@ function AdPlayer({ items, min, purpose, onClose }: { items: Item[]; min: number
   const t = useT();
   const [elapsed, setElapsed] = useState(0);
   const [index, setIndex] = useState(0);
+  const [broken, setBroken] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const counted = useRef(new Set<number>());
-  const current = items[index];
+  const current = broken ? undefined : items[index];
 
   // Le temps ne compte que si l’onglet est visible et la vidéo en lecture
   useEffect(() => {
@@ -76,7 +77,7 @@ function AdPlayer({ items, min, purpose, onClose }: { items: Item[]; min: number
       </div>
       {current
         ? <video key={current.id + index} ref={video} src={current.url} autoPlay playsInline className="ad-video"
-            onEnded={nextAd} onClick={() => current.click_url && window.open(current.click_url, '_blank', 'noopener')} />
+            onEnded={nextAd} onError={() => (index + 1 < items.length ? setIndex(index + 1) : setBroken(true))} onClick={() => current.click_url && window.open(current.click_url, '_blank', 'noopener')} />
         : <div className="ad-placeholder"><strong>Drama Flow VIP</strong><p>{t('Tous les épisodes, sans publicité, dès 600 FCFA les 24 heures.')}</p></div>}
       {current?.advertiser && <small className="ad-advertiser">{current.advertiser}</small>}
       {!done && <button className="ad-quit" onClick={() => quit(false)}>{t('Quitter sans récompense')}</button>}

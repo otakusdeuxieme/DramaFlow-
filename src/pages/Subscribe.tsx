@@ -10,9 +10,8 @@ import { useT } from '../lib/i18n';
 import { Toast } from '../components/Toast';
 
 type Gift = { code: string; plan: string; duration_days: number; redeemed_at: string | null };
-const PERKS = ['Plus de séries chaque semaine, toutes débloquées', 'Téléchargement pour regarder hors ligne',
-  'Séries et avant-premières réservées aux abonnés', 'Qualité vidéo 1080p', 'Aucune publicité', 'Commentaires',
-  'Thèmes réservés aux VIP'];
+const PERKS = ['Tous les épisodes débloqués, sans pièces ni publicités', 'Téléchargement des épisodes directement dans votre galerie',
+  'Séries et avant-premières réservées aux VIP', 'Aucune publicité', 'Écrire des commentaires', 'Quêtes réservées aux VIP'];
 
 export default function Subscribe() {
   const { session, subscription, isSubscriber, refresh } = useAuth();

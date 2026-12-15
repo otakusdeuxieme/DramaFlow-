@@ -2,7 +2,7 @@ import { fcfa, priceNow, promoActive } from '../lib/format';
 import { locale, useT } from '../lib/i18n';
 import type { Product } from '../lib/types';
 
-const PERKS = ['Tous les dramas', 'Sans publicité', '1080p HD', 'Téléchargement', 'Commentaires'];
+const PERKS = ['Tous les dramas', 'Sans publicité', 'Téléchargement dans la galerie', 'Commentaires'];
 const PER_DAY: Record<string, number> = { daily: 1, weekly: 7, monthly: 30, yearly: 365 };
 const dayFr = (d: string) => new Date(d).toLocaleDateString(locale(), { day: 'numeric', month: 'long' });
 

@@ -44,7 +44,8 @@ export default function Faq() {
       { q: 'Comment recevoir mes pièces ?', a: ['Les pièces des quêtes, des invitations et des publicités ne sont pas versées automatiquement : quand c’est terminé, le bouton « Réclamer » apparaît. Appuyez dessus pour les recevoir.', 'Une quête unique déjà réclamée disparaît de la liste ; une quête du jour revient le lendemain.'] },
     ] },
     { title: 'Devenir VIP', items: [
-      { q: 'Que comprend l’abonnement VIP ?', a: ['Tous les épisodes publiés, sans publicité, en 1080p, les séries réservées aux abonnés, les avant-premières et les commentaires.'] },
+      { q: 'Que comprend l’abonnement VIP ?', a: ['Tous les épisodes publiés, sans publicité, les séries réservées aux VIP, les avant-premières, l’écriture de commentaires et le téléchargement des épisodes directement dans votre galerie.'] },
+      { q: 'Comment télécharger un épisode ?', a: ['Réservé aux VIP : pendant la lecture, touchez « ⋯ » puis « Télécharger l’épisode ». La vidéo arrive dans votre galerie (dossier Téléchargements), avec le filigrane « Regardez sur Drama Flow ». Sans abonnement VIP, le bouton ouvre la page d’abonnement.'] },
       { q: 'Quels sont les prix ?', a: [`VIP 24 h : ${price('sub_daily')} · VIP hebdo : ${price('sub_weekly')} · VIP mensuel : ${price('sub_monthly')} · VIP annuel : ${price('sub_yearly')}.`, 'Les tarifs hebdo et mensuel actuels sont une promo de fin d’année, valable jusqu’au 9 janvier.'] },
       { q: 'Comment payer ?', a: ['Choisissez une formule dans « Devenir VIP » puis payez par mobile money ou carte. L’accès s’active dès la confirmation du paiement.'] },
       { q: 'Retirer la publicité sans abonnement', a: ['L’option « Sans publicité à vie » se paie une seule fois dans le Portefeuille.'] },
@@ -79,7 +80,8 @@ export default function Faq() {
       { q: 'How do I get my coins?', a: ['Coins from quests, invites and ads are not added automatically: when a task is done, a “Claim” button appears. Tap it to receive them.', 'A one-time quest disappears once claimed; daily quests come back the next day.'] },
     ] },
     { title: 'Becoming VIP', items: [
-      { q: 'What does VIP include?', a: ['Every published episode, no ads, 1080p, subscriber-only series, early releases and comments.'] },
+      { q: 'What does VIP include?', a: ['Every published episode, no ads, VIP-only series, early releases, writing comments and downloading episodes straight to your gallery.'] },
+      { q: 'How do I download an episode?', a: ['VIP only: while watching, tap “⋯” then “Download episode”. The video goes to your gallery (Downloads folder) with the “Watch on Drama Flow” watermark. Without VIP, the button opens the subscription page.'] },
       { q: 'What are the prices?', a: [`VIP 24 h: ${price('sub_daily')} · Weekly VIP: ${price('sub_weekly')} · Monthly VIP: ${price('sub_monthly')} · Yearly VIP: ${price('sub_yearly')}.`, 'Current weekly and monthly prices are an end-of-year offer, valid until 9 January.'] },
       { q: 'How do I pay?', a: ['Pick a plan in “Become VIP” and pay by mobile money or card. Access starts as soon as the payment is confirmed.'] },
       { q: 'Remove ads without subscribing', a: ['The one-time “Ad-free for life” option is in your Wallet.'] },

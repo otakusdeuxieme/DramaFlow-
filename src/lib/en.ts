@@ -375,4 +375,12 @@ export const EN: Record<string, string> = {
   "Toutes les vidéos, avec le filigrane Drama Flow": "All videos, with the Drama Flow watermark",
   "Téléchargement en cours": "Downloading",
   "Gardez cette page ouverte jusqu’à la fin.": "Keep this page open until it finishes.",
+  "Tous les épisodes débloqués, sans pièces ni publicités": "Every episode unlocked, no coins or ads needed",
+  "Téléchargement des épisodes directement dans votre galerie": "Download episodes straight to your gallery",
+  "Séries et avant-premières réservées aux VIP": "VIP-only series and early releases",
+  "Écrire des commentaires": "Write comments",
+  "Quêtes réservées aux VIP": "VIP-only quests",
+  "Téléchargement dans la galerie": "Download to gallery",
+  "Le prix d’un épisode s’affiche avant de le débloquer": "The episode price is shown before you unlock it",
+  "Comment télécharger un épisode ?": "How do I download an episode?",
 };

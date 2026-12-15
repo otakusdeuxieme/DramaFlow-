@@ -22,7 +22,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async (s: Session | null) => {
-    setSession(s);
+    // Même session (simple rafraîchissement) : on garde l’objet pour ne pas relancer les effets des pages
+    setSession((prev) => (prev && s && prev.access_token === s.access_token ? prev : s));
     if (!s) { setProfile(null); setSubscription(null); setLoading(false); return; }
     const [p, sub] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle(),
