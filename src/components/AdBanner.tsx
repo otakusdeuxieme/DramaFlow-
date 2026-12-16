@@ -22,14 +22,14 @@ export function AdBanner({ placement }: { placement: 'home' | 'mylist' | 'profil
   useEffect(() => {
     if (!b || seen.current) return;
     seen.current = true;
-    void supabase.rpc('record_banner_event', { p_banner: b.id, p_kind: 'view', p_placement: placement, p_visitor: visitorId() });
+    void supabase.rpc('record_banner_event', { p_banner: b.id, p_kind: 'view', p_placement: placement, p_visitor: visitorId() }).then();
   }, [b, placement]);
 
   if (!b || closed) return null;
   return (
     <div className="ad-banner-strip">
       <a href={b.link} target="_blank" rel="noopener noreferrer sponsored"
-        onClick={() => void supabase.rpc('record_banner_event', { p_banner: b.id, p_kind: 'click', p_placement: placement, p_visitor: visitorId() })}>
+        onClick={() => void supabase.rpc('record_banner_event', { p_banner: b.id, p_kind: 'click', p_placement: placement, p_visitor: visitorId() }).then()}>
         <img src={b.image_url} alt={b.advertiser ?? t('Publicité')} />
       </a>
       <span className="ad-mark">{t('Pub')}</span>

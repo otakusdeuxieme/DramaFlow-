@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data }) => {
       void load(data.session);
       // Ouverture de l’application par un membre déjà connecté (journal, une fois par 30 min)
-      if (data.session) void supabase.rpc('log_member_event', { p_kind: 'open', p_visitor: visitorId(), p_ua: navigator.userAgent });
+      if (data.session) void supabase.rpc('log_member_event', { p_kind: 'open', p_visitor: visitorId(), p_ua: navigator.userAgent }).then();
     });
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       void load(s);

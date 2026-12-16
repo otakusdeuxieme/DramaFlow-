@@ -77,7 +77,7 @@ export default function Watch() {
   // Données du membre liées à la série (relancées aussi quand la session arrive après le premier affichage)
   useEffect(() => {
     if (!drama || !session) { setSaved(false); setUnlocked(new Set()); return; }
-    void supabase.rpc('track_quest', { p_code: 'view_2_dramas', p_ref: drama.id });
+    void supabase.rpc('track_quest', { p_code: 'view_2_dramas', p_ref: drama.id }).then();
     supabase.from('follows').select('drama_id').eq('drama_id', drama.id).maybeSingle().then(({ data: f }) => setSaved(!!f));
     supabase.from('episode_unlocks').select('episode_id').then(({ data: u }) =>
       setUnlocked(new Set((u ?? []).map((r: { episode_id: string }) => r.episode_id))));
@@ -96,7 +96,7 @@ export default function Watch() {
   // Lire le résumé au moins 10 s valide la quête correspondante
   useEffect(() => {
     if (sheet !== 'episodes' || sheetTab !== 'synopsis' || !session) return;
-    const timer = setTimeout(() => void supabase.rpc('track_quest', { p_code: 'read_synopsis' }), 10_000);
+    const timer = setTimeout(() => void supabase.rpc('track_quest', { p_code: 'read_synopsis' }).then(), 10_000);
     return () => clearTimeout(timer);
   }, [sheet, sheetTab, session]);
 
@@ -169,7 +169,7 @@ export default function Watch() {
     try {
       if (navigator.share) await navigator.share({ title: drama.title, url });
       else { await navigator.clipboard.writeText(url); setMsg(t('Lien copié !')); }
-      if (session) void supabase.rpc('track_quest', { p_code: 'share_app' });
+      if (session) void supabase.rpc('track_quest', { p_code: 'share_app' }).then();
     } catch { /* partage annulé */ }
   };
   const lockOf = (e: FeedEp): false | 'vip' | 'coins' => {

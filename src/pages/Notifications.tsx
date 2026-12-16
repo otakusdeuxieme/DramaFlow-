@@ -25,7 +25,7 @@ export default function Notifications() {
     if (loading) return;
     supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(100).then(({ data }) => {
       setItems((data as Notif[]) ?? []);
-      if (session) void supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', session.user.id).is('read_at', null);
+      if (session) void supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', session.user.id).is('read_at', null).then();
     });
   }, [session, loading]);
 

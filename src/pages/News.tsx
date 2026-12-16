@@ -18,7 +18,7 @@ export default function News() {
   }, []);
   const read = (id: string) => {
     setOpen(open === id ? null : id);
-    if (session) void supabase.rpc('track_quest', { p_code: 'read_3_posts', p_ref: id });
+    if (session) void supabase.rpc('track_quest', { p_code: 'read_3_posts', p_ref: id }).then();
   };
 
   return (

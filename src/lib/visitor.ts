@@ -17,5 +17,5 @@ export function trackVisit() {
   const now = Date.now();
   if (now - last < 15_000) return;
   last = now;
-  void supabase.rpc('track_visit', { p_visitor: visitorId() });
+  void supabase.rpc('track_visit', { p_visitor: visitorId() }).then();
 }

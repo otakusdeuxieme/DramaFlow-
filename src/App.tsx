@@ -54,7 +54,7 @@ function Effects() {
   useEffect(() => {
     trackVisit();
     if (session && !loc.pathname.startsWith(ADMIN)) {
-      void supabase.rpc('track_quest', { p_code: 'visit_2_pages', p_ref: loc.pathname.split('/')[1] || 'accueil' });
+      void supabase.rpc('track_quest', { p_code: 'visit_2_pages', p_ref: loc.pathname.split('/')[1] || 'accueil' }).then();
     }
   }, [loc.pathname, session]);
   useEffect(() => { if (profile?.theme) setTheme(profile.theme, false); }, [profile?.theme, setTheme]);

@@ -47,7 +47,7 @@ export function useEpisode(episodeId: string | undefined) {
 
   const saveProgress = useCallback((position: number, completed = false) => {
     if (!episodeId) return;
-    void supabase.rpc('save_progress', { p_episode: episodeId, p_position: Math.floor(position), p_completed: completed });
+    void supabase.rpc('save_progress', { p_episode: episodeId, p_position: Math.floor(position), p_completed: completed }).then();
   }, [episodeId]);
 
   return { state, reload: load, unlockWithCoins, unlockWithAd, saveProgress };

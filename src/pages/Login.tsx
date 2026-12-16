@@ -49,7 +49,7 @@ export default function Login() {
 
   const switchTo = (m: Mode) => { setMode(m); setError(null); setInfo(null); };
   const after = async (kind: 'login' | 'signup') => {
-    void supabase.rpc('log_member_event', { p_kind: kind, p_visitor: visitorId(), p_ua: navigator.userAgent });
+    void supabase.rpc('log_member_event', { p_kind: kind, p_visitor: visitorId(), p_ua: navigator.userAgent }).then();
     void syncPush(config?.vapid_public_key);
     nav(next, { replace: true });
   };

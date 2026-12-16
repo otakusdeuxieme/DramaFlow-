@@ -29,7 +29,7 @@ export function useTheme() {
     try { localStorage.setItem('df-theme', t); } catch { /* stockage indisponible */ }
     if (persistRemote) {
       supabase.auth.getUser().then(({ data }) => {
-        if (data.user) void supabase.from('profiles').update({ theme: t }).eq('id', data.user.id);
+        if (data.user) void supabase.from('profiles').update({ theme: t }).eq('id', data.user.id).then();
       });
     }
   }, []);

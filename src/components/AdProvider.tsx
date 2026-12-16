@@ -58,7 +58,7 @@ function AdPlayer({ items, min, purpose, onClose }: { items: Item[]; min: number
     const it = items[i];
     if (!it || counted.current.has(i)) return;
     counted.current.add(i);
-    void supabase.rpc('record_ad_impression', { p_campaign: it.id, p_purpose: purpose, p_completed: completed, p_visitor: visitorId() });
+    void supabase.rpc('record_ad_impression', { p_campaign: it.id, p_purpose: purpose, p_completed: completed, p_visitor: visitorId() }).then();
   };
   const nextAd = () => {
     record(index, true);

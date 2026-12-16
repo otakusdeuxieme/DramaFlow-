@@ -35,7 +35,7 @@ export default function Profile() {
   };
   const switchLang = (l: 'fr' | 'en') => {
     setLang(l);
-    if (session) void supabase.from('profiles').update({ locale: l }).eq('id', session.user.id);
+    if (session) void supabase.from('profiles').update({ locale: l }).eq('id', session.user.id).then();
   };
 
   useEffect(() => {
