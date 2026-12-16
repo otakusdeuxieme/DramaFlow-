@@ -199,21 +199,21 @@ select t.ok(not exists (select 1 from coin_transactions where ref_id like 'daily
 select t.expect_error($q$select track_quest('seasons_10')$q$, 'quest_not_found');
 select t.expect_error($q$select claim_quest('seasons_10')$q$, 'quest_not_completed');
 
--- ---------------------------------------------------------------- publicités rémunérées : 5 x 30 pièces / 24 h
+-- ---------------------------------------------------------------- publicités rémunérées : 2 x 60 pièces / 24 h
 do $$ declare s uuid; i int; begin
-  for i in 1..6 loop
+  for i in 1..3 loop
     s := start_ad_session('reward');
     reset role;
     update ad_sessions set started_at = now() - interval '61 seconds' where id = s;
     update ad_sessions set started_at = now() - interval '2 minutes' where id <> s and purpose = 'reward';
     set role authenticated;
     perform complete_ad_session(s);
-    if i <= 5 then perform t.ok((claim_ad_reward(s) ->> 'reward')::int = 30, 'pub rémunérée ' || i || '/5');
+    if i <= 2 then perform t.ok((claim_ad_reward(s) ->> 'reward')::int = 60, 'pub rémunérée ' || i || '/2');
     else perform t.expect_error(format('select claim_ad_reward(%L)', s), 'ad_reward_limit'); end if;
   end loop;
 end $$;
-select t.ok(((get_rewards_state() -> 'ad_rewards') ->> 'used')::int = 5
-            and (get_rewards_state() -> 'ad_rewards' ->> 'next_at') is not null, 'état pubs : 5/5 et prochaine date');
+select t.ok(((get_rewards_state() -> 'ad_rewards') ->> 'used')::int = 2
+            and (get_rewards_state() -> 'ad_rewards' ->> 'next_at') is not null, 'état pubs : 2/2 et prochaine date');
 select s.id as short_sess from (select start_ad_session('reward') as id) s \gset
 select t.expect_error($q$select complete_ad_session('$q$ || :'short_sess' || $q$')$q$, 'ad_too_short');
 
@@ -456,6 +456,14 @@ select t.ok((select coin_price from episodes where season_id = (select id from s
 select t.expect_error('select admin_season_rules((select id from sr), 30, 31, 60)', 'invalid_free');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1"}', false);
 select t.expect_error('select admin_season_rules((select id from sr), 30, 4, 60)', 'forbidden');
+set role authenticated;
+
+-- Installations de l’application
+set role anon;
+select record_install('visiteur-test-0001', 'android');
+select record_install('visiteur-test-0001', 'android');
+reset role;
+select t.ok((select count(*) from app_installs where visitor_id = 'visiteur-test-0001') = 1, 'installation comptée une seule fois par appareil');
 set role authenticated;
 
 -- ---------------------------------------------------------------- 0009 : suppressions

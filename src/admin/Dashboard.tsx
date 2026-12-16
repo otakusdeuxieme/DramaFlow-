@@ -46,6 +46,7 @@ export default function Dashboard() {
   const [range, setRange] = useState<(typeof RANGES)[number]['id']>('30d');
   const [metric, setMetric] = useState<keyof Row>('revenue_fcfa');
   const ov = useAsync(() => rpc<Overview>('admin_overview'), []);
+  const inst = useAsync(() => rpc<{ total: number; today: number; last_7d: number; members: number; by_platform: Record<string, number> }>('admin_install_stats'), []);
   const r = RANGES.find((x) => x.id === range)!;
   const from = r.days < 0 ? (ov.data?.created_on ?? isoDay(addDays(new Date(), -29))) : isoDay(addDays(new Date(), -r.days));
   const to = isoDay(new Date());
@@ -65,7 +66,7 @@ export default function Dashboard() {
     <div className="admin-page">
       <header className="admin-head">
         <h1>Tableau de bord</h1>
-        <button className="btn-small" onClick={() => { void ov.reload(); void series.reload(); }}>Actualiser</button>
+        <button className="btn-small" onClick={() => { void ov.reload(); void series.reload(); void inst.reload(); }}>Actualiser</button>
       </header>
       {ov.error && <p className="error">{ov.error}</p>}
       {o && (
@@ -83,6 +84,8 @@ export default function Dashboard() {
             <Stat label="Vidéos regardées" value={compact(o.views_total)} sub={`${num(t?.views)} aujourd’hui`} />
             <Stat label="Likes" value={compact(o.likes_total)} sub={`${num(t?.likes)} aujourd’hui`} />
             <Stat label="Commentaires" value={compact(o.comments_total)} sub={`${num(t?.comments)} aujourd’hui`} />
+            <Stat label="Installations de l’application" value={num(inst.data?.total)} tone="good"
+              sub={inst.data ? `+${num(inst.data.today)} aujourd’hui · +${num(inst.data.last_7d)} sur 7 jours · ${Object.entries(inst.data.by_platform).map(([k, v]) => `${k} ${v}`).join(' · ') || '—'}` : '…'} />
             <Stat label="Sans pub à vie" value={num(o.lifetime_ad_free)} />
             <Stat label="Catalogue" value={`${num(o.dramas_total)} séries`} sub={`${num(o.episodes_published)} épisodes publiés`} />
             <Stat label="Pièces en circulation" value={compact(o.coins_in_circulation)} />

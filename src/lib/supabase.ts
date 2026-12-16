@@ -57,7 +57,7 @@ const ERRORS: Record<string, string> = {
   payment_provider_error: 'Le service de paiement ne répond pas. Réessayez.',
   nothing_to_claim: 'Rien à réclamer pour le moment.',
   login_required: 'Créez un compte ou connectez-vous pour continuer.',
-  ad_reward_limit: 'Vous avez regardé vos 5 publicités récompensées. Revenez dans 24 h.',
+  ad_reward_limit: 'Vous avez regardé toutes vos publicités récompensées du jour. Revenez dans 24 h.',
   boost_disabled: 'Option indisponible.',
   title_required: 'Indiquez un titre.',
   invalid_audience: 'Choisissez un public.',

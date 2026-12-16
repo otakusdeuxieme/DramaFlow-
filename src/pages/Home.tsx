@@ -19,9 +19,7 @@ type Continue = { drama_id: string; title: string; cover_url: string | null; epi
 export default function Home() {
   const nav = useNavigate();
   const { session, profile } = useAuth();
-  const { lang, t } = useLang();
-  const [contentLang, setContentLang] = useState<'fr' | 'en'>(lang);
-  useEffect(() => setContentLang(lang), [lang]);
+  const { t } = useLang();
   const [dramas, setDramas] = useState<Drama[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [resume, setResume] = useState<Continue[]>([]);
@@ -40,7 +38,6 @@ export default function Home() {
   const categories = useMemo(() => [...new Set(dramas.flatMap((d) => d.categories))].sort(), [dramas]);
   const list = useMemo(() => {
     let l = dramas.filter((d) => (tab === 'bientot' ? d.status === 'upcoming' : d.status === 'published'));
-    l = l.filter((d) => (d.language ?? 'fr') === contentLang);
     if (cat) l = l.filter((d) => d.categories.includes(cat));
     const sorters: Record<Tab, (a: Drama, b: Drama) => number> = {
       populaire: (a, b) => b.views_count - a.views_count,
@@ -49,7 +46,7 @@ export default function Home() {
       bientot: (a, b) => (a.release_at ?? '').localeCompare(b.release_at ?? ''),
     };
     return [...l].sort(sorters[tab]);
-  }, [dramas, tab, cat, contentLang]);
+  }, [dramas, tab, cat]);
 
   return (
     <main className="page home">
@@ -94,16 +91,12 @@ export default function Home() {
         ))}
       </div>
       <div className="chips">
-        <button className={contentLang === 'fr' ? 'chip active' : 'chip'} onClick={() => setContentLang('fr')}>🇫🇷 Français</button>
-        <button className={contentLang === 'en' ? 'chip active' : 'chip'} onClick={() => setContentLang('en')}>🇬🇧 English</button>
-      </div>
-      <div className="chips">
         <button className={!cat ? 'chip active' : 'chip'} onClick={() => setCat(null)}>{t('Tout')}</button>
         {categories.map((c) => <button key={c} className={cat === c ? 'chip active' : 'chip'} onClick={() => setCat(c)}>{c}</button>)}
       </div>
       <div className="grid">
         {list.map((d) => <DramaCard key={d.id} d={d} />)}
-        {list.length === 0 && <p className="muted">{contentLang === 'en' && lang === 'fr' ? t('Aucune série en anglais pour le moment.') : t('Aucune série pour le moment.')}</p>}
+        {list.length === 0 && <p className="muted">{t('Aucune série pour le moment.')}</p>}
       </div>
     </main>
   );

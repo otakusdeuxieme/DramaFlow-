@@ -20,7 +20,7 @@ export default function Faq() {
   const n = {
     guest: c?.guest_coins ?? 35, signup: c?.signup_bonus ?? 100, welcome: c?.welcome_bonus ?? 135,
     checkin: (c?.checkin_rewards ?? []).join(', '), days: c?.checkin_rewards?.length ?? 10, reset: c?.checkin_reset_hours ?? 48,
-    adCoins: c?.ad_reward_coins ?? 30, adLimit: c?.ad_reward_limit ?? 5, adSec: c?.ad_reward_min_seconds ?? 60,
+    adCoins: c?.ad_reward_coins ?? 60, adLimit: c?.ad_reward_limit ?? 2, adSec: c?.ad_reward_min_seconds ?? 60,
     unlockAds: c?.ad_unlock_ads ?? 2, unlockLimit: c?.ad_unlock_limit ?? 2, invite: c?.invite_reward ?? 50,
   };
 

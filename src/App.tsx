@@ -11,6 +11,7 @@ import { trackVisit } from './lib/visitor';
 import { supabase } from './lib/supabase';
 import Home from './pages/Home';
 import { ADMIN } from './lib/adminPath';
+import { InstallBanner } from './components/InstallBanner';
 
 const ForYou = lazy(() => import('./pages/ForYou'));
 const Search = lazy(() => import('./pages/Search'));
@@ -85,6 +86,7 @@ function MemberShell() {
   const hideTabs = loc.pathname.startsWith('/regarder') || loc.pathname.startsWith('/connexion') || loc.pathname.startsWith('/reinitialiser');
   return (
     <>
+      {!loc.pathname.startsWith('/regarder') && <InstallBanner />}
       <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
         <Routes>
           <Route path="/" element={<Home />} />
