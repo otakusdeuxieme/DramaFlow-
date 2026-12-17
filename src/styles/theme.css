@@ -576,3 +576,6 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .search-box span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search .back { position: static; flex: none; }
 .search input { flex: 1; min-height: 48px; }
+.upload-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.upload-choices label { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.upload-choices label.disabled { opacity: .5; pointer-events: none; }

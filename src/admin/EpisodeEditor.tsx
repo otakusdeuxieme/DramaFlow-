@@ -60,6 +60,7 @@ export default function EpisodeEditor() {
   }, 'Épisode enregistré');
 
   /** Envoi de la vidéo (seau privé « videos »), puis enregistrement immédiat sur l’épisode. */
+  const [sending, setSending] = useState<string | null>(null);
   const uploadVideo = async (file?: File) => {
     if (!file) return;
     const maxMb = config?.video_max_mb ?? 50;
@@ -75,7 +76,7 @@ export default function EpisodeEditor() {
       return;
     }
     const path = `${d.data!.drama.id}/${episodeId}-${Date.now()}.${ext}`;
-    setProgress(0); setVmsg(null);
+    setProgress(0); setVmsg(null); setSending(file.name);
     try {
       await uploadFile('videos', path, file, setProgress);
       const old = d.data?.episode.video_id;
@@ -87,7 +88,7 @@ export default function EpisodeEditor() {
       await d.reload();
     } catch (e) {
       setVmsg(e instanceof Error && !/^[a-z_]+$/.test(e.message) ? e.message : errorText(e));
-    } finally { setProgress(null); }
+    } finally { setProgress(null); setSending(null); }
   };
   const thumb = async (f?: File) => {
     if (!f) return;
@@ -197,8 +198,16 @@ export default function EpisodeEditor() {
 
       <Panel title="1. Vidéo">
         <p>État : <b>{e.video_status === 'ready' ? `✓ Prête (${duration(e.duration_seconds)})` : e.video_status === 'error' ? 'Erreur, renvoyez la vidéo' : 'Aucune vidéo'}</b></p>
-        <label className="upload">{e.video_id ? 'Remplacer la vidéo' : 'Envoyer la vidéo'}
-          <input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm" disabled={progress !== null} onChange={(ev) => void uploadVideo(ev.target.files?.[0])} /></label>
+        <p className="small"><b>{e.video_id ? 'Remplacer la vidéo' : 'Envoyer la vidéo'}</b></p>
+        <div className="upload-choices">
+          {/* Galerie : ouvre l’album photos/vidéos du téléphone */}
+          <label className={progress !== null ? 'btn-small ghost disabled' : 'btn-small ghost'}>🖼️ Depuis la galerie
+            <input type="file" accept="video/*" hidden disabled={progress !== null} onChange={(ev) => { void uploadVideo(ev.target.files?.[0]); ev.target.value = ''; }} /></label>
+          {/* Fichiers : sans filtre de type, le téléphone propose son gestionnaire de fichiers où les noms sont visibles */}
+          <label className={progress !== null ? 'btn-small ghost disabled' : 'btn-small ghost'}>📁 Depuis Fichiers (noms visibles)
+            <input type="file" hidden disabled={progress !== null} onChange={(ev) => { void uploadVideo(ev.target.files?.[0]); ev.target.value = ''; }} /></label>
+        </div>
+        {sending && <p className="small">Fichier : <b>{sending}</b></p>}
         <p className="muted small">MP4 vertical ou horizontal, {config?.video_max_mb ?? 50} Mo maximum (720p conseillé).</p>
         {progress !== null && <div className="upload-progress"><progress max={100} value={progress} />
           <b>{progress} % envoyé</b><small>Restez sur cette page jusqu’à 100 %.</small></div>}
