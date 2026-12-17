@@ -27,7 +27,7 @@ export default function AdminLayout() {
   return (
     <div className="admin">
       <aside className="admin-nav">
-        <Link to={ADMIN} className="admin-brand">Drama Flow <small>Super admin</small></Link>
+        <Link to={ADMIN} className="admin-brand"><img src="/icon.svg?v=3" alt="" className="brand-logo" />Drama Flow <small>Super admin</small></Link>
         <nav>{NAV.map((g) => (
           <div key={g.group || 'home'} className="admin-nav-group">
             {g.group && <small>{g.group}</small>}

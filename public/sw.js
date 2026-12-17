@@ -1,5 +1,5 @@
 // Service worker minimal : rend l’application installable et garde l’interface disponible hors ligne
-const CACHE = 'df-shell-v2';
+const CACHE = 'df-shell-v3';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest'])));
   self.skipWaiting();
@@ -22,7 +22,7 @@ self.addEventListener('fetch', (e) => {
 });
 self.addEventListener('push', (e) => {
   const d = e.data ? e.data.json() : {};
-  e.waitUntil(self.registration.showNotification(d.title || 'Drama Flow', { body: d.body, icon: '/icon.svg', data: d }));
+  e.waitUntil(self.registration.showNotification(d.title || 'Drama Flow', { body: d.body, icon: '/icon-192.png?v=3', badge: '/badge-96.png', data: d }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

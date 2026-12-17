@@ -84,6 +84,7 @@ export default function Login() {
 
   return (
     <main className="page login">
+      <img src="/icon.svg?v=3" alt="Drama Flow" className="login-logo" />
       <h1>{mode === 'signup' ? t('Créer un compte') : mode === 'forgot' ? t('Mot de passe oublié') : t('Bienvenue sur Drama Flow')}</h1>
       {config && mode !== 'forgot' && <p className="pill-promo">{t('{n} pièces offertes à la création du compte', { n: config.welcome_bonus })}</p>}
       {mode !== 'forgot' && (

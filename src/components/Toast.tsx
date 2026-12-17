@@ -15,7 +15,7 @@ export function Toast({ msg, onClose, ms = 5000 }: { msg: string | null; onClose
   const bad = !msg.startsWith('✓') && BAD.test(msg);
   return (
     <div className={`df-toast ${bad ? 'bad' : ''}`} role="status" aria-live="polite">
-      <img src="/icon.svg" alt="" className="df-toast-logo" />
+      <img src="/icon.svg?v=3" alt="" className="df-toast-logo" />
       <p>{msg.replace(/^✓\s*/, '')}</p>
       <button className="df-toast-x" onClick={onClose} aria-label="Fermer">×</button>
     </div>

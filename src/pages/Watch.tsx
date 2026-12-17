@@ -283,7 +283,7 @@ export default function Watch() {
               return (
                 <>
                   <div className="ep-sheet-head">
-                    <img src={drama?.cover_url ?? poster ?? '/icon.svg'} alt="" />
+                    <img src={drama?.cover_url ?? poster ?? '/icon.svg?v=3'} alt="" />
                     <div><b className="clamp-2">{drama?.title}</b><small className="muted">▶ {compact(drama?.views_count)} {t('vues')}</small></div>
                   </div>
                   <div className="ep-sheet-tabs" role="tablist">
@@ -347,7 +347,7 @@ export default function Watch() {
       {dl && (
         <div className="sheet-backdrop center-modal">
           <div className="dl-modal">
-            <img src="/icon.svg" alt="" />
+            <img src="/icon.svg?v=3" alt="" />
             <b>{t('Téléchargement en cours')}</b>
             <p className="small">{t('Gardez cette page ouverte jusqu’à la fin.')}</p>
             <div className="dl-bar"><i style={{ width: `${dl.total ? Math.min(100, (dl.done / dl.total) * 100) : 0}%` }} /></div>

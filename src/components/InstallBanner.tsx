@@ -41,7 +41,7 @@ export function InstallBanner() {
 
   return (
     <div className="install-banner" role="dialog" aria-label={t('Installer l’application')}>
-      <img src="/icon-192.png" alt="" />
+      <img src="/icon-192.png?v=3" alt="" />
       <div>
         <b>{t('Installez Drama Flow')}</b>
         {help ? (

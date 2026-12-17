@@ -28,7 +28,7 @@ function loadLogo(): Promise<HTMLImageElement | null> {
   return new Promise((res) => {
     const img = new Image();
     img.onload = () => res(img); img.onerror = () => res(null);
-    img.src = '/icon.svg';
+    img.src = '/icon.svg?v=3';
   });
 }
 
