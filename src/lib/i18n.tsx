@@ -5,6 +5,7 @@
 // Variables : t('{n} épisodes', { n: 12 }). Texte absent : anglais, sinon français.
 // Les langues autres que le français et l’anglais sont chargées à la demande pour garder l’application légère.
 // =====================================================================================
+import { currentCountry, onCountry } from './geo';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { EN } from './en';
 
@@ -32,12 +33,32 @@ async function ensureDict(l: Lang) {
   dicts[l] = await loaders[l as Exclude<Lang, 'fr' | 'en'>]();
 }
 
-/** Langue de départ : choix enregistré, sinon langue du téléphone (une des 7 langues), sinon anglais. */
+// Langue selon le pays (adresse IP) : utilisée tant que le membre n’a pas choisi lui-même sa langue.
+const BY_COUNTRY: Partial<Record<Lang, string[]>> = {
+  fr: ['FR', 'BE', 'LU', 'MC', 'CH', 'BF', 'CI', 'SN', 'ML', 'NE', 'TG', 'BJ', 'GN', 'CM', 'CF', 'TD', 'CG', 'CD', 'GA', 'MG',
+    'DJ', 'KM', 'BI', 'RW', 'HT', 'RE', 'GP', 'MQ', 'GF', 'YT', 'PF', 'NC', 'PM', 'BL', 'MF', 'WF'],
+  es: ['ES', 'MX', 'AR', 'CO', 'CL', 'PE', 'VE', 'EC', 'GT', 'CU', 'BO', 'DO', 'HN', 'PY', 'SV', 'NI', 'CR', 'PA', 'UY', 'PR', 'GQ'],
+  ar: ['SA', 'AE', 'QA', 'KW', 'BH', 'OM', 'YE', 'IQ', 'JO', 'LB', 'SY', 'PS', 'EG', 'LY', 'SD', 'DZ', 'MA', 'TN', 'MR'],
+  zh: ['CN', 'TW', 'HK', 'MO'],
+  ko: ['KR'],
+  ja: ['JP'],
+};
+export function langForCountry(c: string | null): Lang | null {
+  if (!c) return null;
+  for (const [l, list] of Object.entries(BY_COUNTRY)) if (list!.includes(c)) return l as Lang;
+  return 'en';
+}
+/** Langue choisie par le membre sur cet appareil (sinon : automatique). */
+export function chosenLang(): Lang | null {
+  try { const s = localStorage.getItem('df-lang2'); return isLang(s) ? s : null; } catch { return null; }
+}
+
+/** Langue de départ : choix du membre, sinon pays, sinon langue du téléphone, sinon anglais. */
 export function initialLang(): Lang {
-  try {
-    const saved = localStorage.getItem('df-lang');
-    if (isLang(saved)) return saved;
-  } catch { /* stockage indisponible */ }
+  const chosen = chosenLang();
+  if (chosen) return chosen;
+  const byCountry = langForCountry(currentCountry());
+  if (byCountry) return byCountry;
   const prefs = typeof navigator !== 'undefined' ? (navigator.languages?.length ? navigator.languages : [navigator.language]) : [];
   for (const p of prefs) {
     const code = (p ?? '').toLowerCase().slice(0, 2);
@@ -65,11 +86,18 @@ export function LangProvider({ children }: { children: ReactNode }) {
     applyDocument(lang);
     void ensureDict(lang).then(() => setLoaded((n) => n + 1)).catch(() => undefined);
   }, [lang]);
+  /** Choix explicite du membre (Profil, Paramètres) : il prime ensuite sur le pays. */
   const setLang = useCallback((l: Lang) => {
     current = l;
-    try { localStorage.setItem('df-lang', l); } catch { /* sans incidence */ }
+    try { localStorage.setItem('df-lang2', l); } catch { /* sans incidence */ }
     setLangState(l);
   }, []);
+  // Sans choix du membre, la langue suit le pays détecté (par exemple avec un VPN).
+  useEffect(() => onCountry((c) => {
+    if (chosenLang()) return;
+    const l = langForCountry(c);
+    if (l && l !== current) { current = l; setLangState(l); }
+  }), []);
   const t = useCallback((fr: string, vars?: Vars) => fill(lookup(lang, fr), vars), [lang, dicts[lang]]); // eslint-disable-line react-hooks/exhaustive-deps
   const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
   return <LangCtx.Provider value={value}>{children}</LangCtx.Provider>;

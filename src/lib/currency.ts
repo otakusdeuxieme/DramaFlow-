@@ -3,7 +3,7 @@
 // Les paiements restent en FCFA : la banque du client fait la conversion.
 // =====================================================================================
 import { useEffect, useState } from 'react';
-import { SUPABASE_URL } from './supabase';
+import { currentCountry, onCountry } from './geo';
 import { locale } from './i18n';
 
 export type Currency = 'XOF' | 'EUR' | 'USD';
@@ -31,19 +31,14 @@ function guessFromTimezone(): Currency {
 export const currencyForCountry = (c: string | null): Currency | null =>
   !c ? null : FCFA_ZONE.includes(c) ? 'XOF' : EURO_ZONE.includes(c) ? 'EUR' : 'USD';
 
-/** Au démarrage : choix enregistré, sinon pays détecté (mémorisé 7 jours). */
+/** Au démarrage : choix enregistré, sinon pays détecté à chaque ouverture de l’application. */
 export function initCurrency() {
   try {
     const saved = localStorage.getItem('df-cur');
     if (saved === 'XOF' || saved === 'EUR' || saved === 'USD') chosen = saved;
-    const cached = JSON.parse(localStorage.getItem('df-country') ?? 'null') as { c: string | null; at: number } | null;
-    if (cached && Date.now() - cached.at < 7 * 86_400_000) { detected = currencyForCountry(cached.c) ?? detected; return; }
   } catch { /* stockage indisponible */ }
-  fetch(`${SUPABASE_URL}/functions/v1/geo`).then((r) => r.json()).then((d: { country: string | null }) => {
-    detected = currencyForCountry(d.country) ?? detected;
-    try { localStorage.setItem('df-country', JSON.stringify({ c: d.country, at: Date.now() })); } catch { /* idem */ }
-    notify();
-  }).catch(() => undefined);
+  detected = currencyForCountry(currentCountry()) ?? detected;
+  onCountry((c) => { detected = currencyForCountry(c) ?? detected; notify(); });
 }
 export const setUsdRate = (r: unknown) => { const n = Number(r); if (n > 0 && n !== usdRate) { usdRate = n; notify(); } };
 export const currentCurrency = (): Currency => (chosen === 'auto' ? detected : chosen);

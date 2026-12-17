@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './hooks/useAuth';
-import { isLang, LangProvider, useLang } from './lib/i18n';
+import { LangProvider, useLang } from './lib/i18n';
 import { useTheme } from './hooks/useTheme';
 import { useConfig } from './hooks/useConfig';
 import { AdProvider } from './components/AdProvider';
@@ -67,8 +67,7 @@ function MemberShell() {
   const loc = useLocation();
   const config = useConfig();
   const { session, profile } = useAuth();
-  const { t, setLang } = useLang();
-  useEffect(() => { if (isLang(profile?.locale)) setLang(profile.locale); }, [profile?.locale, setLang]);
+  const { t } = useLang();
   const [canClaim, setCanClaim] = useState(0);
   useEffect(() => {
     if (!session) { setCanClaim(0); return; }
