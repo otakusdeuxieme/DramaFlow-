@@ -55,7 +55,7 @@ select cron.schedule('reconcile-orders', '*/15 * * * *', $$
     url := 'https://dleenfaqmjylxtepqdfg.supabase.co/functions/v1/reconcile-orders',
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret',
                  (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
-    body := '{}'::jsonb) $$);
+    body := '{}'::jsonb, timeout_milliseconds := 30000) $$);
 select cron.schedule('abandon-orders', '20 * * * *', $$ select public.abandon_stale_orders() $$);
 select cron.schedule('cleanup', '30 3 * * *', $$
   delete from ad_sessions where started_at < now() - interval '7 days';
