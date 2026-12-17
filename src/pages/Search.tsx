@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { rpc, supabase } from '../lib/supabase';
 import { GenreChips } from '../components/GenreChips';
 import { DramaCard } from '../components/DramaCard';
@@ -9,6 +9,7 @@ import { useT } from '../lib/i18n';
 export default function Search() {
   const [params, setParams] = useSearchParams();
   const t = useT();
+  const nav = useNavigate();
   const q = params.get('q') ?? '';
   const [value, setValue] = useState(q);
   const [results, setResults] = useState<Drama[] | null>(null);
@@ -28,7 +29,8 @@ export default function Search() {
   return (
     <main className="page">
       <form className="search" onSubmit={(e) => { e.preventDefault(); setParams({ q: value.trim() }); }}>
-        <input autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder={t('Titre de la série')} aria-label={t('Rechercher')} />
+        <button type="button" className="back" onClick={() => nav(-1)} aria-label={t('Retour')}>‹</button>
+        <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={t('Rechercher une série')} enterKeyHint="search" aria-label={t('Rechercher')} />
       </form>
       {!q && genres.length > 0 && (
         <section>

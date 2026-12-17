@@ -569,3 +569,10 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .genre-picker .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .genre-picker .row { display: flex; gap: 8px; }
 .genre-picker .row input { flex: 1; }
+
+/* Accueil épuré : la barre de recherche ouvre la recherche et le choix par genre */
+.search-box { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border-radius: 12px;
+  background: var(--surface-2); color: var(--text-muted); text-decoration: none; font-size: 16px; }
+.search-box span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search .back { position: static; flex: none; }
+.search input { flex: 1; min-height: 48px; }

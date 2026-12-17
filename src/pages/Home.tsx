@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { rpc, supabase } from '../lib/supabase';
 import { DramaCard } from '../components/DramaCard';
 import { AdBanner } from '../components/AdBanner';
@@ -17,15 +17,12 @@ type Continue = { drama_id: string; title: string; cover_url: string | null; epi
   season_number: number; episode_number: number };
 
 export default function Home() {
-  const nav = useNavigate();
-  const { session, profile } = useAuth();
+  const { session } = useAuth();
   const { t } = useLang();
   const [dramas, setDramas] = useState<Drama[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [resume, setResume] = useState<Continue[]>([]);
   const [tab, setTab] = useState<Tab>('populaire');
-  const [cat, setCat] = useState<string | null>(null);
-  const [q, setQ] = useState('');
 
   useEffect(() => {
     supabase.from('dramas').select('*').limit(200).then(({ data }) => setDramas((data as Drama[]) ?? []));
@@ -35,10 +32,8 @@ export default function Home() {
     if (session) void rpc<Continue[]>('continue_watching').then(setResume).catch(() => undefined);
   }, [session]);
 
-  const categories = useMemo(() => [...new Set(dramas.flatMap((d) => d.categories))].sort(), [dramas]);
   const list = useMemo(() => {
     let l = dramas.filter((d) => (tab === 'bientot' ? d.status === 'upcoming' : d.status === 'published'));
-    if (cat) l = l.filter((d) => d.categories.includes(cat));
     const sorters: Record<Tab, (a: Drama, b: Drama) => number> = {
       populaire: (a, b) => b.views_count - a.views_count,
       nouveautes: (a, b) => b.created_at.localeCompare(a.created_at),
@@ -46,15 +41,19 @@ export default function Home() {
       bientot: (a, b) => (a.release_at ?? '').localeCompare(b.release_at ?? ''),
     };
     return [...l].sort(sorters[tab]);
-  }, [dramas, tab, cat]);
+  }, [dramas, tab]);
 
   return (
     <main className="page home">
-      <form className="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) nav(`/recherche?q=${encodeURIComponent(q.trim())}`); }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Rechercher une série')} aria-label={t('Rechercher')} />
+      {/* Barre de recherche : ouvre la recherche, avec le choix par genre */}
+      <div className="search">
+        <Link to="/recherche" className="search-box" aria-label={t('Rechercher')}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <span>{t('Rechercher une série')}</span>
+        </Link>
         <Link to="/abonnement" className="vip-chip">VIP</Link>
         <Link to="/recompenses" className="gift-chip">🎁</Link>
-      </form>
+      </div>
 
       {banners.length > 0 && (
         <div className="banners">
@@ -65,10 +64,6 @@ export default function Home() {
       )}
 
       <AdBanner placement="home" />
-
-      {session && profile && profile.favorite_categories.length === 0 && categories.length > 0 && (
-        <Link to="/parametres" className="card hint">{t('Choisissez vos catégories préférées pour un accueil sur mesure ›')}</Link>
-      )}
 
       {resume.length > 0 && (
         <section>
@@ -89,10 +84,6 @@ export default function Home() {
         {TABS.map((x) => (
           <button key={x.id} role="tab" aria-selected={tab === x.id} className={tab === x.id ? 'active' : ''} onClick={() => setTab(x.id)}>{t(x.label)}</button>
         ))}
-      </div>
-      <div className="chips">
-        <button className={!cat ? 'chip active' : 'chip'} onClick={() => setCat(null)}>{t('Tout')}</button>
-        {categories.map((c) => <button key={c} className={cat === c ? 'chip active' : 'chip'} onClick={() => setCat(c)}>{c}</button>)}
       </div>
       <div className="grid">
         {list.map((d) => <DramaCard key={d.id} d={d} />)}
