@@ -16,7 +16,7 @@ const REASONS: Record<string, string> = {
   checkin_boost: 'Boost de connexion', quest: 'Quête', ad_reward: 'Publicité', game_reward: 'Jeu partenaire',
   reservation: 'Réservation', referral: 'Parrainage', episode_unlock: 'Épisode débloqué', admin_adjust: 'Ajustement',
 };
-const STATUS: Record<string, string> = { paid: 'Payé', pending: 'En attente', failed: 'Échoué' };
+const STATUS: Record<string, string> = { paid: 'Payé', pending: 'En attente', failed: 'Échoué', abandoned: 'Abandonné' };
 
 export default function Wallet() {
   const { profile, refresh } = useAuth();

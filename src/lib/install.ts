@@ -11,7 +11,17 @@ const notify = () => listeners.forEach((f) => f());
 export const isStandalone = () =>
   window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
+const APK_REF = 'android-app://com.dramaflow.app';
+/** Ouverte depuis l’application Android (fichier APK) ? Chrome l’indique au premier chargement. */
+export function isApk(): boolean {
+  try {
+    if (document.referrer.startsWith(APK_REF)) sessionStorage.setItem('df-apk', '1');
+    return sessionStorage.getItem('df-apk') === '1';
+  } catch { return document.referrer.startsWith(APK_REF); }
+}
+
 export function platform(): string {
+  if (isApk()) return 'android-apk';
   const ua = navigator.userAgent;
   if (/iPhone|iPad|iPod/.test(ua)) return 'ios';
   if (/Android/.test(ua)) return 'android';
@@ -21,7 +31,8 @@ export function platform(): string {
 }
 
 function recordInstall(source: 'prompt' | 'standalone') {
-  try { if (localStorage.getItem('df-installed')) return; localStorage.setItem('df-installed', '1'); } catch { /* stockage indisponible */ }
+  const key = isApk() ? 'df-installed-apk' : 'df-installed';
+  try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { /* stockage indisponible */ }
   void supabase.rpc('record_install', { p_visitor: visitorId(), p_platform: platform(), p_source: source }).then();
 }
 
@@ -29,7 +40,7 @@ function recordInstall(source: 'prompt' | 'standalone') {
 export function initInstall() {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e as InstallPrompt; notify(); });
   window.addEventListener('appinstalled', () => { deferred = null; recordInstall('prompt'); notify(); });
-  if (isStandalone()) recordInstall('standalone');          // lancée depuis l’icône : installée (iPhone compris)
+  if (isStandalone() || isApk()) recordInstall('standalone');          // lancée depuis l’icône : installée (iPhone compris)
 }
 
 export const canPrompt = () => deferred !== null;
@@ -44,4 +55,15 @@ export async function promptInstall(): Promise<boolean> {
   deferred = null; notify();
   if (outcome === 'accepted') recordInstall('prompt');
   return true;
+}
+
+/** Fichier de l’application Android publié sur le site (absent tant qu’il n’a pas été construit). */
+export type ApkInfo = { version: string; size: number };
+let apk: Promise<ApkInfo | null> | null = null;
+export const APK_URL = '/drama-flow.apk';
+export function apkInfo(): Promise<ApkInfo | null> {
+  apk ??= fetch('/drama-flow-apk.json', { cache: 'no-cache' })
+    .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() as Promise<ApkInfo> : null))
+    .catch(() => null);
+  return apk;
 }

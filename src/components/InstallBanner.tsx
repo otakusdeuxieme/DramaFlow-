@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { canPrompt, isStandalone, onInstallChange, platform, promptInstall } from '../lib/install';
+import { APK_URL, apkInfo, canPrompt, isApk, isStandalone, onInstallChange, platform, promptInstall } from '../lib/install';
 import { useT } from '../lib/i18n';
 
 const SHOWN = 'df-install-banner';
@@ -11,8 +11,10 @@ export function InstallBanner() {
   const [open, setOpen] = useState(false);
   const [help, setHelp] = useState(false);
   const [, force] = useState(0);
+  const [hasApk, setHasApk] = useState(false);
 
   useEffect(() => onInstallChange(() => force((n) => n + 1)), []);
+  useEffect(() => { if (platform() === 'android') void apkInfo().then((a) => setHasApk(!!a)); }, []);
   useEffect(() => {
     if (isStandalone()) return;
     let last = 0;
@@ -30,7 +32,7 @@ export function InstallBanner() {
     return () => clearTimeout(end);
   }, [open, help]);
 
-  if (!open || isStandalone()) return null;
+  if (!open || isStandalone() || isApk()) return null;
   const ios = platform() === 'ios';
   const install = async () => {
     if (await promptInstall()) { setOpen(false); return; }
@@ -47,6 +49,7 @@ export function InstallBanner() {
         ) : (
           <small>{t('Plein écran, plus rapide, directement depuis votre écran d’accueil.')}</small>
         )}
+        {hasApk && <small><a href={APK_URL} download>{t('ou télécharger l’application Android (APK)')}</a></small>}
       </div>
       {!help && <button className="btn-small" onClick={() => void install()}>{canPrompt() ? t('Installer') : t('Comment ?')}</button>}
       <button className="df-toast-x" onClick={() => setOpen(false)} aria-label={t('Fermer')}>×</button>

@@ -9,8 +9,11 @@ Deno.serve(async (req) => {
   const db = admin();
   let query = db.from('orders').select('id, provider_ref').eq('status', 'pending').not('provider_ref', 'is', null);
 
-  const secret = Deno.env.get('CRON_SECRET') ?? '';
-  if (secret && safeEqual(req.headers.get('x-cron-secret') ?? '', secret)) {
+  const given = req.headers.get('x-cron-secret') ?? '';
+  const envSecret = Deno.env.get('CRON_SECRET') ?? '';
+  const fromCron = given.length >= 32 && ((envSecret && safeEqual(given, envSecret))
+    || (await db.rpc('check_cron_secret', { p_secret: given })).data === true);
+  if (fromCron) {
     query = query.lt('created_at', new Date(Date.now() - 15 * 60_000).toISOString()).limit(200);
   } else {
     const { data: { user } } = await asUser(req).auth.getUser();

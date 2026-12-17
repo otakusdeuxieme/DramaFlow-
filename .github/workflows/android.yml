@@ -1,0 +1,77 @@
+# Construit l’application Android (fichier APK) gratuitement sur GitHub, puis la publie
+# sur le site : https://<site>/drama-flow.apk
+name: Application Android
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '!android/last-build.txt', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency: android
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+
+      - name: Clé de signature
+        run: |
+          TOKEN=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=dramaflow-android" | jq -r .value)
+          URL=https://dleenfaqmjylxtepqdfg.supabase.co/functions/v1/android-signing
+          CODE=$(curl -s -o key.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL")
+          if [ "$CODE" = 404 ]; then
+            PW=$(openssl rand -hex 24)
+            echo "::add-mask::$PW"
+            keytool -genkeypair -storetype PKCS12 -keystore new.p12 -alias dramaflow -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass "$PW" -keypass "$PW" -dname "CN=Drama Flow, O=Drama Flow, C=BF"
+            jq -n --arg k "$(base64 -w0 new.p12)" --arg p "$PW" '{keystore:$k,password:$p}' > body.json
+            CODE=$(curl -s -o key.json -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" \
+              -H 'Content-Type: application/json' --data @body.json "$URL")
+            rm -f new.p12 body.json
+          fi
+          if [ "$CODE" != 200 ]; then echo "Clé indisponible (HTTP $CODE)" | tee "$RUNNER_TEMP/build.log"; exit 1; fi
+          PW=$(jq -r .password key.json); echo "::add-mask::$PW"
+          jq -r .keystore key.json | base64 -d > "$RUNNER_TEMP/df.p12"
+          rm -f key.json
+          echo "DF_KEYSTORE=$RUNNER_TEMP/df.p12" >> "$GITHUB_ENV"
+          echo "DF_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+
+      - name: Construire l’APK
+        working-directory: android
+        run: gradle assembleRelease --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Publier sur le site
+        run: |
+          mkdir -p public/.well-known
+          cp android/app/build/outputs/apk/release/app-release.apk public/drama-flow.apk
+          HOST=$(grep '^appHost=' android/gradle.properties | cut -d= -f2)
+          FP=$(keytool -list -v -keystore "$DF_KEYSTORE" -storepass "$DF_KEYSTORE_PASSWORD" -alias dramaflow \
+                | grep -m1 'SHA256:' | awk '{print $2}')
+          printf '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.dramaflow.app","sha256_cert_fingerprints":["%s"]}}]\n' "$FP" \
+            > public/.well-known/assetlinks.json
+          VER=$(grep '^appVersionName=' android/gradle.properties | cut -d= -f2)
+          SIZE=$(stat -c %s public/drama-flow.apk)
+          printf '{"version":"%s","size":%s,"host":"%s","built_at":"%s"}\n' "$VER" "$SIZE" "$HOST" "$(date -u +%FT%TZ)" > public/drama-flow-apk.json
+          echo "OK $(date -u +%FT%TZ) version $VER taille $SIZE empreinte $FP" > android/last-build.txt
+          git config user.name "Drama Flow"; git config user.email "dev@dramaflow.local"
+          git add public/drama-flow.apk public/drama-flow-apk.json public/.well-known/assetlinks.json android/last-build.txt
+          git commit -m "Application Android : nouvel APK $VER" && git pull --rebase -q && git push
+
+      - name: Journal en cas d’échec
+        if: failure()
+        run: |
+          { echo "ECHEC $(date -u +%FT%TZ)"; tail -n 120 "$RUNNER_TEMP/build.log" 2>/dev/null; } > android/last-build.txt
+          git config user.name "Drama Flow"; git config user.email "dev@dramaflow.local"
+          git add android/last-build.txt && git commit -m "Application Android : échec de construction" && git pull --rebase -q && git push

@@ -4,7 +4,8 @@ import { callFn, errorText, supabase } from '../lib/supabase';
 import { uploadImage } from '../lib/upload';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme, type Theme } from '../hooks/useTheme';
-import { LANGS, useLang, type Lang } from '../lib/i18n';
+import { LANGS, useLang, useT, type Lang } from '../lib/i18n';
+import { APK_URL, apkInfo, isApk, type ApkInfo } from '../lib/install';
 import { CURRENCIES, currencyChoice, setCurrency, useCurrency, type Currency } from '../lib/currency';
 import { Toast } from '../components/Toast';
 
@@ -59,6 +60,7 @@ export default function Settings() {
         </div>
         <p className="muted small">{t('Devise utilisée : {c}. Les paiements sont faits en FCFA ; votre banque convertit si besoin.', { c: CURRENCIES.find((x) => x.id === cur)?.label ?? cur })}</p>
       </section>
+      <AndroidApp />
       <section className="card">
         <h2>{t('Apparence')}</h2>
         <div className="segmented">
@@ -97,5 +99,21 @@ export default function Settings() {
       )}
       <Toast msg={msg} onClose={() => setMsg(null)} />
     </main>
+  );
+}
+
+/** Lien vers le fichier de l’application Android, affiché seulement s’il est publié. */
+function AndroidApp() {
+  const t = useT();
+  const [info, setInfo] = useState<ApkInfo | null>(null);
+  useEffect(() => { if (!isApk()) void apkInfo().then(setInfo); }, []);
+  if (!info) return null;
+  return (
+    <section className="card">
+      <h2>{t('Application Android')}</h2>
+      <p className="muted">{t('Installez Drama Flow sur votre téléphone Android avec le fichier de l’application.')}</p>
+      <a className="btn-primary" href={APK_URL} download>{t('Télécharger l’application ({v} · {s} Mo)', { v: info.version, s: (info.size / 1_048_576).toFixed(1) })}</a>
+      <p className="muted small">{t('À la première installation, Android demande d’autoriser les applications de cette source : acceptez, puis ouvrez le fichier.')}</p>
+    </section>
   );
 }

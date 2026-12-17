@@ -238,6 +238,7 @@ export const AR: Record<string, string> = {
   "Payé": "مدفوع",
   "En attente": "قيد الانتظار",
   "Échoué": "فشل",
+  "Abandonné": "متروك",
   "Plus de séries chaque semaine, toutes débloquées": "مسلسلات أكثر كل أسبوع، كلها مفتوحة",
   "Téléchargement pour regarder hors ligne": "تنزيل للمشاهدة دون اتصال",
   "Séries et avant-premières réservées aux abonnés": "مسلسلات للمشتركين وعروض أولى",
@@ -410,4 +411,9 @@ export const AR: Record<string, string> = {
   "Automatique": "تلقائي",
   "Devise utilisée : {c}. Les paiements sont faits en FCFA ; votre banque convertit si besoin.": "العملة المعروضة: {c}. تتم المدفوعات بالفرنك CFA؛ ويحوّل بنكك عند الحاجة.",
   "Payé {p}": "المبلغ المدفوع {p}",
+  "ou télécharger l’application Android (APK)": "أو نزّل تطبيق أندرويد (APK)",
+  "Application Android": "تطبيق أندرويد",
+  "Installez Drama Flow sur votre téléphone Android avec le fichier de l’application.": "ثبّت Drama Flow على هاتف أندرويد باستخدام ملف التطبيق.",
+  "Télécharger l’application ({v} · {s} Mo)": "تنزيل التطبيق ({v} · {s} م.ب)",
+  "À la première installation, Android demande d’autoriser les applications de cette source : acceptez, puis ouvrez le fichier.": "عند التثبيت الأول، يطلب أندرويد السماح بالتطبيقات من هذا المصدر: وافق ثم افتح الملف.",
 };

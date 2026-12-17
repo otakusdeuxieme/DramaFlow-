@@ -238,6 +238,7 @@ export const JA: Record<string, string> = {
   "Payé": "支払い済み",
   "En attente": "保留中",
   "Échoué": "失敗",
+  "Abandonné": "中断",
   "Plus de séries chaque semaine, toutes débloquées": "毎週シリーズが増える、すべて解放",
   "Téléchargement pour regarder hors ligne": "オフライン視聴用にダウンロード",
   "Séries et avant-premières réservées aux abonnés": "会員限定シリーズと先行公開",
@@ -410,4 +411,9 @@ export const JA: Record<string, string> = {
   "Automatique": "自動",
   "Devise utilisée : {c}. Les paiements sont faits en FCFA ; votre banque convertit si besoin.": "表示通貨：{c}。お支払いはFCFAで行われ、必要に応じて銀行が換算します。",
   "Payé {p}": "請求額 {p}",
+  "ou télécharger l’application Android (APK)": "またはAndroidアプリ（APK）をダウンロード",
+  "Application Android": "Androidアプリ",
+  "Installez Drama Flow sur votre téléphone Android avec le fichier de l’application.": "アプリファイルでAndroidスマホにDrama Flowをインストールできます。",
+  "Télécharger l’application ({v} · {s} Mo)": "アプリをダウンロード（{v}・{s} MB）",
+  "À la première installation, Android demande d’autoriser les applications de cette source : acceptez, puis ouvrez le fichier.": "初回インストール時、Androidがこの提供元のアプリを許可するか尋ねます。許可してからファイルを開いてください。",
 };

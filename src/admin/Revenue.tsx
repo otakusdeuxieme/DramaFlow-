@@ -77,7 +77,7 @@ export default function Revenue() {
       <Panel title="Toutes les commandes" actions={
         <>
           <select value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0); }} aria-label="Statut">
-            <option value="paid">Payées</option><option value="pending">En attente</option><option value="failed">Échouées</option><option value="all">Toutes</option>
+            <option value="paid">Payées</option><option value="pending">En attente</option><option value="failed">Échouées</option><option value="abandoned">Abandonnées</option><option value="all">Toutes</option>
           </select>
           <input placeholder="E-mail, nom, n° de commande" value={search} onChange={(e) => { setSearch(e.target.value); setOffset(0); }} />
           <button className="btn-small ghost" onClick={() => all.data && downloadCsv('commandes.csv', all.data.rows)}>Export CSV</button>
@@ -92,7 +92,7 @@ export default function Revenue() {
                   <td>{dateTimeFr(o.paid_at ?? o.created_at)}</td>
                   <td>{o.user_id ? <Link to={`${ADMIN}/membres/${o.user_id}`}>{o.customer_email ?? o.customer_name}</Link> : o.customer_email}</td>
                   <td>{o.product_label}</td><td>{fcfa(o.amount_fcfa)}</td>
-                  <td><span className={`tag ${o.status}`}>{o.status === 'paid' ? 'Payée' : o.status === 'pending' ? 'En attente' : 'Échouée'}</span></td>
+                  <td><span className={`tag ${o.status}`}>{o.status === 'paid' ? 'Payée' : o.status === 'pending' ? 'En attente' : o.status === 'abandoned' ? 'Abandonnée' : 'Échouée'}</span></td>
                 </tr>
               ))}
             </tbody>

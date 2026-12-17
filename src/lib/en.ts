@@ -238,6 +238,7 @@ export const EN: Record<string, string> = {
   "Payé": "Paid",
   "En attente": "Pending",
   "Échoué": "Failed",
+  "Abandonné": "Abandoned",
   "Plus de séries chaque semaine, toutes débloquées": "More series every week, all unlocked",
   "Téléchargement pour regarder hors ligne": "Download to watch offline",
   "Séries et avant-premières réservées aux abonnés": "Subscriber-only series and early releases",
@@ -410,4 +411,9 @@ export const EN: Record<string, string> = {
   "Automatique": "Automatic",
   "Devise utilisée : {c}. Les paiements sont faits en FCFA ; votre banque convertit si besoin.": "Currency shown: {c}. Payments are made in FCFA; your bank converts if needed.",
   "Payé {p}": "Charged {p}",
+  "ou télécharger l’application Android (APK)": "or download the Android app (APK)",
+  "Application Android": "Android app",
+  "Installez Drama Flow sur votre téléphone Android avec le fichier de l’application.": "Install Drama Flow on your Android phone with the app file.",
+  "Télécharger l’application ({v} · {s} Mo)": "Download the app ({v} · {s} MB)",
+  "À la première installation, Android demande d’autoriser les applications de cette source : acceptez, puis ouvrez le fichier.": "On first install, Android asks you to allow apps from this source: accept, then open the file.",
 };

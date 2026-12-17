@@ -236,7 +236,7 @@ progress { width: 100%; accent-color: var(--accent); height: 8px; }
 .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); margin-left: 4px; }
 .tag.paid, .tag.published, .tag.ready { background: rgba(34, 197, 94, .15); color: var(--success); }
 .tag.pending, .tag.uploading, .tag.upcoming { background: rgba(245, 158, 11, .15); color: var(--warn); }
-.tag.failed, .tag.error { background: rgba(239, 68, 68, .15); color: var(--danger); }
+.tag.failed, .tag.error, .tag.abandoned { background: rgba(239, 68, 68, .15); color: var(--danger); }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 14px; }
 .form-grid .full { grid-column: 1 / -1; }
 .preview { max-height: 140px; width: auto; border-radius: 8px; margin-top: 6px; } .preview.wide { max-height: 90px; }

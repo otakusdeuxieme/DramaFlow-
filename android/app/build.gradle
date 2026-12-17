@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+def host = project.property('appHost')
+def ks = System.getenv('DF_KEYSTORE')
+
+android {
+    namespace 'com.dramaflow.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.dramaflow.app'
+        minSdk 21
+        targetSdk 34
+        versionCode Integer.parseInt(project.property('appVersionCode'))
+        versionName project.property('appVersionName')
+        manifestPlaceholders = [hostName: host]
+        resValue 'string', 'launch_url', "https://${host}/?source=app"
+        resValue 'string', 'asset_statements',
+            "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${host}\\\" } }]"
+    }
+    signingConfigs {
+        release {
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('DF_KEYSTORE_PASSWORD')
+                keyAlias 'dramaflow'
+                keyPassword System.getenv('DF_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+}
