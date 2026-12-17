@@ -195,14 +195,17 @@ export default function DramaEditor() {
             <option value="upcoming">Bientôt (réservable)</option><option value="archived">Archivée (masquée de l’accueil)</option></select></label>
           <label className="full">Description (affichée sous le titre de la série)<textarea rows={3} value={drama.synopsis ?? ''}
             onChange={(e) => setDrama({ ...drama, synopsis: e.target.value })} onBlur={() => void quickSave({ synopsis: drama.synopsis || null })} /></label>
+          <label>Langue de la série (affichée sous l’affiche)<select value={drama.language ?? 'fr'}
+            onChange={(e) => { const language = e.target.value as NonNullable<Drama['language']>; setDrama({ ...drama, language }); void quickSave({ language }); }}>
+            <option value="fr">Français</option><option value="en">Anglais</option><option value="es">Espagnol</option>
+            <option value="zh">Chinois (mandarin)</option><option value="ko">Coréen</option><option value="ja">Japonais</option><option value="ar">Arabe</option>
+          </select></label>
           <GenrePicker value={drama.categories ?? []} onChange={(categories) => { setDrama({ ...drama, categories }); void quickSave({ categories }); }} />
           <label>Affiche (verticale){imgBusy === 'drama-cover' && <small> · envoi…</small>}<input type="file" accept="image/*" disabled={!!imgBusy} onChange={(e) => void img('drama-cover')(e.target.files?.[0])} />
             {drama.cover_url && <img src={drama.cover_url} alt="" className="preview" />}</label>
         </div>
         <details className="more"><summary>Plus d’options</summary>
           <div className="form-grid">
-            <label>Langue de la série<select value={drama.language ?? 'fr'} onChange={(e) => setDrama({ ...drama, language: e.target.value as 'fr' | 'en' | 'ar' | 'ja' })}>
-              <option value="fr">Français</option><option value="en">Anglais</option><option value="ar">Arabe</option><option value="ja">Japonais</option></select></label>
             <label>Version<select value={drama.audio ?? 'VF'} onChange={(e) => setDrama({ ...drama, audio: e.target.value })}>
               <option value="VF">VF (doublée)</option><option value="VOSTFR">VOSTFR</option><option value="VO">VO (version originale)</option></select></label>
             <label>Badge<select value={drama.badge ?? ''} onChange={(e) => setDrama({ ...drama, badge: e.target.value || null })}>

@@ -59,7 +59,7 @@ export default function Faq() {
     { title: 'Compte et aide', items: [
       { q: 'J’ai oublié mon mot de passe', a: ['Sur l’écran de connexion, appuyez sur « Mot de passe oublié ? » : vous recevez un lien par e-mail pour en choisir un nouveau.'] },
       { q: 'Recevoir les nouveaux épisodes', a: ['Dans Notifications, appuyez sur « Activer » pour recevoir les alertes sur votre téléphone, même sans compte.'] },
-      { q: 'Changer de langue ou de devise', a: ['Dans le Profil ou les Paramètres : français, anglais, arabe ou japonais, et la devise : FCFA, euro ou dollar.'] },
+      { q: 'Changer de langue ou de devise', a: ['Dans le Profil ou les Paramètres : français, anglais, espagnol, arabe, chinois, coréen ou japonais, et la devise : FCFA, euro ou dollar.'] },
     ] },
   ];
 
@@ -96,7 +96,7 @@ export default function Faq() {
     { title: 'Account and help', items: [
       { q: 'I forgot my password', a: ['On the sign-in screen, tap “Forgot password?”: you’ll get an email link to choose a new one.'] },
       { q: 'Get new episode alerts', a: ['In Notifications, tap “Turn on” to get alerts on your phone, even without an account.'] },
-      { q: 'Change language or currency', a: ['In Profile or Settings: French, English, Arabic or Japanese, and the currency: FCFA, euro or dollar.'] },
+      { q: 'Change language or currency', a: ['In Profile or Settings: French, English, Spanish, Arabic, Chinese, Korean or Japanese, and the currency: FCFA, euro or dollar.'] },
     ] },
   ];
 
@@ -133,7 +133,7 @@ export default function Faq() {
     { title: 'الحساب والمساعدة', items: [
       { q: 'نسيت كلمة المرور', a: ['في شاشة تسجيل الدخول، المس «نسيت كلمة المرور؟»: ستصلك رسالة برابط لاختيار كلمة جديدة.'] },
       { q: 'تلقي تنبيهات الحلقات الجديدة', a: ['في الإشعارات، المس «تفعيل» لتلقي التنبيهات على هاتفك، حتى بدون حساب.'] },
-      { q: 'تغيير اللغة أو العملة', a: ['في الملف الشخصي أو الإعدادات: الفرنسية أو الإنجليزية أو العربية أو اليابانية، والعملة: الفرنك CFA أو اليورو أو الدولار.'] },
+      { q: 'تغيير اللغة أو العملة', a: ['في الملف الشخصي أو الإعدادات: الفرنسية أو الإنجليزية أو الإسبانية أو العربية أو الصينية أو الكورية أو اليابانية، والعملة: الفرنك CFA أو اليورو أو الدولار.'] },
     ] },
   ];
 
@@ -170,11 +170,123 @@ export default function Faq() {
     { title: 'アカウントとヘルプ', items: [
       { q: 'パスワードを忘れた', a: ['ログイン画面で「パスワードをお忘れですか？」をタップすると、新しいパスワードを設定するリンクがメールで届きます。'] },
       { q: '新エピソードの通知を受け取る', a: ['通知画面で「オンにする」をタップすると、アカウントなしでもスマホで通知を受け取れます。'] },
-      { q: '言語や通貨の変更', a: ['プロフィールまたは設定から：フランス語・英語・アラビア語・日本語、通貨はFCFA・ユーロ・ドル。'] },
+      { q: '言語や通貨の変更', a: ['プロフィールまたは設定から：フランス語・英語・スペイン語・アラビア語・中国語・韓国語・日本語、通貨はFCFA・ユーロ・ドル。'] },
     ] },
   ];
 
-  const sections = { fr: FR, en: EN_, ar: AR_, ja: JA_ }[lang];
+
+  const ES_: { title: string; items: QA[] }[] = [
+    { title: 'Primeros pasos', items: [
+      { q: '¿Qué es Drama Flow?', a: ['Una app de dramas cortos en formato vertical: episodios de pocos minutos y nuevos episodios cada día.'] },
+      { q: '¿Necesito una cuenta para ver?', a: ['No. Los primeros episodios de cada serie son gratis, incluso sin cuenta.', 'Para desbloquear el resto, ganar monedas, hacer misiones, seguir series y guardar tu historial, crea una cuenta gratis con tu correo y una contraseña.'] },
+      { q: '¿Con cuántas monedas empiezo?', a: [`Todos empiezan con ${n.guest} monedas. Al crear una cuenta recibes ${n.signup} más, es decir ${n.welcome} monedas.`] },
+      { q: '¿Sigo conectado?', a: ['Sí. Inicias sesión una vez y tu cuenta queda abierta en el dispositivo hasta que cierres sesión en Ajustes.'] },
+    ] },
+    { title: 'Ver episodios', items: [
+      { q: '¿Cómo desbloqueo un episodio?', a: [
+        `Con anuncios: mira ${n.unlockAds} anuncios y el episodio se desbloquea solo. Disponible para ${n.unlockLimit} episodios al día.`,
+        'Con monedas: normalmente 60 monedas por episodio (el precio se muestra antes de pagar). Un episodio desbloqueado lo es para siempre.',
+        'Con VIP: todos los episodios, sin anuncios.'] },
+      { q: '¿Por qué algunos episodios llevan «VIP»?', a: ['Algunas series y estrenos anticipados son solo para miembros VIP: no se desbloquean con monedas ni anuncios.'] },
+      { q: '¿Puedo seguir donde lo dejé?', a: ['Sí, con una cuenta. «Mi lista» guarda tu historial y el inicio te propone «Seguir viendo».'] },
+    ] },
+    { title: 'Ganar monedas', items: [
+      { q: 'Recompensa diaria', a: [`Recoge tus monedas cada día: ${n.checkin} monedas del día 1 al día ${n.days}, y luego el ciclo vuelve a empezar.`, `Si no te conectas durante ${n.reset} h, vuelves al día 1.`] },
+      { q: 'Anuncios con recompensa', a: [`Mira un anuncio de al menos ${n.adSec} s para ganar ${n.adCoins} monedas, hasta ${n.adLimit} veces cada 24 h.`] },
+      { q: 'Misiones', a: ['En la pestaña Recompensas: misiones diarias (explorar series, leer publicaciones…), recurrentes y únicas.', 'Misión especial: ver 10 temporadas completas da 1000 monedas. Cada episodio debe verse al menos hasta la mitad, sin saltos.'] },
+      { q: 'Invita a tus amigos', a: [`Comparte tu enlace desde el Perfil o Recompensas. Ganas ${n.invite} monedas por cada amigo que cree una cuenta con tu código y confirme su correo.`] },
+      { q: '¿Cómo recibo mis monedas?', a: ['Las monedas de misiones, invitaciones y anuncios no se suman solas: al completar la misión aparece un botón «Recibir». Tócalo para obtenerlas.'] },
+    ] },
+    { title: 'Suscripción VIP', items: [
+      { q: '¿Qué incluye el VIP?', a: ['Todos los episodios publicados, sin anuncios, series VIP, estrenos anticipados, escribir comentarios y descargar los episodios directamente en tu galería.'] },
+      { q: '¿Qué pasa cuando termina el VIP?', a: ['Ya no tienes todo el catálogo, pero conservas los episodios que viste (al menos hasta la mitad) durante tu suscripción. Los episodios desbloqueados con monedas o anuncios lo siguen estando para siempre.'] },
+      { q: '¿Cómo descargo un episodio?', a: ['Solo VIP: durante la reproducción, toca «⋯» y luego «Descargar el episodio». El vídeo llega a tu galería con la marca de agua de Drama Flow. Sin VIP, el botón abre la página de suscripción.'] },
+      { q: '¿Cuáles son los precios?', a: [`VIP 24 h: ${price('sub_daily')} · VIP semanal: ${price('sub_weekly')} · VIP mensual: ${price('sub_monthly')} · VIP anual: ${price('sub_yearly')}.`, 'Los precios se muestran en la moneda de tu país; el pago se hace en FCFA y tu banco convierte si hace falta.'] },
+      { q: '¿Cómo pago?', a: ['Elige un plan en «Hazte VIP» y paga con monedero móvil o tarjeta. El acceso empieza en cuanto se confirma el pago.'] },
+      { q: 'Quitar los anuncios sin suscripción', a: ['La opción «Sin anuncios de por vida», en un solo pago, está en tu monedero.'] },
+    ] },
+    { title: 'Cuenta y ayuda', items: [
+      { q: 'Olvidé mi contraseña', a: ['En la pantalla de inicio de sesión, toca «¿Olvidaste tu contraseña?»: recibirás un correo con un enlace para elegir una nueva.'] },
+      { q: 'Recibir avisos de nuevos episodios', a: ['En Notificaciones, toca «Activar» para recibir los avisos en tu teléfono, incluso sin cuenta.'] },
+      { q: 'Cambiar el idioma o la moneda', a: ['En el Perfil o los Ajustes: francés, inglés, español, árabe, chino, coreano o japonés, y la moneda: FCFA, euro o dólar.'] },
+    ] },
+  ];
+
+  const ZH_: { title: string; items: QA[] }[] = [
+    { title: '入门', items: [
+      { q: 'Drama Flow 是什么？', a: ['一款竖屏短剧应用：每集几分钟，每天都有新剧集。'] },
+      { q: '观看需要账号吗？', a: ['不需要。每部剧的前几集无需账号即可免费观看。', '想解锁后续剧集、赚金币、做任务、追剧并保存观看记录，请用邮箱和密码免费注册。'] },
+      { q: '一开始有多少金币？', a: [`每个人都有 ${n.guest} 金币。注册账号再送 ${n.signup}，共 ${n.welcome} 金币。`] },
+      { q: '会一直保持登录吗？', a: ['会。登录一次后，账号会在该设备上保持登录，直到你在设置中退出。'] },
+    ] },
+    { title: '观看剧集', items: [
+      { q: '如何解锁剧集？', a: [
+        `看广告：看 ${n.unlockAds} 个广告即可自动解锁，每天最多 ${n.unlockLimit} 集。`,
+        '用金币：通常每集 60 金币（付款前会显示价格）。解锁后永久有效。',
+        '开通 VIP：全部剧集，无广告。'] },
+      { q: '为什么有些剧集标着“VIP”？', a: ['部分剧集和抢先看仅限 VIP 会员，不能用金币或广告解锁。'] },
+      { q: '可以接着上次看吗？', a: ['可以，需要账号。“我的片单”会保存观看记录，首页会显示“继续观看”。'] },
+    ] },
+    { title: '赚金币', items: [
+      { q: '每日签到', a: [`每天领取金币：第 1 天到第 ${n.days} 天每天 ${n.checkin} 金币，之后重新开始。`, `${n.reset} 小时未登录会回到第 1 天。`] },
+      { q: '奖励广告', a: [`看一个至少 ${n.adSec} 秒的广告可得 ${n.adCoins} 金币，每 24 小时最多 ${n.adLimit} 次。`] },
+      { q: '任务', a: ['在福利页：每日任务（浏览剧集、阅读动态…）、循环任务和一次性任务。', '特别任务：看完 10 整季可得 1000 金币。每集需不跳过地至少看一半才算。'] },
+      { q: '邀请好友', a: [`在个人资料或福利页分享邀请链接。每位用你的邀请码注册并验证邮箱的好友，你得 ${n.invite} 金币。`] },
+      { q: '金币怎么领取？', a: ['任务、邀请和广告的金币不会自动到账：完成后会出现“领取”按钮，点击即可。'] },
+    ] },
+    { title: '开通 VIP', items: [
+      { q: 'VIP 包含什么？', a: ['全部已上线剧集、无广告、VIP 剧集、抢先看、发表评论，以及将剧集直接下载到相册。'] },
+      { q: 'VIP 到期后会怎样？', a: ['不能再畅看全部剧集，但订阅期间看过（至少一半）的剧集会一直保留。用金币或广告解锁的剧集也永久有效。'] },
+      { q: '如何下载剧集？', a: ['仅限 VIP：播放时点击“⋯”，再点“下载本集”。视频会带 Drama Flow 水印保存到相册。非 VIP 会打开订阅页面。'] },
+      { q: '价格是多少？', a: [`VIP 24 小时：${price('sub_daily')} · VIP 周卡：${price('sub_weekly')} · VIP 月卡：${price('sub_monthly')} · VIP 年卡：${price('sub_yearly')}。`, '价格以你所在国家的货币显示；以 FCFA 付款，必要时由银行换算。'] },
+      { q: '如何付款？', a: ['在“开通 VIP”中选择套餐，用手机钱包或银行卡付款。付款确认后立即生效。'] },
+      { q: '不订阅也能去广告吗？', a: ['钱包里有一次性付款的“终身免广告”选项。'] },
+    ] },
+    { title: '账号与帮助', items: [
+      { q: '忘记密码', a: ['在登录页点击“忘记密码？”，你会收到一封邮件，用其中的链接设置新密码。'] },
+      { q: '接收新剧集提醒', a: ['在通知页点击“开启”，即使没有账号也能在手机上收到提醒。'] },
+      { q: '更改语言或货币', a: ['在个人资料或设置中：法语、英语、西班牙语、阿拉伯语、中文、韩语或日语；货币：FCFA、欧元或美元。'] },
+    ] },
+  ];
+
+  const KO_: { title: string; items: QA[] }[] = [
+    { title: '시작하기', items: [
+      { q: 'Drama Flow란?', a: ['세로형 숏드라마 앱이에요. 한 화에 몇 분, 매일 새 에피소드가 올라와요.'] },
+      { q: '보려면 계정이 필요한가요?', a: ['아니요. 각 시리즈의 처음 몇 화는 계정 없이도 무료예요.', '나머지 잠금 해제, 코인 모으기, 퀘스트, 시리즈 팔로우, 시청 기록 저장을 하려면 이메일과 비밀번호로 무료 계정을 만드세요.'] },
+      { q: '처음에 코인은 얼마나 있나요?', a: [`누구나 ${n.guest}코인으로 시작해요. 계정을 만들면 ${n.signup}코인을 더 받아 ${n.welcome}코인이 돼요.`] },
+      { q: '로그인 상태가 유지되나요?', a: ['네. 한 번 로그인하면 설정에서 로그아웃할 때까지 그 기기에서 계속 로그인돼 있어요.'] },
+    ] },
+    { title: '에피소드 보기', items: [
+      { q: '에피소드는 어떻게 잠금 해제하나요?', a: [
+        `광고로: 광고 ${n.unlockAds}개를 보면 자동으로 잠금 해제돼요. 하루 ${n.unlockLimit}화까지 가능해요.`,
+        '코인으로: 보통 1화에 60코인이에요(결제 전에 가격이 표시돼요). 잠금 해제한 에피소드는 계속 볼 수 있어요.',
+        'VIP로: 모든 에피소드를 광고 없이 볼 수 있어요.'] },
+      { q: '“VIP” 표시가 있는 에피소드는?', a: ['일부 시리즈와 선공개는 VIP 회원 전용이라 코인이나 광고로는 잠금 해제할 수 없어요.'] },
+      { q: '보던 곳부터 이어 볼 수 있나요?', a: ['네, 계정이 있으면 돼요. “내 목록”에 기록이 남고 홈에 “이어 보기”가 표시돼요.'] },
+    ] },
+    { title: '코인 모으기', items: [
+      { q: '출석 체크', a: [`매일 코인을 받으세요: 1일차부터 ${n.days}일차까지 ${n.checkin}코인, 그다음 다시 시작해요.`, `${n.reset}시간 동안 접속하지 않으면 1일차로 돌아가요.`] },
+      { q: '보상형 광고', a: [`${n.adSec}초 이상 광고를 보면 ${n.adCoins}코인, 24시간에 ${n.adLimit}번까지예요.`] },
+      { q: '퀘스트', a: ['리워드 탭에 일일 퀘스트(시리즈 둘러보기, 게시물 읽기…), 반복 퀘스트, 1회성 퀘스트가 있어요.', '스페셜 퀘스트: 시즌 10개를 완주하면 1,000코인. 모든 에피소드를 건너뛰지 않고 절반 이상 봐야 인정돼요.'] },
+      { q: '친구 초대', a: [`프로필이나 리워드에서 초대 링크를 공유하세요. 내 코드로 계정을 만들고 이메일을 인증한 친구 1명당 ${n.invite}코인을 받아요.`] },
+      { q: '코인은 어떻게 받나요?', a: ['퀘스트, 초대, 광고 코인은 자동으로 들어오지 않아요. 완료하면 “받기” 버튼이 나타나니 눌러서 받으세요.'] },
+    ] },
+    { title: 'VIP 구독', items: [
+      { q: 'VIP에는 무엇이 포함되나요?', a: ['공개된 모든 에피소드, 광고 없음, VIP 시리즈, 선공개, 댓글 쓰기, 에피소드를 갤러리에 바로 다운로드.'] },
+      { q: 'VIP가 끝나면 어떻게 되나요?', a: ['전체 카탈로그는 더 이상 볼 수 없지만, 구독 중에 (절반 이상) 본 에피소드는 계속 볼 수 있어요. 코인이나 광고로 잠금 해제한 에피소드도 계속 유지돼요.'] },
+      { q: '에피소드는 어떻게 다운로드하나요?', a: ['VIP 전용: 시청 중 “⋯”를 누르고 “에피소드 다운로드”를 선택하세요. 영상이 Drama Flow 워터마크와 함께 갤러리에 저장돼요. VIP가 아니면 구독 페이지가 열려요.'] },
+      { q: '가격은 얼마인가요?', a: [`VIP 24시간: ${price('sub_daily')} · 주간 VIP: ${price('sub_weekly')} · 월간 VIP: ${price('sub_monthly')} · 연간 VIP: ${price('sub_yearly')}.`, '가격은 거주 국가의 통화로 표시돼요. 결제는 FCFA로 이루어지며 필요하면 은행이 환전해요.'] },
+      { q: '결제는 어떻게 하나요?', a: ['“VIP 되기”에서 요금제를 고르고 모바일 머니나 카드로 결제하세요. 결제가 확인되면 바로 이용할 수 있어요.'] },
+      { q: '구독 없이 광고를 없애려면', a: ['1회 결제로 “평생 광고 제거”를 지갑에서 구매할 수 있어요.'] },
+    ] },
+    { title: '계정 및 도움말', items: [
+      { q: '비밀번호를 잊어버렸어요', a: ['로그인 화면에서 “비밀번호를 잊으셨나요?”를 누르면 새 비밀번호를 정하는 링크가 이메일로 와요.'] },
+      { q: '새 에피소드 알림 받기', a: ['알림 화면에서 “켜기”를 누르면 계정이 없어도 휴대폰으로 알림을 받을 수 있어요.'] },
+      { q: '언어나 통화 바꾸기', a: ['프로필이나 설정에서: 프랑스어, 영어, 스페인어, 아랍어, 중국어, 한국어, 일본어, 통화는 FCFA, 유로, 달러.'] },
+    ] },
+  ];
+
+  const sections = { fr: FR, en: EN_, es: ES_, ar: AR_, zh: ZH_, ko: KO_, ja: JA_ }[lang];
   return (
     <main className="page faq">
       <h1>{t('Aide et questions fréquentes')}</h1>
