@@ -83,10 +83,10 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
   };
 
   return (
-    <div className={`player fit-${fit} ${landscapeVideo ? 'is-landscape' : ''}`}>
+    <div className={`player fit-${landscapeVideo ? 'contain' : fit} ${landscapeVideo ? 'is-landscape' : ''}`}>
       {poster && <div className="player-bg" style={{ backgroundImage: `url(${poster})` }} aria-hidden="true" />}
       <video
-        ref={ref} playsInline poster={poster ?? undefined} controlsList="nodownload nofullscreen" disablePictureInPicture
+        ref={ref} playsInline preload="auto" poster={poster ?? undefined} controlsList="nodownload nofullscreen" disablePictureInPicture
         onContextMenu={(e) => e.preventDefault()} onTimeUpdate={onTime} onClick={onTap ?? toggle}
         onLoadedMetadata={(e) => { setDur(e.currentTarget.duration); setLandscapeVideo(e.currentTarget.videoWidth > e.currentTarget.videoHeight); }}
         onPlay={() => setPaused(false)}

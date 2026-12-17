@@ -46,7 +46,8 @@ export default function Watch() {
   const [ui, setUi] = useState(true);
   const [saved, setSaved] = useState(false);
   const [unlocked, setUnlocked] = useState<Set<string>>(new Set());
-  const [fit, setFit] = useState<'contain' | 'cover'>(() => (pref('df-fit', 'contain') === 'cover' ? 'cover' : 'contain'));
+  // Plein écran par défaut (comme les applis de séries) ; « Ajuster » reste au choix du membre.
+  const [fit, setFit] = useState<'contain' | 'cover'>(() => (pref('df-fit2', 'cover') === 'contain' ? 'contain' : 'cover'));
   const [land, setLand] = useState(false);
   const [autoNext, setAutoNext] = useState(() => pref('df-autonext', '1') === '1');
   const [slide, setSlide] = useState<'' | 'up' | 'down'>('');
@@ -211,7 +212,7 @@ export default function Watch() {
     const idx0 = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx0 > 0) nav(-1); else nav('/');
   };
-  const switchFit = () => { const f = fit === 'cover' ? 'contain' : 'cover'; setFit(f); setPref('df-fit', f); };
+  const switchFit = () => { const f = fit === 'cover' ? 'contain' : 'cover'; setFit(f); setPref('df-fit2', f); };
   const switchAuto = () => { const a = !autoNext; setAutoNext(a); setPref('df-autonext', a ? '1' : '0'); };
   const poster = ep?.thumbnail_url ?? season?.cover_url ?? drama?.cover_url ?? null;
 
@@ -230,7 +231,7 @@ export default function Watch() {
         {state.kind === 'ready' && !prerollDone && <div className="player placeholder" style={poster ? { backgroundImage: `url(${poster})` } : undefined} />}
         {state.kind === 'ready' && prerollDone && state.play.url && (
           <VideoPlayer key={episodeId} src={state.play.url} maxQuality={state.play.max_quality} startAt={state.play.resume_at}
-            poster={poster} fit={ui ? fit : 'contain'} onHalf={countView} controls={ui} onTap={() => setUi(!ui)}
+            poster={poster} fit={fit} onHalf={countView} controls={ui} onTap={() => setUi(!ui)}
             onProgress={(s, c) => session && saveProgress(s, c)} onEnded={onEnded} />
         )}
         {state.kind === 'locked' && (
