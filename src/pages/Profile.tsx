@@ -7,7 +7,7 @@ import { useConfig } from '../hooks/useConfig';
 import { AdBanner } from '../components/AdBanner';
 import { shareInvite } from '../lib/share';
 import { feedbackMail, supportMail } from '../lib/contact';
-import { useLang } from '../lib/i18n';
+import { LANGS, useLang, type Lang } from '../lib/i18n';
 import { Toast } from '../components/Toast';
 
 const PROMO_END = Date.parse('2027-01-10T00:00:00Z');
@@ -33,7 +33,7 @@ export default function Profile() {
     if (!profile) return;
     setMsg(await shareInvite(profile.referral_code));
   };
-  const switchLang = (l: 'fr' | 'en') => {
+  const switchLang = (l: Lang) => {
     setLang(l);
     if (session) void supabase.from('profiles').update({ locale: l }).eq('id', session.user.id).then();
   };
@@ -98,8 +98,7 @@ export default function Profile() {
         <a href={feedbackMail(profile?.id)}>{t('Donner mon avis : axes d’amélioration')}</a>
       </nav>
       <div className="lang-switch" role="group" aria-label={t('Langue')}>
-        <button className={lang === 'fr' ? 'active' : ''} onClick={() => switchLang('fr')}>Français</button>
-        <button className={lang === 'en' ? 'active' : ''} onClick={() => switchLang('en')}>English</button>
+        {LANGS.map((l) => <button key={l.id} className={lang === l.id ? 'active' : ''} onClick={() => switchLang(l.id)}>{l.label}</button>)}
       </div>
     </main>
   );

@@ -4,7 +4,8 @@ import { callFn, errorText, supabase } from '../lib/supabase';
 import { uploadImage } from '../lib/upload';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme, type Theme } from '../hooks/useTheme';
-import { useLang } from '../lib/i18n';
+import { LANGS, useLang, type Lang } from '../lib/i18n';
+import { CURRENCIES, currencyChoice, setCurrency, useCurrency, type Currency } from '../lib/currency';
 import { Toast } from '../components/Toast';
 
 export default function Settings() {
@@ -12,7 +13,9 @@ export default function Settings() {
   const { session, profile, refresh, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
   const { lang, setLang, t } = useLang();
-  const changeLang = (l: 'fr' | 'en') => { setLang(l); if (session) void save({ locale: l }); };
+  const cur = useCurrency();
+  const choice = currencyChoice();
+  const changeLang = (l: Lang) => { setLang(l); if (session) void save({ locale: l }); };
   const [name, setName] = useState(profile?.display_name ?? '');
   const [cats, setCats] = useState<string[]>(profile?.favorite_categories ?? []);
   const [allCats, setAllCats] = useState<string[]>([]);
@@ -44,10 +47,17 @@ export default function Settings() {
       <h1>{t('Paramètres')}</h1>
       <section className="card">
         <h2>{t('Langue')}</h2>
-        <div className="segmented">
-          <button className={lang === 'fr' ? 'active' : ''} onClick={() => changeLang('fr')}>Français</button>
-          <button className={lang === 'en' ? 'active' : ''} onClick={() => changeLang('en')}>English</button>
+        <div className="segmented wrap">
+          {LANGS.map((l) => <button key={l.id} className={lang === l.id ? 'active' : ''} onClick={() => changeLang(l.id)}>{l.label}</button>)}
         </div>
+      </section>
+      <section className="card">
+        <h2>{t('Devise d’affichage des prix')}</h2>
+        <div className="segmented wrap">
+          <button className={choice === 'auto' ? 'active' : ''} onClick={() => setCurrency('auto')}>{t('Automatique')}</button>
+          {CURRENCIES.map((c) => <button key={c.id} className={choice === c.id ? 'active' : ''} onClick={() => setCurrency(c.id as Currency)}>{c.label}</button>)}
+        </div>
+        <p className="muted small">{t('Devise utilisée : {c}. Les paiements sont faits en FCFA ; votre banque convertit si besoin.', { c: CURRENCIES.find((x) => x.id === cur)?.label ?? cur })}</p>
       </section>
       <section className="card">
         <h2>{t('Apparence')}</h2>

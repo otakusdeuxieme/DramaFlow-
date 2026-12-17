@@ -69,11 +69,11 @@ export default function Rewards() {
 
   const QuestRow = ({ q }: { q: Quest }) => (
     <li className="quest">
-      <div><strong>{lang === 'en' && q.title_en ? q.title_en : t(q.title)}{q.target > 1 ? ` (${Math.min(q.progress, q.target)}/${q.target})` : ''}</strong>
+      <div><strong>{lang !== 'fr' && q.title_en && !t(q.title).localeCompare(q.title) ? q.title_en : t(q.title)}{q.target > 1 ? ` (${Math.min(q.progress, q.target)}/${q.target})` : ''}</strong>
         {q.vip_only && <span className="vip-only">VIP</span>}
         <span className="coin">+{q.reward} ●</span>
         {q.period === 'interval' && <small className="desc">{every(q)}</small>}
-        {q.description && <small className="desc">{lang === 'en' && q.description_en ? q.description_en : t(q.description)}</small>}
+        {q.description && <small className="desc">{lang !== 'fr' && q.description_en && t(q.description) === q.description ? q.description_en : t(q.description)}</small>}
         {q.kind === 'seasons_completed' && s.seasons.incomplete.map((x, i) => (
           <span key={i} className="warn-text">{t('{drama} · saison {s} non validée : épisode(s) {list} regardé(s) à moins de la moitié.', { drama: x.drama, s: x.season, list: x.missing.join(', ') })}</span>
         ))}

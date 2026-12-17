@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles/theme.css';
 import { initInstall } from './lib/install';
+import { initCurrency } from './lib/currency';
 
 initInstall();
+initCurrency();
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 

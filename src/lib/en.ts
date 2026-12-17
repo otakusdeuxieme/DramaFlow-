@@ -406,4 +406,8 @@ export const EN: Record<string, string> = {
   "Plein écran, plus rapide, directement depuis votre écran d’accueil.": "Full screen, faster, right from your home screen.",
   "Installer": "Install",
   "Comment ?": "How?",
+  "Devise d’affichage des prix": "Price display currency",
+  "Automatique": "Automatic",
+  "Devise utilisée : {c}. Les paiements sont faits en FCFA ; votre banque convertit si besoin.": "Currency shown: {c}. Payments are made in FCFA; your bank converts if needed.",
+  "Payé {p}": "Charged {p}",
 };

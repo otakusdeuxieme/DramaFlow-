@@ -21,4 +21,5 @@ $Q -f ../supabase/migrations/0013_telechargement_vip.sql >/dev/null
 $Q -f ../supabase/migrations/0014_durcissement.sql >/dev/null
 $Q -f ../supabase/migrations/0015_droits_service_role.sql >/dev/null
 $Q -f ../supabase/migrations/0016_installations_pubs.sql >/dev/null
+$Q -f ../supabase/migrations/0017_langues_devises.sql >/dev/null
 $Q -t -f tests.sql 2>&1 | grep -E "ok -|FAILED|ERROR|TOUS"

@@ -5,7 +5,7 @@ import { useT } from '../lib/i18n';
 
 export const BADGES: Record<string, string> = { tendance: 'Tendance', nouveau: 'Nouvelle', doublee: 'Doublée', exclusif: 'Exclusif', populaire: 'Populaire', top: 'Top 10', abonnes: 'VIP' };
 
-const LANGS: Record<string, string> = { fr: 'Français', en: 'English' };
+const LANGS: Record<string, string> = { fr: 'Français', en: 'English', ar: 'العربية', ja: '日本語' };
 
 export function DramaCard({ d, progress }: { d: Drama; progress?: string }) {
   const t = useT();

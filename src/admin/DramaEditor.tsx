@@ -199,8 +199,8 @@ export default function DramaEditor() {
         </div>
         <details className="more"><summary>Plus d’options</summary>
           <div className="form-grid">
-            <label>Langue de la série<select value={drama.language ?? 'fr'} onChange={(e) => setDrama({ ...drama, language: e.target.value as 'fr' | 'en' })}>
-              <option value="fr">Français (catalogue FR)</option><option value="en">English (catalogue EN)</option></select></label>
+            <label>Langue de la série<select value={drama.language ?? 'fr'} onChange={(e) => setDrama({ ...drama, language: e.target.value as 'fr' | 'en' | 'ar' | 'ja' })}>
+              <option value="fr">Français</option><option value="en">Anglais</option><option value="ar">Arabe</option><option value="ja">Japonais</option></select></label>
             <label>Version<select value={drama.audio ?? 'VF'} onChange={(e) => setDrama({ ...drama, audio: e.target.value })}>
               <option value="VF">VF (doublée)</option><option value="VOSTFR">VOSTFR</option><option value="VO">VO (version originale)</option></select></label>
             <label>Badge<select value={drama.badge ?? ''} onChange={(e) => setDrama({ ...drama, badge: e.target.value || null })}>

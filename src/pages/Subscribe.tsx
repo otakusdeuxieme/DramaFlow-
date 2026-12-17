@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { errorText, rpc, supabase } from '../lib/supabase';
-import { dateFr, fcfa, PLAN_LABEL } from '../lib/format';
+import {dateFr, PLAN_LABEL } from '../lib/format';
 import { priceNow } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
 import { useProducts } from '../hooks/useConfig';
@@ -8,6 +8,7 @@ import { useCheckout } from '../hooks/useCheckout';
 import { PlanCards } from '../components/PlanCards';
 import { useT } from '../lib/i18n';
 import { Toast } from '../components/Toast';
+import { money, useCurrency } from '../lib/currency';
 
 type Gift = { code: string; plan: string; duration_days: number; redeemed_at: string | null };
 const PERKS = ['Tous les épisodes débloqués, sans pièces ni publicités', 'Téléchargement des épisodes directement dans votre galerie',
@@ -16,6 +17,7 @@ const PERKS = ['Tous les épisodes débloqués, sans pièces ni publicités', 'T
 export default function Subscribe() {
   const { session, subscription, isSubscriber, refresh } = useAuth();
   const t = useT();
+  useCurrency();
   const products = useProducts();
   const { buy, busy } = useCheckout();
   const [promo, setPromo] = useState('');
@@ -63,7 +65,7 @@ export default function Subscribe() {
         <div className="packs">
           {products.filter((p) => p.kind === 'gift').map((p) => (
             <button key={p.sku} className="pack" disabled={!!busy} onClick={() => purchase(p.sku)}>
-              <strong>{t(p.label)}</strong><span>{fcfa(priceNow(p))}</span>
+              <strong>{t(p.label)}</strong><span>{money(priceNow(p))}</span>
             </button>
           ))}
         </div>

@@ -10,7 +10,7 @@ export type Subscription = {
 };
 export type Drama = {
   id: string; slug: string; title: string; synopsis: string | null; cover_url: string | null; banner_url: string | null;
-  audio: string; language?: 'fr' | 'en'; categories: string[]; badge: string | null; subscribers_only: boolean; status: string;
+  audio: string; language?: 'fr' | 'en' | 'ar' | 'ja'; categories: string[]; badge: string | null; subscribers_only: boolean; status: string;
   release_at: string | null; total_episodes: number; views_count: number; likes_count: number; follows_count: number;
   trending_score: number; created_at: string;
 };
