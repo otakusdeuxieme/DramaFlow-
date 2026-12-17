@@ -67,8 +67,13 @@ export default function EpisodeEditor() {
       setVmsg(`Vidéo trop lourde (${Math.round(file.size / 1048576)} Mo). Maximum ${maxMb} Mo : compressez-la en 720p avant l’envoi.`);
       return;
     }
-    const seconds = await videoDuration(file);
     const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+    const seconds = await videoDuration(file);
+    // Les téléphones ne lisent que le MP4 (ou MOV/WebM) : un fichier .ts, .mkv, .avi… resterait bloqué sur l’image.
+    if (!['mp4', 'm4v', 'mov', 'webm'].includes(ext) || seconds <= 0) {
+      setVmsg(`Format « .${ext} » illisible sur les téléphones : la vidéo resterait bloquée sur l’image. Envoyez la version .mp4 de cet épisode.`);
+      return;
+    }
     const path = `${d.data!.drama.id}/${episodeId}-${Date.now()}.${ext}`;
     setProgress(0); setVmsg(null);
     try {
@@ -193,7 +198,7 @@ export default function EpisodeEditor() {
       <Panel title="1. Vidéo">
         <p>État : <b>{e.video_status === 'ready' ? `✓ Prête (${duration(e.duration_seconds)})` : e.video_status === 'error' ? 'Erreur, renvoyez la vidéo' : 'Aucune vidéo'}</b></p>
         <label className="upload">{e.video_id ? 'Remplacer la vidéo' : 'Envoyer la vidéo'}
-          <input type="file" accept="video/*" disabled={progress !== null} onChange={(ev) => void uploadVideo(ev.target.files?.[0])} /></label>
+          <input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm" disabled={progress !== null} onChange={(ev) => void uploadVideo(ev.target.files?.[0])} /></label>
         <p className="muted small">MP4 vertical ou horizontal, {config?.video_max_mb ?? 50} Mo maximum (720p conseillé).</p>
         {progress !== null && <div className="upload-progress"><progress max={100} value={progress} />
           <b>{progress} % envoyé</b><small>Restez sur cette page jusqu’à 100 %.</small></div>}
