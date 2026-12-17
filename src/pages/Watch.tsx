@@ -1,3 +1,4 @@
+import { GenreChips } from '../components/GenreChips';
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent, type WheelEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { callFn, errorText, rpc, supabase } from '../lib/supabase';
@@ -293,7 +294,8 @@ export default function Watch() {
                   {sheetTab === 'synopsis' ? (
                     <div className="ep-synopsis">
                       <p>{drama?.synopsis || t('Pas encore de résumé pour cette série.')}</p>
-                      <p className="small muted">{[drama?.audio, drama?.categories.join(', ')].filter(Boolean).join(' · ')}</p>
+                      {drama?.audio && <p className="small muted">{drama.audio}</p>}
+                      <GenreChips genres={drama?.categories ?? []} />
                     </div>
                   ) : (
                     <>

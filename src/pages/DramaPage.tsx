@@ -1,3 +1,4 @@
+import { GenreChips } from '../components/GenreChips';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { errorText, rpc, supabase } from '../lib/supabase';
@@ -75,8 +76,9 @@ export default function DramaPage() {
       </header>
       <section className="drama-info">
         <h1>{drama.title}</h1>
+        <GenreChips genres={drama.categories} />
         {drama.synopsis && <p className="drama-desc">{drama.synopsis}</p>}
-        <p className="small muted">{[drama.audio, drama.categories.join(', '), `▶ ${compact(drama.views_count)}`].filter(Boolean).join(' · ')}</p>
+        <p className="small muted">{[drama.audio, `▶ ${compact(drama.views_count)}`].filter(Boolean).join(' · ')}</p>
         {drama.status === 'upcoming' && (
           <div className="actions">
             <button className="btn-primary" disabled={reserved} onClick={reserve}>

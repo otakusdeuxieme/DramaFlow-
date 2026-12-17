@@ -556,3 +556,16 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 /* Logo DF */
 .login-logo { display: block; width: 104px; height: 104px; margin: 8px auto 4px; filter: drop-shadow(0 6px 18px rgba(255, 45, 68, .35)); }
 .brand-logo { width: 28px; height: 28px; vertical-align: middle; margin-right: 8px; }
+
+/* Genres */
+.genre-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.genre-chip { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border-radius: 8px; background: var(--surface-2, rgba(255,255,255,.08)); color: var(--text); font-size: 14px; text-decoration: none; min-height: 36px; }
+.genre-chip span { opacity: .6; }
+.genre-chip.active { background: var(--accent); color: #fff; }
+.page-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.page-head .back { position: static; flex: none; }
+.page-head h1 { margin: 0; font-size: 22px; }
+.genre-picker { display: flex; flex-direction: column; gap: 8px; }
+.genre-picker .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.genre-picker .row { display: flex; gap: 8px; }
+.genre-picker .row input { flex: 1; }

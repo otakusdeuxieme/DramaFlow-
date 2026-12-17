@@ -1,3 +1,4 @@
+import { GENRES } from '../lib/genres';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { errorText, rpc, supabase } from '../lib/supabase';
@@ -194,6 +195,7 @@ export default function DramaEditor() {
             <option value="upcoming">Bientôt (réservable)</option><option value="archived">Archivée (masquée de l’accueil)</option></select></label>
           <label className="full">Description (affichée sous le titre de la série)<textarea rows={3} value={drama.synopsis ?? ''}
             onChange={(e) => setDrama({ ...drama, synopsis: e.target.value })} onBlur={() => void quickSave({ synopsis: drama.synopsis || null })} /></label>
+          <GenrePicker value={drama.categories ?? []} onChange={(categories) => { setDrama({ ...drama, categories }); void quickSave({ categories }); }} />
           <label>Affiche (verticale){imgBusy === 'drama-cover' && <small> · envoi…</small>}<input type="file" accept="image/*" disabled={!!imgBusy} onChange={(e) => void img('drama-cover')(e.target.files?.[0])} />
             {drama.cover_url && <img src={drama.cover_url} alt="" className="preview" />}</label>
         </div>
@@ -205,8 +207,6 @@ export default function DramaEditor() {
               <option value="VF">VF (doublée)</option><option value="VOSTFR">VOSTFR</option><option value="VO">VO (version originale)</option></select></label>
             <label>Badge<select value={drama.badge ?? ''} onChange={(e) => setDrama({ ...drama, badge: e.target.value || null })}>
               <option value="">Aucun</option>{Object.entries(BADGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-            <label>Catégories (séparées par des virgules)<input value={(drama.categories ?? []).join(', ')}
-              onChange={(e) => setDrama({ ...drama, categories: e.target.value.split(',').map((c) => c.trim()).filter(Boolean) })} /></label>
             <label>Date de sortie (séries « Bientôt »)<input type="datetime-local" value={drama.release_at ? drama.release_at.slice(0, 16) : ''}
               onChange={(e) => setDrama({ ...drama, release_at: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
             <label className="switch"><input type="checkbox" checked={!!drama.subscribers_only}
@@ -309,6 +309,34 @@ export default function DramaEditor() {
           <button className="btn-danger" disabled={typed.trim().toUpperCase() !== 'SUPPRIMER'} onClick={() => void deleteDrama()}>Supprimer définitivement</button>
         </Modal>
       )}
+    </div>
+  );
+}
+
+/** Genres de la série : touches à cocher + ajout libre. Chaque genre devient un filtre cliquable côté membres. */
+function GenrePicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const [extra, setExtra] = useState('');
+  const options = [...new Set([...GENRES, ...value])];
+  const toggle = (g: string) => onChange(value.includes(g) ? value.filter((x) => x !== g) : [...value, g]);
+  const add = () => {
+    const g = extra.trim().replace(/\s+/g, ' ');
+    if (g && !value.some((x) => x.toLowerCase() === g.toLowerCase())) onChange([...value, g.charAt(0).toUpperCase() + g.slice(1)]);
+    setExtra('');
+  };
+  return (
+    <div className="full genre-picker">
+      <span className="label">Genres <small className="muted">(touchez pour cocher ; les membres pourront filtrer par genre)</small></span>
+      <div className="chips">
+        {options.map((g) => (
+          <button type="button" key={g} className={value.includes(g) ? 'chip active' : 'chip'} aria-pressed={value.includes(g)} onClick={() => toggle(g)}>
+            {value.includes(g) ? '✓ ' : ''}{g}</button>
+        ))}
+      </div>
+      <div className="row">
+        <input value={extra} placeholder="Autre genre (ex. : Arts martiaux)" aria-label="Ajouter un genre"
+          onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
+        <button type="button" className="btn-small" onClick={add} disabled={!extra.trim()}>Ajouter</button>
+      </div>
     </div>
   );
 }

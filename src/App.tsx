@@ -15,6 +15,7 @@ import { InstallBanner } from './components/InstallBanner';
 
 const ForYou = lazy(() => import('./pages/ForYou'));
 const Search = lazy(() => import('./pages/Search'));
+const Genre = lazy(() => import('./pages/Genre'));
 const DramaPage = lazy(() => import('./pages/DramaPage'));
 const Watch = lazy(() => import('./pages/Watch'));
 const Rewards = lazy(() => import('./pages/Rewards'));
@@ -92,6 +93,7 @@ function MemberShell() {
           <Route path="/" element={<Home />} />
           <Route path="/pour-vous" element={<ForYou />} />
           <Route path="/recherche" element={<Search />} />
+          <Route path="/genre/:name" element={<Genre />} />
           <Route path="/serie/:slug" element={<DramaPage />} />
           <Route path="/regarder/:episodeId" element={<Watch />} />
           <Route path="/recompenses" element={<Rewards />} />
