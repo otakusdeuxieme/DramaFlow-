@@ -452,4 +452,8 @@ export const AR: Record<string, string> = {
   "Sport": "رياضة",
   "Cuisine": "طبخ",
   "Lifestyle": "أسلوب حياة",
+  "Ne quittez pas cet écran. Votre compte s’active automatiquement dès que l’opérateur confirme.": "لا تغادر هذه الشاشة. يتم تفعيل حسابك تلقائيًا فور تأكيد المشغّل.",
+  "La confirmation prend plus de temps que prévu. Si votre compte a été débité, l’achat sera activé automatiquement : vous n’avez pas besoin de payer à nouveau.": "يستغرق التأكيد وقتًا أطول من المتوقع. إذا تم خصم المبلغ، سيتم تفعيل الشراء تلقائيًا: لا حاجة للدفع مرة أخرى.",
+  "Vérifier maintenant": "تحقق الآن",
+  "Continuer en attendant": "المتابعة أثناء الانتظار",
 };

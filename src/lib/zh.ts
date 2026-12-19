@@ -452,4 +452,8 @@ export const ZH: Record<string, string> = {
   "Sport": "体育",
   "Cuisine": "美食",
   "Lifestyle": "生活方式",
+  "Ne quittez pas cet écran. Votre compte s’active automatiquement dès que l’opérateur confirme.": "请勿离开此页面。运营商确认后，您的账户将自动激活。",
+  "La confirmation prend plus de temps que prévu. Si votre compte a été débité, l’achat sera activé automatiquement : vous n’avez pas besoin de payer à nouveau.": "确认时间比预期长。如果已扣款，购买将自动激活：无需再次付款。",
+  "Vérifier maintenant": "立即检查",
+  "Continuer en attendant": "边等边继续",
 };

@@ -452,4 +452,8 @@ export const ES: Record<string, string> = {
   "Sport": "Deportes",
   "Cuisine": "Cocina",
   "Lifestyle": "Estilo de vida",
+  "Ne quittez pas cet écran. Votre compte s’active automatiquement dès que l’opérateur confirme.": "No salgas de esta pantalla. Tu cuenta se activa automáticamente en cuanto el operador confirme.",
+  "La confirmation prend plus de temps que prévu. Si votre compte a été débité, l’achat sera activé automatiquement : vous n’avez pas besoin de payer à nouveau.": "La confirmación tarda más de lo previsto. Si se te cobró, la compra se activará automáticamente: no necesitas pagar de nuevo.",
+  "Vérifier maintenant": "Comprobar ahora",
+  "Continuer en attendant": "Seguir mientras tanto",
 };

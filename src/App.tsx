@@ -5,6 +5,7 @@ import { LangProvider, useLang } from './lib/i18n';
 import { useTheme } from './hooks/useTheme';
 import { useConfig } from './hooks/useConfig';
 import { AdProvider } from './components/AdProvider';
+import { PaymentLock } from './components/PaymentLock';
 import { TabBar } from './components/TabBar';
 import { RequireAuth } from './components/RequireAuth';
 import { trackVisit } from './lib/visitor';
@@ -111,6 +112,7 @@ function MemberShell() {
         </Routes>
       </Suspense>
       {!hideTabs && <TabBar badge={canClaim} />}
+      <PaymentLock />
     </>
   );
 }

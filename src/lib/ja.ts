@@ -452,4 +452,8 @@ export const JA: Record<string, string> = {
   "Sport": "スポーツ",
   "Cuisine": "料理",
   "Lifestyle": "ライフスタイル",
+  "Ne quittez pas cet écran. Votre compte s’active automatiquement dès que l’opérateur confirme.": "この画面から離れないでください。決済会社の確認後、アカウントは自動で有効になります。",
+  "La confirmation prend plus de temps que prévu. Si votre compte a été débité, l’achat sera activé automatiquement : vous n’avez pas besoin de payer à nouveau.": "確認に時間がかかっています。引き落とし済みの場合、購入は自動で有効になります。再度お支払いいただく必要はありません。",
+  "Vérifier maintenant": "今すぐ確認",
+  "Continuer en attendant": "待ちながら続ける",
 };

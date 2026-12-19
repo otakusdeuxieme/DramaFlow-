@@ -452,4 +452,8 @@ export const KO: Record<string, string> = {
   "Sport": "스포츠",
   "Cuisine": "요리",
   "Lifestyle": "라이프스타일",
+  "Ne quittez pas cet écran. Votre compte s’active automatiquement dès que l’opérateur confirme.": "이 화면을 벗어나지 마세요. 결제사가 확인하면 계정이 자동으로 활성화됩니다.",
+  "La confirmation prend plus de temps que prévu. Si votre compte a été débité, l’achat sera activé automatiquement : vous n’avez pas besoin de payer à nouveau.": "확인이 예상보다 오래 걸립니다. 결제되었다면 구매가 자동으로 활성화되니 다시 결제할 필요가 없습니다.",
+  "Vérifier maintenant": "지금 확인",
+  "Continuer en attendant": "기다리면서 계속",
 };
