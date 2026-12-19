@@ -180,6 +180,8 @@ export default function Watch() {
     if (e.number <= (e.seasons?.free_episodes ?? 0)) return false;
     return unlocked.has(e.id) ? false : 'coins';
   };
+  const feedEp = feed.find((x) => x.id === ep?.id);
+  const adminLock = feedEp ? lockOf(feedEp) : false;
   const openEpisodes = () => {
     setSheetSeason(season?.number ?? 1);
     const n = ep?.number ?? 1;
@@ -262,8 +264,8 @@ export default function Watch() {
         </div>
 
         {/* Super admin : il voit tout pour vérifier les vidéos, mais on lui rappelle ce que voient les membres */}
-        {state.kind === 'ready' && state.play.is_admin && ep && lockOf(ep) && (
-          <div className="admin-preview" role="status">👁 Aperçu admin · {lockOf(ep) === 'vip' ? 'réservé aux VIP' : 'verrouillé pour les membres (VIP, pièces ou pubs)'}</div>
+        {state.kind === 'ready' && state.play.is_admin && adminLock && (
+          <div className="admin-preview" role="status">👁 Aperçu admin · {adminLock === 'vip' ? 'réservé aux VIP' : 'verrouillé pour les membres (VIP, pièces ou pubs)'}</div>
         )}
         <div className="feed-info">
           <b>{t('Épisode {n}', { n: ep?.number ?? '' })}</b>{season && feed.some((x) => (x.seasons?.number ?? 1) > 1) && <span className="muted"> · {season.title}</span>}
