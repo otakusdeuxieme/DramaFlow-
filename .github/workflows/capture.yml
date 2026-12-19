@@ -15,12 +15,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - name: Polices (comme sur Android) et émojis
-        run: sudo apt-get install -y -qq fonts-roboto fonts-noto-color-emoji >/dev/null
+        run: sudo apt-get install -y -qq fonts-roboto fonts-noto-color-emoji fonts-noto-cjk fonts-noto-core >/dev/null
       - name: Captures
         working-directory: tools/capture
         run: |
           npm install --no-audit --no-fund
-          node capture.mjs || true
           node membre.mjs || true
           ls -la out
       - name: Publier sur la branche captures

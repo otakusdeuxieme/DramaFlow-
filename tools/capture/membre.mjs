@@ -63,12 +63,5 @@ await both('notifications', '/notifications');
 await go('/faq'); await tryClick(page.getByText('Comment débloquer un épisode ?'), 500); await tryClick(page.getByText('Comment payer ?'), 500);
 await snap('m-faq', true);
 
-// Paiement : choix du VIP 24 h -> page de paiement Maketou
-await go('/abonnement'); await snap('m-abonnement-ecran');
-await tryClick(page.locator('button.plan-card').first(), 9000);
-await page.waitForLoadState('networkidle').catch(() => undefined); await page.waitForTimeout(4000);
-log.push('url paiement : ' + page.url().replace(/\?.*/, ''));
-await snap('m-paiement'); await snap('m-paiement-page', true);
-
 fs.writeFileSync(`${OUT}/journal-membre.txt`, log.join('\n'));
 await browser.close();
