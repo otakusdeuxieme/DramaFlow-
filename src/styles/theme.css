@@ -580,3 +580,17 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .upload-choices label { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .upload-choices label.disabled { opacity: .5; pointer-events: none; }
 .admin-preview { position: absolute; z-index: 6; left: 50%; top: 64px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 999px; background: rgba(255, 207, 74, .95); color: #1a1300; font-size: 13px; font-weight: 700; text-align: center; pointer-events: none; }
+
+/* Double toucher = j’aime */
+.tap-heart { position: absolute; z-index: 7; transform: translate(-50%, -50%); font-size: 96px; color: #ff2d55; pointer-events: none;
+  text-shadow: 0 6px 24px rgba(0,0,0,.35); animation: tapHeart .9s ease-out forwards; }
+@keyframes tapHeart { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4) rotate(-12deg); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(-6deg); }
+  60% { opacity: 1; transform: translate(-50%, -60%) scale(1) rotate(0); } 100% { opacity: 0; transform: translate(-50%, -110%) scale(.9); } }
+@media (prefers-reduced-motion: reduce) { .tap-heart { animation: none; opacity: 0; } }
+.player-big svg { display: block; }
+
+/* Formats : Dramas / Films / One shot */
+.formats { display: flex; gap: 8px; margin: 14px 0 4px; }
+.formats button { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--border, rgba(255,255,255,.12)); background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 15px; }
+.formats button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fmt-tag { padding: 1px 6px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; margin-right: 6px; }

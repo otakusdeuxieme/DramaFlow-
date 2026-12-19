@@ -3,13 +3,14 @@
 import { admin, asUser, json, preflight, sha256B64Url } from '../_shared/utils.ts';
 
 /** Bunny CDN Token Authentication avec token_path : la signature couvre tout le dossier HLS de la vidéo. */
-async function signedHlsUrl(videoId: string) {
+async function signedHlsUrl(videoId: string, file = 'playlist.m3u8') {
   const host = Deno.env.get('VIDEO_CDN_HOST')!;
-  const key = Deno.env.get('VIDEO_TOKEN_KEY')!;
-  const expires = Math.floor(Date.now() / 1000) + 600;
+  const key = Deno.env.get('VIDEO_TOKEN_KEY') ?? '';
+  const expires = Math.floor(Date.now() / 1000) + 6 * 3600;           // 6 h : assez pour un long film
   const dir = `/${videoId}/`;
+  if (!key) return `https://${host}${dir}${file}`;                  // jeton désactivé chez Bunny
   const token = await sha256B64Url(`${key}${dir}${expires}token_path=${dir}`);
-  return `https://${host}${dir}playlist.m3u8?token=${token}&token_path=${encodeURIComponent(dir)}&expires=${expires}`;
+  return `https://${host}${dir}${file}?token=${token}&token_path=${encodeURIComponent(dir)}&expires=${expires}`;
 }
 
 Deno.serve(async (req) => {
@@ -41,7 +42,8 @@ Deno.serve(async (req) => {
       const { data: d } = await db.storage.from('videos').createSignedUrl(row.download_path, 3600, { download: `${name}.${ext}` });
       if (d?.signedUrl) return json({ download_url: d.signedUrl, name });
     }
-    if (!vid.startsWith('sb:')) return json({ error: 'download_unavailable' }, 409);
+    // Bunny Stream : copie MP4 (option « MP4 fallback » de la bibliothèque), filigranée sur l’appareil
+    if (!vid.startsWith('sb:')) return json({ url: await signedHlsUrl(vid, 'play_720p.mp4'), name, prepare: true });
     const { data: s2 } = await db.storage.from('videos').createSignedUrl(vid.slice(3), 7200);
     return json({ url: s2?.signedUrl, name, prepare: true });
   }

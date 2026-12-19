@@ -20,6 +20,17 @@ const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ??
 const setPref = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* stockage indisponible */ } };
 
 /** Lecture façon application de dramas : plein écran, glisser vers le haut = épisode suivant, enchaînement automatique. */
+// Épisodes déjà vus sur cet appareil (pour ne pas remettre de publicité en revenant en arrière)
+function seenEpisodes(): string[] {
+  try { const v = JSON.parse(localStorage.getItem('df-seen-eps') ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+function markSeen(id: string, list: string[]) {
+  try { localStorage.setItem('df-seen-eps', JSON.stringify([id, ...list.filter((x) => x !== id)].slice(0, 500))); } catch { /* stockage plein */ }
+}
+function newEpisodeCount(): number {
+  try { return Number(localStorage.getItem('df-new-eps') ?? '0') || 0; } catch { return 0; }
+}
+
 export default function Watch() {
   const { episodeId } = useParams();
   const nav = useNavigate();
@@ -102,13 +113,21 @@ export default function Watch() {
     return () => clearTimeout(timer);
   }, [sheet, sheetTab, session]);
 
-  // Publicité avant l’épisode pour les membres gratuits (ignorable après 5 s)
+  // Publicité avant l’épisode pour les membres gratuits : 10 s, une fois tous les 2 nouveaux épisodes.
+  // Un épisode déjà vu (ou déjà commencé) ne déclenche jamais de publicité.
   useEffect(() => {
-    if (state.kind !== 'ready') return;
-    if (!state.play.show_ads) { setPrerollDone(true); return; }
+    if (state.kind !== 'ready' || !episodeId) return;
     if (prerollFor.current === episodeId) return;
-    prerollFor.current = episodeId ?? null;
-    void playAd(5, 'preroll').then(() => setPrerollDone(true));
+    prerollFor.current = episodeId;
+    const seen = seenEpisodes();
+    const already = seen.includes(episodeId) || (state.play.resume_at ?? 0) > 0;
+    if (!already) markSeen(episodeId, seen);
+    if (!state.play.show_ads || already) { setPrerollDone(true); return; }
+    const n = newEpisodeCount() + 1;
+    setPref('df-new-eps', String(n));
+    if (n % 2 !== 0) { setPrerollDone(true); return; }
+    setPrerollDone(false);
+    void playAd(10, 'preroll').then(() => setPrerollDone(true));
   }, [state, episodeId, playAd]);
 
   const go = useCallback((target: FeedEp | null, dir: 'up' | 'down') => {
@@ -147,6 +166,8 @@ export default function Watch() {
     return () => window.removeEventListener('keydown', k);
   }, [go, next, prev, sheet]);
 
+  /** Double toucher : met « j’aime » (ne l’enlève jamais, comme sur les réseaux sociaux). */
+  const likeOnce = () => { if (!liked) void toggleLike(); };
   const toggleLike = async () => {
     if (!session) { nav(`/connexion?next=/regarder/${episodeId}`); return; }
     try { const r = await rpc<{ liked: boolean; likes: number }>('toggle_like', { p_episode: episodeId }); setLiked(r.liked); setLikes(r.likes); }
@@ -233,7 +254,7 @@ export default function Watch() {
         {state.kind === 'ready' && !prerollDone && <div className="player placeholder" style={poster ? { backgroundImage: `url(${poster})` } : undefined} />}
         {state.kind === 'ready' && prerollDone && state.play.url && (
           <VideoPlayer key={episodeId} src={state.play.url} maxQuality={state.play.max_quality} startAt={state.play.resume_at}
-            poster={poster} fit={fit} onHalf={countView} controls={ui} onTap={() => setUi(!ui)}
+            poster={poster} fit={fit} onHalf={countView} controls={ui} onTap={() => setUi(!ui)} onDoubleTap={likeOnce}
             onProgress={(s, c) => session && saveProgress(s, c)} onEnded={onEnded} />
         )}
         {state.kind === 'locked' && (
@@ -268,7 +289,7 @@ export default function Watch() {
           <div className="admin-preview" role="status">👁 Aperçu admin · {adminLock === 'vip' ? 'réservé aux VIP' : 'verrouillé pour les membres (VIP, pièces ou pubs)'}</div>
         )}
         <div className="feed-info">
-          <b>{t('Épisode {n}', { n: ep?.number ?? '' })}</b>{season && feed.some((x) => (x.seasons?.number ?? 1) > 1) && <span className="muted"> · {season.title}</span>}
+          <b>{drama?.format && drama.format !== 'drama' ? drama.title : t('Épisode {n}', { n: ep?.number ?? '' })}</b>{season && feed.some((x) => (x.seasons?.number ?? 1) > 1) && <span className="muted"> · {season.title}</span>}
           <span className="muted"> · ▶ {compact(views)}</span>
           {ep?.synopsis && <p className="clamp-2 small">{ep.synopsis}</p>}
         </div>

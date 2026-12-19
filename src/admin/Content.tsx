@@ -7,8 +7,9 @@ import { ADMIN } from '../lib/adminPath';
 import { removeContent } from './remove';
 import { BADGES } from '../components/DramaCard';
 
-type Row = { id: string; slug: string; title: string; cover_url: string | null; status: string; views_count: number; badge: string | null;
+type Row = { id: string; slug: string; title: string; format: 'drama' | 'film' | 'oneshot'; cover_url: string | null; status: string; views_count: number; badge: string | null;
   likes_count: number; follows_count: number; seasons: number; episodes: number; published: number; comments: number; updated_at: string };
+const FORMAT: Record<string, string> = { drama: 'Drama', film: 'Film', oneshot: 'One shot' };
 const STATUS: Record<string, string> = { draft: 'Brouillon', upcoming: 'Bientôt', published: 'En ligne', archived: 'Archivée' };
 
 /** Liste des séries : ouvrir pour modifier, ou supprimer. */
@@ -17,6 +18,7 @@ export default function Content() {
   const list = useAsync(() => rpc<Row[]>('admin_list_dramas'), []);
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
+  const [format, setFormat] = useState<'drama' | 'film' | 'oneshot'>('drama');
   const [toDelete, setToDelete] = useState<Row | null>(null);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,9 +34,12 @@ export default function Content() {
   const create = async () => {
     try {
       const slug = `${slugify(title)}-${Math.random().toString(36).slice(2, 6)}`;
-      const { data, error } = await supabase.from('dramas').insert({ title: title.trim(), slug }).select('id').single();
+      const { data, error } = await supabase.from('dramas').insert({ title: title.trim(), slug, format }).select('id').single();
       if (error) throw error;
-      await rpc('admin_create_season', { p_drama: data.id, p_title: 'Saison 1', p_planned: 30 });
+      // Drama : 30 épisodes dont 5 gratuits · Film : une seule vidéo, payante par défaut · One shot : une vidéo libre d’accès
+      const rules = format === 'drama' ? { p_title: 'Saison 1', p_planned: 30, p_free: 5 }
+        : format === 'film' ? { p_title: 'Film', p_planned: 1, p_free: 0 } : { p_title: 'Vidéo', p_planned: 1, p_free: 1 };
+      await rpc('admin_create_season', { p_drama: data.id, ...rules });
       nav(`${ADMIN}/contenus/${data.id}`);
     } catch (e) { setMsg(errorText(e)); }
   };
@@ -47,8 +52,12 @@ export default function Content() {
 
   return (
     <div className="admin-page">
-      <header className="admin-head"><h1>Séries et épisodes</h1>
-        <button className="btn-primary" onClick={() => setCreating(true)}>+ Nouvelle série</button></header>
+      <header className="admin-head"><h1>Contenus : dramas, films, one shot</h1>
+        <div className="row-actions">
+          <button className="btn-primary" onClick={() => { setFormat('drama'); setCreating(true); }}>+ Drama</button>
+          <button className="btn-primary" onClick={() => { setFormat('film'); setCreating(true); }}>+ Film</button>
+          <button className="btn-primary" onClick={() => { setFormat('oneshot'); setCreating(true); }}>+ One shot</button>
+        </div></header>
       <Notice msg={msg} onClose={() => setMsg(null)} />
       <Panel title={`${list.data?.length ?? 0} série(s)`} actions={
         <div className="seg">
@@ -63,7 +72,7 @@ export default function Content() {
                 <tr key={d.id}>
                   <td><b>{sort === 'views' ? i + 1 : ''}</b></td>
                   <td><div className="thumb" style={{ backgroundImage: d.cover_url ? `url(${d.cover_url})` : undefined }} /></td>
-                  <td><b>{d.title}</b><br /><small className="muted">{num(d.seasons)} saison(s)</small></td>
+                  <td><b>{d.title}</b><br /><small className="muted"><span className="tag">{FORMAT[d.format] ?? 'Drama'}</span> {d.format === 'drama' || !d.format ? `${num(d.seasons)} saison(s)` : ''}</small></td>
                   <td><b>{num(d.views_count)}</b><br /><small className="muted">♥ {compact(d.likes_count)} · ⭐ {compact(d.follows_count)}</small></td>
                   <td><select value={d.badge ?? ''} onChange={(e) => void setBadge(d, e.target.value)}>
                     <option value="">Aucun</option>{Object.entries(BADGES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
@@ -75,16 +84,23 @@ export default function Content() {
                   </td>
                 </tr>
               ))}
-              {list.data?.length === 0 && <tr><td colSpan={8} className="muted">Aucune série : appuyez sur « + Nouvelle série ».</td></tr>}
+              {list.data?.length === 0 && <tr><td colSpan={8} className="muted">Aucun contenu : appuyez sur « + Drama », « + Film » ou « + One shot ».</td></tr>}
             </tbody>
           </table>
         </div>
       </Panel>
 
       {creating && (
-        <Modal title="Nouvelle série" onClose={() => setCreating(false)}>
+        <Modal title={format === 'drama' ? 'Nouveau drama' : format === 'film' ? 'Nouveau film' : 'Nouvelle vidéo one shot'} onClose={() => setCreating(false)}>
+          <div className="seg">
+            <button className={format === 'drama' ? 'active' : ''} onClick={() => setFormat('drama')}>Drama (épisodes)</button>
+            <button className={format === 'film' ? 'active' : ''} onClick={() => setFormat('film')}>Film long</button>
+            <button className={format === 'oneshot' ? 'active' : ''} onClick={() => setFormat('oneshot')}>One shot</button>
+          </div>
           <label>Titre<input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-          <p className="muted small">La saison 1 (30 épisodes prévus, 5 gratuits) est créée automatiquement ; tout reste modifiable.</p>
+          <p className="muted small">{format === 'drama' ? 'La saison 1 (30 épisodes prévus, 5 gratuits) est créée automatiquement ; tout reste modifiable.'
+            : format === 'film' ? 'Une seule vidéo : le film complet. Par défaut il se débloque avec des pièces, des pubs ou le VIP (prix réglable).'
+            : 'Une seule vidéo de créateur (drôle, éducative…), libre d’accès pour tout le monde, même sans compte.'}</p>
           <button className="btn-primary" disabled={!title.trim()} onClick={create}>Créer</button>
         </Modal>
       )}

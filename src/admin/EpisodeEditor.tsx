@@ -1,3 +1,4 @@
+import { tusUpload, type TusAuth } from '../lib/tus';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { callFn, errorText, rpc, supabase } from '../lib/supabase';
@@ -63,9 +64,11 @@ export default function EpisodeEditor() {
   const [sending, setSending] = useState<string | null>(null);
   const uploadVideo = async (file?: File) => {
     if (!file) return;
-    const maxMb = config?.video_max_mb ?? 50;
+    // Bunny Stream configuré : gros fichiers acceptés (films) et lecture HLS fluide ; sinon stockage Supabase limité.
+    const bunny = (await callFn<{ enabled?: boolean }>('bunny-video', { action: 'config' })).data.enabled === true;
+    const maxMb = bunny ? 8192 : (config?.video_max_mb ?? 50);
     if (file.size > maxMb * 1024 * 1024) {
-      setVmsg(`Vidéo trop lourde (${Math.round(file.size / 1048576)} Mo). Maximum ${maxMb} Mo : compressez-la en 720p avant l’envoi.`);
+      setVmsg(`Vidéo trop lourde (${Math.round(file.size / 1048576)} Mo). Maximum ${maxMb} Mo : compressez-la en 720p avant l’envoi, ou branchez Bunny Stream pour les gros fichiers.`);
       return;
     }
     const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
@@ -78,13 +81,22 @@ export default function EpisodeEditor() {
     const path = `${d.data!.drama.id}/${episodeId}-${Date.now()}.${ext}`;
     setProgress(0); setVmsg(null); setSending(file.name);
     try {
-      await uploadFile('videos', path, file, setProgress);
       const old = d.data?.episode.video_id;
-      await rpc('admin_set_episode_video', { p_episode: episodeId, p_path: path, p_duration: seconds });
+      if (bunny) {
+        const a = await callFn<TusAuth & { error?: string }>('bunny-video', { action: 'create', title: `${d.data!.drama.title} – ${file.name}` });
+        if (!a.ok) throw new Error(`Bunny Stream refuse la création (${a.data.error ?? a.status}).`);
+        await tusUpload(file, a.data, setProgress);
+        await rpc('admin_set_episode_stream', { p_episode: episodeId, p_guid: a.data.guid, p_duration: seconds });
+      } else {
+        await uploadFile('videos', path, file, setProgress);
+        await rpc('admin_set_episode_video', { p_episode: episodeId, p_path: path, p_duration: seconds });
+      }
       if (old?.startsWith('sb:')) await supabase.storage.from('videos').remove([old.slice(3)]);
-      setVmsg('✓ Vidéo enregistrée sur l’épisode. Il ne reste qu’à publier (étape 3).');
+      else if (old) void callFn('bunny-video', { action: 'delete', guids: [old] });
+      setVmsg(bunny ? '✓ Vidéo envoyée sur Bunny Stream. Elle est encodée en quelques minutes (selon sa durée), puis lisible. Il ne reste qu’à publier (étape 3).'
+        : '✓ Vidéo enregistrée sur l’épisode. Il ne reste qu’à publier (étape 3).');
       try { await autoThumb(episodeId!, file, { keepThumb: true }); } catch { /* miniature facultative */ }
-      void prepareDownload(true);
+      if (!bunny) void prepareDownload(true);
       await d.reload();
     } catch (e) {
       setVmsg(e instanceof Error && !/^[a-z_]+$/.test(e.message) ? e.message : errorText(e));

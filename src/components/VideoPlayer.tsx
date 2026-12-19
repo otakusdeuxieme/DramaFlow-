@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import Hls from 'hls.js';
 import { useT } from '../lib/i18n';
 
@@ -13,12 +13,17 @@ type Props = {
   controls?: boolean;
   /** Toucher l’image : par défaut pause/lecture ; sinon action de la page (afficher/masquer l’interface). */
   onTap?: () => void;
+  /** Double toucher sur la vidéo (« j’aime », comme sur les réseaux sociaux). */
+  onDoubleTap?: () => void;
 };
 
 const fmt = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
 
+/** Vrai dès que l’utilisateur a touché l’écran : le son peut alors être joué sans restriction. */
+let soundOk = false;
+
 /** Lecteur plein cadre façon application de dramas : toucher = pause/lecture, barre de progression fine, sans plein écran du navigateur. */
-export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf, controls = true, onTap }: Props) {
+export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf, controls = true, onTap, onDoubleTap }: Props) {
   const t = useT();
   const ref = useRef<HTMLVideoElement>(null);
   const lastSave = useRef(0);
@@ -26,7 +31,9 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
   const watched = useRef(0);                 // secondes réellement regardées (les sauts ne comptent pas)
   const lastT = useRef(0);
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const tapTimer = useRef<number | null>(null);
+  const lastTap = useRef(0);
+  const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
   const [cur, setCur] = useState(0);
   const [dur, setDur] = useState(0);
   const [landscapeVideo, setLandscapeVideo] = useState(false);
@@ -37,8 +44,14 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
     halfSent.current = false; watched.current = 0; lastT.current = startAt;
     let hls: Hls | null = null;
     const start = () => { if (startAt > 0 && startAt < (video.duration || Infinity) - 5) video.currentTime = startAt; };
-    const play = () => video.play().catch(() => {          // lecture avec le son refusée : on relance en muet
-      video.muted = true; setMuted(true); return video.play().catch(() => setPaused(true));
+    // Le son suit le volume du téléphone. Si le navigateur refuse le son avant tout geste,
+    // la vidéo démarre en silence et le son revient tout seul au premier toucher, sans bandeau.
+    video.muted = false;
+    const play = () => video.play().catch(() => {
+      video.muted = true;
+      const unmute = () => { video.muted = false; soundOk = true; };
+      document.addEventListener('pointerdown', unmute, { once: true, capture: true });
+      return video.play().catch(() => setPaused(true));
     });
 
     if (!src.includes('.m3u8')) {
@@ -79,7 +92,27 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
   };
   const toggle = () => {
     const v = ref.current; if (!v) return;
+    if (soundOk) v.muted = false;
     if (v.paused) void v.play(); else v.pause();
+  };
+  /** Un toucher = action simple (afficher/masquer ou pause) ; deux touchers rapprochés = j’aime + cœur. */
+  const onVideoClick = (e: MouseEvent<HTMLVideoElement>) => {
+    soundOk = true; if (ref.current) ref.current.muted = false;
+    const now = Date.now();
+    if (onDoubleTap && now - lastTap.current < 300) {
+      lastTap.current = 0;
+      if (tapTimer.current) { clearTimeout(tapTimer.current); tapTimer.current = null; }
+      const r = e.currentTarget.getBoundingClientRect();
+      const id = now;
+      setHearts((h) => [...h, { id, x: e.clientX - r.left, y: e.clientY - r.top }]);
+      window.setTimeout(() => setHearts((h) => h.filter((x) => x.id !== id)), 900);
+      onDoubleTap();
+      return;
+    }
+    lastTap.current = now;
+    const single = onTap ?? toggle;
+    if (!onDoubleTap) { single(); return; }
+    tapTimer.current = window.setTimeout(() => { tapTimer.current = null; single(); }, 260);
   };
 
   return (
@@ -87,14 +120,18 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
       {poster && <div className="player-bg" style={{ backgroundImage: `url(${poster})` }} aria-hidden="true" />}
       <video
         ref={ref} playsInline preload="auto" poster={poster ?? undefined} controlsList="nodownload nofullscreen" disablePictureInPicture
-        onContextMenu={(e) => e.preventDefault()} onTimeUpdate={onTime} onClick={onTap ?? toggle}
+        onContextMenu={(e) => e.preventDefault()} onTimeUpdate={onTime} onClick={onVideoClick}
         onLoadedMetadata={(e) => { setDur(e.currentTarget.duration); setLandscapeVideo(e.currentTarget.videoWidth > e.currentTarget.videoHeight); }}
         onPlay={() => setPaused(false)}
         onPause={() => { setPaused(true); if (ref.current) onProgress(ref.current.currentTime, false); }}
         onEnded={() => { onProgress(0, true); onEnded(); }}
       />
-      {(paused || (controls && onTap)) && <button className={`player-big ${paused ? '' : 'is-playing'}`} onClick={toggle} aria-label={paused ? t('Lecture') : t('Pause')}>{paused ? '▶' : '❚❚'}</button>}
-      {muted && <button className="player-unmute" onClick={() => { const v = ref.current!; v.muted = false; setMuted(false); }}>🔇 {t('Touchez pour le son')}</button>}
+      {(paused || (controls && onTap)) && <button className={`player-big ${paused ? '' : 'is-playing'}`} onClick={toggle} aria-label={paused ? t('Lecture') : t('Pause')}>
+        {paused
+          ? <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+          : <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /></svg>}
+      </button>}
+      {hearts.map((h) => <span key={h.id} className="tap-heart" style={{ left: h.x, top: h.y }} aria-hidden="true">♥</span>)}
       {controls && <div className="player-bar" onClick={(e) => e.stopPropagation()}>
         <span>{fmt(cur)}</span>
         <input type="range" min={0} max={dur || 0} step={0.1} value={cur} aria-label={t('Position')}

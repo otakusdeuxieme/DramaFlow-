@@ -18,7 +18,7 @@ export function DramaCard({ d, progress }: { d: Drama; progress?: string }) {
       </div>
       <strong className="clamp-2">{d.title}</strong>
       {progress ? <small>{progress}</small> : (
-        <small className="card-meta"><span className="lang-tag">{LANGS[d.language ?? 'fr'] ?? d.language}</span>{d.categories[0] && <span>{d.categories[0]}</span>}</small>
+        <small className="card-meta">{d.format === 'film' && <span className="fmt-tag">{t('Film')}</span>}{d.format === 'oneshot' && <span className="fmt-tag">{t('One shot')}</span>}<span className="lang-tag">{LANGS[d.language ?? 'fr'] ?? d.language}</span>{d.categories[0] && <span>{d.categories[0]}</span>}</small>
       )}
     </Link>
   );
