@@ -21,6 +21,13 @@ const fmt = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String
 
 /** Vrai dès que l’utilisateur a touché l’écran : le son peut alors être joué sans restriction. */
 let soundOk = false;
+/** Une seule vidéo joue à la fois dans toute l’application. */
+let current: HTMLVideoElement | null = null;
+const claim = (v: HTMLVideoElement) => {
+  if (current && current !== v) { current.pause(); }
+  current = v;
+  document.querySelectorAll('video').forEach((o) => { if (o !== v && !o.paused) o.pause(); });
+};
 
 /** Lecteur plein cadre façon application de dramas : toucher = pause/lecture, barre de progression fine, sans plein écran du navigateur. */
 export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf, controls = true, onTap, onDoubleTap }: Props) {
@@ -46,13 +53,19 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
     const start = () => { if (startAt > 0 && startAt < (video.duration || Infinity) - 5) video.currentTime = startAt; };
     // Le son suit le volume du téléphone. Si le navigateur refuse le son avant tout geste,
     // la vidéo démarre en silence et le son revient tout seul au premier toucher, sans bandeau.
+    let dead = false;
     video.muted = false;
-    const play = () => video.play().catch(() => {
-      video.muted = true;
-      const unmute = () => { video.muted = false; soundOk = true; };
-      document.addEventListener('pointerdown', unmute, { once: true, capture: true });
-      return video.play().catch(() => setPaused(true));
-    });
+    const unmute = () => { if (!dead) video.muted = false; soundOk = true; };
+    const play = () => {
+      if (dead) return Promise.resolve();
+      claim(video);
+      return video.play().then(() => { if (dead) video.pause(); }).catch(() => {
+        if (dead) return;
+        video.muted = true;
+        document.addEventListener('pointerdown', unmute, { once: true, capture: true });
+        return video.play().then(() => { if (dead) video.pause(); }).catch(() => { if (!dead) setPaused(true); });
+      });
+    };
 
     if (!src.includes('.m3u8')) {
       video.src = src;
@@ -72,7 +85,15 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
       video.addEventListener('loadedmetadata', start, { once: true });
       void play();
     }
-    return () => { hls?.destroy(); };
+    return () => {
+      // Arrêt net de l’épisode quitté : aucun son ne doit continuer derrière le suivant
+      dead = true;
+      document.removeEventListener('pointerdown', unmute, { capture: true });
+      video.pause(); video.muted = true;
+      hls?.destroy();
+      video.removeAttribute('src'); video.load();
+      if (current === video) current = null;
+    };
   }, [src, maxQuality, startAt]);
 
   const onTime = () => {
@@ -122,7 +143,7 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
         ref={ref} playsInline preload="auto" poster={poster ?? undefined} controlsList="nodownload nofullscreen" disablePictureInPicture
         onContextMenu={(e) => e.preventDefault()} onTimeUpdate={onTime} onClick={onVideoClick}
         onLoadedMetadata={(e) => { setDur(e.currentTarget.duration); setLandscapeVideo(e.currentTarget.videoWidth > e.currentTarget.videoHeight); }}
-        onPlay={() => setPaused(false)}
+        onPlay={(e) => { claim(e.currentTarget); setPaused(false); }}
         onPause={() => { setPaused(true); if (ref.current) onProgress(ref.current.currentTime, false); }}
         onEnded={() => { onProgress(0, true); onEnded(); }}
       />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { callFn, rpc, supabase } from '../lib/supabase';
 import type { Access } from '../lib/types';
 
@@ -9,13 +9,21 @@ export type EpisodeState =
   | { kind: 'login' }
   | { kind: 'error'; reason: string };
 
+const LOADING: EpisodeState = { kind: 'loading' };
+
 /** Charge un épisode : URL signée si autorisé, sinon informations pour l’écran de blocage. */
 export function useEpisode(episodeId: string | undefined) {
-  const [state, setState] = useState<EpisodeState>({ kind: 'loading' });
+  // L’état est rattaché à l’épisode demandé : en défilement rapide, une réponse arrivée en retard
+  // pour un épisode précédent est ignorée (sinon deux vidéos jouaient en même temps).
+  const [tagged, setTagged] = useState<{ id?: string; s: EpisodeState }>({ s: LOADING });
+  const reqId = useRef(0);
+  const state: EpisodeState = tagged.id === episodeId ? tagged.s : LOADING;
 
   const load = useCallback(async () => {
     if (!episodeId) return;
-    setState({ kind: 'loading' });
+    const my = ++reqId.current;
+    const setState = (s: EpisodeState) => { if (my === reqId.current) setTagged({ id: episodeId, s }); };
+    setState(LOADING);
     const r = await callFn<Access & { error?: string }>('playback', { episodeId });
     if (r.ok) setState({ kind: 'ready', play: r.data });
     else if (r.status === 401 || r.data.reason === 'login_required') setState({ kind: 'login' });
