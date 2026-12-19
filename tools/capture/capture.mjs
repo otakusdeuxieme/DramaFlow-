@@ -26,11 +26,14 @@ const page = await ctx.newPage();
 const log = [];
 page.on('console', (m) => { if (m.type() === 'error') log.push(m.text()); });
 
-async function shot(name, path, { full = true, wait = 3500, before } = {}) {
+async function shot(name, path, { wait = 3500 } = {}) {
   await page.goto(SITE + path, { waitUntil: 'networkidle' }).catch(() => undefined);
   await page.waitForTimeout(wait);
-  if (before) await before();
-  await page.screenshot({ path: `${OUT}/${name}.jpg`, type: 'jpeg', quality: 92, fullPage: full });
+  // Écran tel que vu (avec la barre du bas), puis page entière sans la barre fixe (pour le défilement)
+  await page.screenshot({ path: `${OUT}/${name}-ecran.jpg`, type: 'jpeg', quality: 92 });
+  const css = await page.addStyleTag({ content: '.tabbar{display:none!important}' });
+  await page.screenshot({ path: `${OUT}/${name}.jpg`, type: 'jpeg', quality: 92, fullPage: true });
+  await css.evaluate((n) => n.remove());
   log.push(`ok ${name}`);
 }
 
@@ -38,22 +41,32 @@ await shot('home', '/');
 await shot('recherche', '/recherche');
 await shot('genre', '/genre/Vengeance');
 await shot('recompenses', '/recompenses');
-await shot('portefeuille', '/portefeuille');
+await shot('actualites', '/actualites');
+await shot('pourvous', '/pour-vous', { wait: 6000 });
 await shot('abonnement', '/abonnement');
 await shot('faq', '/faq');
 await shot('profil', '/profil');
 await shot('connexion', '/connexion');
 
-// Lecteur : plusieurs instants de l’épisode 1, puis la liste des épisodes
+// Lecteur : passer la publicité d’accueil, puis plusieurs instants de l’épisode 1 et la liste des épisodes
 await page.goto(`${SITE}/regarder/${EP1}`, { waitUntil: 'networkidle' }).catch(() => undefined);
-await page.waitForTimeout(6000);
-for (const [i, w] of [[1, 0], [2, 2500], [3, 2500]]) {
-  await page.waitForTimeout(w);
+await page.waitForTimeout(3000);
+await page.screenshot({ path: `${OUT}/lecteur-pub.jpg`, type: 'jpeg', quality: 92 });
+for (let i = 0; i < 20; i++) {
+  const btn = page.getByText(/Continuer|Passer/).first();
+  if (await btn.count() && await btn.isEnabled().catch(() => false)) { await btn.click().catch(() => undefined); }
+  await page.waitForTimeout(1500);
+  if (!(await page.getByText('Publicité', { exact: true }).count())) break;
+}
+await page.waitForTimeout(5000);
+for (const i of [1, 2, 3]) {
   await page.screenshot({ path: `${OUT}/lecteur${i}.jpg`, type: 'jpeg', quality: 92 });
+  await page.waitForTimeout(3000);
 }
 const eps = page.getByText('Épisodes', { exact: true }).first();
 if (await eps.count()) { await eps.click().catch(() => undefined); await page.waitForTimeout(1500);
   await page.screenshot({ path: `${OUT}/lecteur-episodes.jpg`, type: 'jpeg', quality: 92 }); }
+log.push('ok lecteur');
 
 fs.writeFileSync(`${OUT}/journal.txt`, log.join('\n'));
 await browser.close();

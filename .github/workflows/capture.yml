@@ -14,6 +14,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
+      - name: Polices (comme sur Android) et émojis
+        run: sudo apt-get install -y -qq fonts-roboto fonts-noto-color-emoji >/dev/null
       - name: Captures
         working-directory: tools/capture
         run: |
