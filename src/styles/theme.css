@@ -579,3 +579,4 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .upload-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
 .upload-choices label { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .upload-choices label.disabled { opacity: .5; pointer-events: none; }
+.admin-preview { position: absolute; z-index: 6; left: 50%; top: 64px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 999px; background: rgba(255, 207, 74, .95); color: #1a1300; font-size: 13px; font-weight: 700; text-align: center; pointer-events: none; }

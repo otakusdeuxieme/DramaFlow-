@@ -261,6 +261,10 @@ export default function Watch() {
           <button onClick={share} aria-label={t('Partager')}><i>↗</i><small>{t('Partager')}</small></button>
         </div>
 
+        {/* Super admin : il voit tout pour vérifier les vidéos, mais on lui rappelle ce que voient les membres */}
+        {state.kind === 'ready' && state.play.is_admin && ep && lockOf(ep) && (
+          <div className="admin-preview" role="status">👁 Aperçu admin · {lockOf(ep) === 'vip' ? 'réservé aux VIP' : 'verrouillé pour les membres (VIP, pièces ou pubs)'}</div>
+        )}
         <div className="feed-info">
           <b>{t('Épisode {n}', { n: ep?.number ?? '' })}</b>{season && feed.some((x) => (x.seasons?.number ?? 1) > 1) && <span className="muted"> · {season.title}</span>}
           <span className="muted"> · ▶ {compact(views)}</span>
