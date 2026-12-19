@@ -601,3 +601,17 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .pay-lock-card { max-width: 380px; width: 100%; text-align: center; display: grid; gap: 14px; justify-items: center; }
 .pay-lock-card h2 { margin: 6px 0 0; }
 .pay-lock-card button { width: 100%; }
+
+/* Admin : espace de stockage et choix de l’hébergement vidéo */
+.storage-meter { display: grid; gap: 6px; margin: 8px 0 12px; }
+.storage-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; justify-content: space-between; }
+.storage-bar { height: 10px; border-radius: 6px; background: var(--border); overflow: hidden; }
+.storage-bar i { display: block; height: 100%; background: #2fbf71; border-radius: 6px; }
+.storage-meter.warn .storage-bar i { background: #f0a020; }
+.storage-meter.bad .storage-bar i { background: #e5484d; }
+.host-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.host-choice button { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--border);
+  background: transparent; color: inherit; }
+.host-choice button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.host-choice button:disabled { opacity: .5; }
+.host-choice small { opacity: .75; }

@@ -29,4 +29,6 @@ $Q -f ../supabase/migrations/0023_langues_es_zh_ko.sql >/dev/null
 $Q -f ../supabase/migrations/0024_droits_visiteurs.sql >/dev/null
 $Q -f ../supabase/migrations/0025_formats.sql >/dev/null
 $Q -f ../supabase/migrations/0026_bunny_stream.sql >/dev/null
+$Q -f ../supabase/migrations/0027_droits_serveur.sql >/dev/null
+$Q -f ../supabase/migrations/0028_espace_stockage.sql >/dev/null
 $Q -t -f tests.sql 2>&1 | grep -E "ok -|FAILED|ERROR|TOUS"

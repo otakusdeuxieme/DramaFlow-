@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { rpc } from '../lib/supabase';
 import { addDays, compact, dateFr, fcfa, isoDay, num, PLAN_LABEL } from '../lib/format';
 import { downloadCsv, Panel, Stat, TimeChart, useAsync } from './ui';
+import { StorageMeter, useStorage } from './StorageMeter';
 import { ADMIN } from '../lib/adminPath';
 
 type Overview = {
@@ -46,6 +47,7 @@ export default function Dashboard() {
   const [range, setRange] = useState<(typeof RANGES)[number]['id']>('30d');
   const [metric, setMetric] = useState<keyof Row>('revenue_fcfa');
   const ov = useAsync(() => rpc<Overview>('admin_overview'), []);
+  const store = useStorage();
   const inst = useAsync(() => rpc<{ total: number; today: number; last_7d: number; members: number; by_platform: Record<string, number> }>('admin_install_stats'), []);
   const r = RANGES.find((x) => x.id === range)!;
   const from = r.days < 0 ? (ov.data?.created_on ?? isoDay(addDays(new Date(), -29))) : isoDay(addDays(new Date(), -r.days));
@@ -66,7 +68,7 @@ export default function Dashboard() {
     <div className="admin-page">
       <header className="admin-head">
         <h1>Tableau de bord</h1>
-        <button className="btn-small" onClick={() => { void ov.reload(); void series.reload(); void inst.reload(); }}>Actualiser</button>
+        <button className="btn-small" onClick={() => { void ov.reload(); void series.reload(); void inst.reload(); void store.reload(); }}>Actualiser</button>
       </header>
       {ov.error && <p className="error">{ov.error}</p>}
       {o && (
@@ -92,6 +94,7 @@ export default function Dashboard() {
             <Stat label="Signalements" value={<Link to={`${ADMIN}/moderation`}>{num(o.pending_reports)}</Link>} tone={o.pending_reports ? 'warn' : undefined} />
           </div>
           <p className="muted small">Plateforme créée le {dateFr(o.created_on)}.</p>
+          <Panel title="Stockage"><StorageMeter data={store.data} /></Panel>
         </>
       )}
 

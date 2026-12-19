@@ -11,6 +11,7 @@ import { ADMIN } from '../lib/adminPath';
 import { CONFIRM, removeContent } from './remove';
 import { autoThumb } from '../lib/thumb';
 import { burnWatermark } from '../lib/watermark';
+import { mo, StorageMeter, useStorage } from './StorageMeter';
 
 type E = { id: string; number: number; title: string | null; synopsis: string | null; thumbnail_url: string | null;
   video_id: string | null; video_status: string; duration_seconds: number | null; coin_price: number; publish_at: string | null;
@@ -46,6 +47,16 @@ export default function EpisodeEditor() {
   const [imgBusy, setImgBusy] = useState(false);
   const [prep, setPrep] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  // Hébergement de la vidéo : Bunny Stream (gros fichiers, lecture fluide) ou stockage Supabase (forfait limité)
+  const [bunnyOn, setBunnyOn] = useState<boolean | null>(null);
+  const [host, setHost] = useState<'bunny' | 'supabase'>(() => (localStorage.getItem('df-admin-host') === 'supabase' ? 'supabase' : 'bunny'));
+  const storage = useStorage();
+  useEffect(() => {
+    void callFn<{ enabled?: boolean }>('bunny-video', { action: 'config' }).then((r) => setBunnyOn(r.data.enabled === true));
+  }, []);
+  const pickHost = (h: 'bunny' | 'supabase') => { setHost(h); try { localStorage.setItem('df-admin-host', h); } catch { /* ignoré */ } };
+  const toBunny = bunnyOn === true && host === 'bunny';
+  const supaMax = config?.video_max_mb ?? 50;
 
   useEffect(() => { if (d.data) { setForm(d.data.episode); setSchedule(toLocal(d.data.episode.publish_at)); setPreview(null); } }, [d.data]);
 
@@ -64,11 +75,17 @@ export default function EpisodeEditor() {
   const [sending, setSending] = useState<string | null>(null);
   const uploadVideo = async (file?: File) => {
     if (!file) return;
-    // Bunny Stream configuré : gros fichiers acceptés (films) et lecture HLS fluide ; sinon stockage Supabase limité.
-    const bunny = (await callFn<{ enabled?: boolean }>('bunny-video', { action: 'config' })).data.enabled === true;
-    const maxMb = bunny ? 8192 : (config?.video_max_mb ?? 50);
+    // Bunny Stream : gros fichiers acceptés (films) et lecture HLS fluide ; Supabase : fichiers légers, forfait limité.
+    const bunny = toBunny;
+    const maxMb = bunny ? 8192 : supaMax;
     if (file.size > maxMb * 1024 * 1024) {
-      setVmsg(`Vidéo trop lourde (${Math.round(file.size / 1048576)} Mo). Maximum ${maxMb} Mo : compressez-la en 720p avant l’envoi, ou branchez Bunny Stream pour les gros fichiers.`);
+      setVmsg(bunny ? `Vidéo trop lourde (${Math.round(file.size / 1048576)} Mo). Maximum ${maxMb} Mo.`
+        : `Vidéo trop lourde pour Supabase (${Math.round(file.size / 1048576)} Mo, maximum ${maxMb} Mo). ${bunnyOn ? 'Choisissez « Bunny Stream » ci-dessus.' : 'Compressez-la en 720p avant l’envoi.'}`);
+      return;
+    }
+    const left = storage.data ? storage.data.quota_bytes - storage.data.used_bytes : Infinity;
+    if (!bunny && file.size > left) {
+      setVmsg(`Espace Supabase insuffisant : il reste ${mo(Math.max(0, left))} pour une vidéo de ${mo(file.size)}. ${bunnyOn ? 'Choisissez « Bunny Stream » ci-dessus.' : 'Supprimez d’anciennes vidéos ou branchez Bunny Stream.'}`);
       return;
     }
     const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
@@ -97,7 +114,7 @@ export default function EpisodeEditor() {
         : '✓ Vidéo enregistrée sur l’épisode. Il ne reste qu’à publier (étape 3).');
       try { await autoThumb(episodeId!, file, { keepThumb: true }); } catch { /* miniature facultative */ }
       if (!bunny) void prepareDownload(true);
-      await d.reload();
+      await d.reload(); void storage.reload();
     } catch (e) {
       setVmsg(e instanceof Error && !/^[a-z_]+$/.test(e.message) ? e.message : errorText(e));
     } finally { setProgress(null); setSending(null); }
@@ -141,7 +158,8 @@ export default function EpisodeEditor() {
       const r = await callFn<{ url?: string }>('playback', { episodeId: ep.id });
       if (!r.ok || !r.data.url) throw new Error('Vidéo introuvable.');
       const { blob, ext } = await burnWatermark(r.data.url, (p) => setPrep(p.total ? Math.round((p.done / p.total) * 100) : 0));
-      if (blob.size > (config?.video_max_mb ?? 50) * 1048576) return;    // trop lourde pour le stockage : faite sur l’appareil du VIP
+      if (blob.size > supaMax * 1048576) return;    // trop lourde pour le stockage : faite sur l’appareil du VIP
+      if (storage.data && blob.size > storage.data.quota_bytes - storage.data.used_bytes) return;   // espace Supabase insuffisant
       const path = `downloads/${ep.id}-${Date.now()}.${ext}`;
       await uploadFile('videos', path, new File([blob], `episode.${ext}`, { type: blob.type }), (pc) => setPrep(100 + pc));
       const old = (ep as { download_path?: string | null }).download_path;
@@ -210,7 +228,17 @@ export default function EpisodeEditor() {
 
       <Panel title="1. Vidéo">
         <p>État : <b>{e.video_status === 'ready' ? `✓ Prête (${duration(e.duration_seconds)})` : e.video_status === 'error' ? 'Erreur, renvoyez la vidéo' : 'Aucune vidéo'}</b></p>
+        {e.video_id && <p className="muted small">Hébergée sur : <b>{e.video_id.startsWith('sb:') ? 'Supabase' : 'Bunny Stream'}</b></p>}
         <p className="small"><b>{e.video_id ? 'Remplacer la vidéo' : 'Envoyer la vidéo'}</b></p>
+        <div className="host-choice" role="radiogroup" aria-label="Hébergement de la vidéo">
+          <button type="button" role="radio" aria-checked={toBunny} disabled={progress !== null || bunnyOn !== true}
+            className={toBunny ? 'active' : ''} onClick={() => pickHost('bunny')}>
+            <b>Bunny Stream</b><small>{bunnyOn === false ? 'Non configuré' : 'Jusqu’à 8 Go · lecture la plus fluide'}</small></button>
+          <button type="button" role="radio" aria-checked={!toBunny} disabled={progress !== null}
+            className={!toBunny ? 'active' : ''} onClick={() => pickHost('supabase')}>
+            <b>Supabase</b><small>{supaMax} Mo max · {storage.data ? `${mo(Math.max(0, storage.data.quota_bytes - storage.data.used_bytes))} restants` : '…'}</small></button>
+        </div>
+        {!toBunny && <StorageMeter data={storage.data} compact />}
         <div className="upload-choices">
           {/* Galerie : ouvre l’album photos/vidéos du téléphone */}
           <label className={progress !== null ? 'btn-small ghost disabled' : 'btn-small ghost'}>🖼️ Depuis la galerie
@@ -220,7 +248,7 @@ export default function EpisodeEditor() {
             <input type="file" hidden disabled={progress !== null} onChange={(ev) => { void uploadVideo(ev.target.files?.[0]); ev.target.value = ''; }} /></label>
         </div>
         {sending && <p className="small">Fichier : <b>{sending}</b></p>}
-        <p className="muted small">MP4 vertical ou horizontal, {config?.video_max_mb ?? 50} Mo maximum (720p conseillé).</p>
+        <p className="muted small">MP4 vertical ou horizontal, {toBunny ? '8 Go maximum' : `${supaMax} Mo maximum (720p conseillé)`}.</p>
         {progress !== null && <div className="upload-progress"><progress max={100} value={progress} />
           <b>{progress} % envoyé</b><small>Restez sur cette page jusqu’à 100 %.</small></div>}
         {vmsg && <p className={vmsg.startsWith('✓') ? 'notice' : 'error'} role="status">{vmsg}</p>}

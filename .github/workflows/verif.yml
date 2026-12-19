@@ -1,0 +1,39 @@
+# Vérification complète du code : types du site (TypeScript strict) et des Edge Functions (Deno).
+# Le rapport est publié sur la branche « verification » (fichier rapport.txt).
+name: Verification du code
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'supabase/functions/**', '.github/workflows/verif.yml', 'tsconfig*.json', 'package.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: Site (tsc -b + build)
+        run: |
+          npm install --no-audit --no-fund > /tmp/npm.txt 2>&1 || true
+          { echo "== SITE : npm run build =="; npm run build 2>&1 | grep -v "^dist/" ; echo "code: ${PIPESTATUS[0]}"; } > /tmp/site.txt
+      - name: Edge Functions (deno check)
+        run: |
+          : > /tmp/fn.txt
+          for f in supabase/functions/*/index.ts; do
+            out=$(deno check --quiet "$f" 2>&1) && echo "ok   $f" >> /tmp/fn.txt || { echo "ERREUR $f" >> /tmp/fn.txt; echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | head -60 >> /tmp/fn.txt; }
+          done
+      - name: Publier le rapport
+        run: |
+          { echo "Commit : $GITHUB_SHA"; date -u; echo; cat /tmp/site.txt; echo; echo "== EDGE FUNCTIONS =="; cat /tmp/fn.txt; } > /tmp/rapport.txt
+          cat /tmp/rapport.txt
+          git config user.name "Drama Flow"; git config user.email "dev@dramaflow.local"
+          git checkout --orphan verification
+          git rm -rf --cached . >/dev/null
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/rapport.txt rapport.txt
+          git add rapport.txt && git commit -m "Vérification $(date -u +%FT%TZ)" && git push -f origin verification
