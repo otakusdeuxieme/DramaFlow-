@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 
-const SITE = 'https://mighty-seagreen-hyena-00.hostingersite.com';
+const SITE = 'https://dramaflowbf.cc';
 const EMAIL = 'demo-video@dramaflow.app';
 const PASS = '0Jefk9IqnchUB8DuMgCpR-Rz'; // compte jetable, supprimé juste après
 const EP1 = '66b095e4-dbab-4c11-b0a7-30dbccdc728d';

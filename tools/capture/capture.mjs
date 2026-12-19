@@ -4,7 +4,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 
-const SITE = 'https://mighty-seagreen-hyena-00.hostingersite.com';
+const SITE = 'https://dramaflowbf.cc';
 const EP1 = '66b095e4-dbab-4c11-b0a7-30dbccdc728d';
 const OUT = 'out';
 fs.mkdirSync(OUT, { recursive: true });
