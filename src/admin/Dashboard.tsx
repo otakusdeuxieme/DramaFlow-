@@ -4,6 +4,7 @@ import { rpc } from '../lib/supabase';
 import { addDays, compact, dateFr, fcfa, isoDay, num, PLAN_LABEL } from '../lib/format';
 import { downloadCsv, Panel, Stat, TimeChart, useAsync } from './ui';
 import { StorageMeter, useStorage } from './StorageMeter';
+import { net, useFeePct } from './fees';
 import { ADMIN } from '../lib/adminPath';
 
 type Overview = {
@@ -48,6 +49,7 @@ export default function Dashboard() {
   const [metric, setMetric] = useState<keyof Row>('revenue_fcfa');
   const ov = useAsync(() => rpc<Overview>('admin_overview'), []);
   const store = useStorage();
+  const fee = useFeePct();
   const inst = useAsync(() => rpc<{ total: number; today: number; last_7d: number; members: number; by_platform: Record<string, number> }>('admin_install_stats'), []);
   const r = RANGES.find((x) => x.id === range)!;
   const from = r.days < 0 ? (ov.data?.created_on ?? isoDay(addDays(new Date(), -29))) : isoDay(addDays(new Date(), -r.days));
@@ -75,8 +77,10 @@ export default function Dashboard() {
         <>
           <div className="stats">
             <Stat label="Recettes aujourd’hui" value={fcfa(o.revenue_today)} sub={delta(t?.revenue_fcfa, y?.revenue_fcfa)} tone="good" />
-            <Stat label="Recettes du mois" value={fcfa(o.revenue_month)} />
-            <Stat label="Recettes depuis la création" value={fcfa(o.revenue_total)} sub={`${num(o.orders_total)} transactions`} />
+            <Stat label="Recettes du mois" value={fcfa(o.revenue_month)} sub={`Net après frais Maketou (${fee} %) : ${fcfa(net(o.revenue_month, fee))}`} />
+            <Stat label="Recettes depuis la création" value={fcfa(o.revenue_total)} sub={`${num(o.orders_total)} transactions · net ${fcfa(net(o.revenue_total, fee))}`} />
+            <Stat label="Recettes nettes (après frais Maketou)" value={fcfa(net(o.revenue_total, fee))} tone="good"
+              sub={`Aujourd’hui ${fcfa(net(o.revenue_today, fee))} · commission ${fee} % : ${fcfa((o.revenue_total ?? 0) - net(o.revenue_total, fee))}`} />
             <Stat label="En ligne maintenant" value={num(o.online_visitors)} sub={`dont ${num(o.online_members)} membres connectés`} />
             <Stat label="Visiteurs aujourd’hui" value={num(t?.visitors)} sub={delta(t?.visitors, y?.visitors)} />
             <Stat label="Membres connectés aujourd’hui" value={num(t?.active_users)} />

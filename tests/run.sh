@@ -32,4 +32,5 @@ $Q -f ../supabase/migrations/0026_bunny_stream.sql >/dev/null
 $Q -f ../supabase/migrations/0027_droits_serveur.sql >/dev/null
 $Q -f ../supabase/migrations/0028_espace_stockage.sql >/dev/null
 $Q -f ../supabase/migrations/0029_paiement_tardif.sql >/dev/null
+$Q -f ../supabase/migrations/0030_frais_paiement.sql >/dev/null
 $Q -t -f tests.sql 2>&1 | grep -E "ok -|FAILED|ERROR|TOUS"

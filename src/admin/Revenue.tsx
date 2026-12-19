@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { rpc } from '../lib/supabase';
 import { addDays, compact, dateFr, fcfa, isoDay, num, timeFr, dateTimeFr } from '../lib/format';
 import { downloadCsv, Pager, Panel, Stat, TimeChart, useAsync } from './ui';
+import { net, useFeePct } from './fees';
 import { ADMIN } from '../lib/adminPath';
 
 type Tx = { id: string; paid_at: string; user_id: string | null; email: string | null; name: string | null; product: string;
@@ -16,6 +17,7 @@ export default function Revenue() {
   const [params, setParams] = useSearchParams();
   const day = params.get('jour') ?? isoDay(new Date());
   const setDay = (d: string) => setParams({ jour: d });
+  const fee = useFeePct();
   const detail = useAsync(() => rpc<Day>('admin_revenue_day', { p_day: day }), [day]);
   const last30 = useAsync(() => rpc<{ period: string; revenue_fcfa: number }[]>('admin_stats_series',
     { p_granularity: 'day', p_from: isoDay(addDays(new Date(day), -29)), p_to: day }), [day]);
@@ -41,6 +43,7 @@ export default function Revenue() {
       {d && (
         <div className="stats">
           <Stat label={`Total du ${dateFr(d.day)}`} value={fcfa(d.total_fcfa)} tone="good" />
+          <Stat label="Net après frais Maketou" value={fcfa(net(d.total_fcfa, fee))} sub={`Commission ${fee} % : ${fcfa(d.total_fcfa - net(d.total_fcfa, fee))}`} />
           <Stat label="Transactions" value={num(d.count)} />
           <Stat label="Comptes payeurs" value={num(d.buyers)} />
           <Stat label="Panier moyen" value={fcfa(d.count ? Math.round(d.total_fcfa / d.count) : 0)} />
@@ -68,7 +71,7 @@ export default function Revenue() {
                 ))}
                 {d.transactions.length === 0 && <tr><td colSpan={6} className="muted">Aucune transaction ce jour.</td></tr>}
               </tbody>
-              {d.count > 0 && <tfoot><tr><td colSpan={3}>Cumul de la journée</td><td colSpan={3}><b>{fcfa(d.total_fcfa)}</b></td></tr></tfoot>}
+              {d.count > 0 && <tfoot><tr><td colSpan={3}>Cumul de la journée</td><td colSpan={3}><b>{fcfa(d.total_fcfa)}</b> <small className="muted">· net {fcfa(net(d.total_fcfa, fee))}</small></td></tr></tfoot>}
             </table>
           </div>
         </Panel>
@@ -82,7 +85,7 @@ export default function Revenue() {
           <input placeholder="E-mail, nom, n° de commande" value={search} onChange={(e) => { setSearch(e.target.value); setOffset(0); }} />
           <button className="btn-small ghost" onClick={() => all.data && downloadCsv('commandes.csv', all.data.rows)}>Export CSV</button>
         </>}>
-        {all.data && <p className="muted small">{num(all.data.total)} commandes · {fcfa(all.data.sum_fcfa)} encaissés</p>}
+        {all.data && <p className="muted small">{num(all.data.total)} commandes · {fcfa(all.data.sum_fcfa)} encaissés · {fcfa(net(all.data.sum_fcfa, fee))} nets après frais Maketou ({fee} %)</p>}
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>Date</th><th>Compte</th><th>Produit</th><th>Montant</th><th>Statut</th></tr></thead>
