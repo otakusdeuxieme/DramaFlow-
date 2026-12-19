@@ -4,12 +4,33 @@
 //  · create : crée la vidéo chez Bunny et renvoie une autorisation d’envoi direct (TUS) depuis le navigateur
 //  · status : état de l’encodage
 //  · delete : supprime des vidéos de la bibliothèque
-import { json, preflight, requireSuperAdmin, sha256Hex } from '../_shared/utils.ts';
+import { admin, json, preflight, requireSuperAdmin, safeEqual, sha256Hex } from '../_shared/utils.ts';
 
 const API = 'https://video.bunnycdn.com/library';
 
 Deno.serve(async (req) => {
   const pre = preflight(req); if (pre) return pre;
+
+  // Contrôle technique (tâches planifiées / maintenance) : vérifie la configuration sans jamais renvoyer les clés
+  const given = req.headers.get('x-cron-secret') ?? '';
+  if (given.length >= 32) {
+    const env = Deno.env.get('CRON_SECRET') ?? '';
+    const ok = (env && safeEqual(given, env)) || (await admin().rpc('check_cron_secret', { p_secret: given })).data === true;
+    if (!ok) return json({ error: 'forbidden' }, 403);
+    const lib = Deno.env.get('BUNNY_LIBRARY_ID') ?? '', key = Deno.env.get('BUNNY_API_KEY') ?? '';
+    const host = Deno.env.get('VIDEO_CDN_HOST') ?? '';
+    const out: Record<string, unknown> = { library_id_set: !!lib, api_key_set: !!key, cdn_host_set: !!host,
+      cdn_host_format: /^[a-z0-9-]+\.b-cdn\.net$/i.test(host) ? 'ok' : (host ? 'inattendu' : 'absent'),
+      token_key_set: !!Deno.env.get('VIDEO_TOKEN_KEY') };
+    if (lib && key) {
+      const r = await fetch(`${API}/${lib}/videos?page=1&itemsPerPage=1`, { headers: { AccessKey: key, Accept: 'application/json' } });
+      out.api_status = r.status;
+      if (r.ok) out.videos = (await r.json()).totalItems;
+    }
+    if (host) { const c = await fetch(`https://${host}/`).catch(() => null); out.cdn_status = c?.status ?? 'injoignable'; }
+    return json(out);
+  }
+
   const auth = await requireSuperAdmin(req);
   if (!auth.ok) return auth.response;
   const lib = Deno.env.get('BUNNY_LIBRARY_ID') ?? '';
