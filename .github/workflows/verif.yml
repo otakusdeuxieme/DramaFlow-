@@ -20,12 +20,12 @@ jobs:
       - name: Site (tsc -b + build)
         run: |
           npm install --no-audit --no-fund > /tmp/npm.txt 2>&1 || true
-          { echo "== SITE : npm run build =="; npm run build 2>&1 | grep -v "^dist/" ; echo "code: ${PIPESTATUS[0]}"; } > /tmp/site.txt
+          { echo "== SITE : npm run build =="; NO_COLOR=1 FORCE_COLOR=0 npm run build 2>&1 | grep -v "dist/" ; echo "code: ${PIPESTATUS[0]}"; } > /tmp/site.txt
       - name: Edge Functions (deno check)
         run: |
           : > /tmp/fn.txt
           for f in supabase/functions/*/index.ts; do
-            out=$(deno check --quiet "$f" 2>&1) && echo "ok   $f" >> /tmp/fn.txt || { echo "ERREUR $f" >> /tmp/fn.txt; echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | head -60 >> /tmp/fn.txt; }
+            out=$(deno check --quiet --node-modules-dir=auto "$f" 2>&1) && echo "ok   $f" >> /tmp/fn.txt || { echo "ERREUR $f" >> /tmp/fn.txt; echo "$out" | sed 's/\x1b\[[0-9;]*m//g' | head -60 >> /tmp/fn.txt; }
           done
       - name: Publier le rapport
         run: |

@@ -248,7 +248,8 @@ select create_order('sub_monthly') ->> 'id' as order_binta \gset
 select create_order('coins_1000') ->> 'id' as order_binta2 \gset
 reset role;
 select activate_order(:'order_binta');
-select activate_order(:'order_binta2');
+update orders set status = 'abandoned' where id = :'order_binta2';   -- payé après le classement « abandonnée »
+select t.ok((activate_order(:'order_binta2') ->> 'sku') = 'coins_1000', 'paiement tardif honoré malgré « abandonnée »');
 select t.ok((select coin_balance from profiles where id = '00000000-0000-0000-0000-0000000000b1') = 135 + 1000,
             'filleul : bienvenue + pack (plus de bonus au premier abonnement)');
 select t.ok(not exists (select 1 from coin_transactions where reason = 'referral'), 'ancien parrainage supprimé');

@@ -1,10 +1,9 @@
 # Déploiement automatique de la base et des Edge Functions à chaque fusion dans main.
 # Secrets GitHub requis : SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, SUPABASE_PROJECT_REF
 name: deploy-supabase
+# Désactivé à chaque push (secrets GitHub non fournis) : les déploiements se font par l’outil Supabase.
 on:
-  push:
-    branches: [main]
-    paths: ['supabase/**']
+  workflow_dispatch:
 jobs:
   deploy:
     runs-on: ubuntu-latest

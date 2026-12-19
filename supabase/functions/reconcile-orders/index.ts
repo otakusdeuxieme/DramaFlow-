@@ -7,7 +7,9 @@ import { getPaymentStatus } from '../_shared/maketou.ts';
 Deno.serve(async (req) => {
   const pre = preflight(req); if (pre) return pre;
   const db = admin();
-  let query = db.from('orders').select('id, provider_ref').eq('status', 'pending').not('provider_ref', 'is', null);
+  // En attente, ou classée « abandonnée » mais peut-être payée tard : on redemande l’état à l’opérateur (7 jours max)
+  let query = db.from('orders').select('id, provider_ref').in('status', ['pending', 'abandoned']).not('provider_ref', 'is', null)
+    .gt('created_at', new Date(Date.now() - 7 * 86_400_000).toISOString());
 
   const given = req.headers.get('x-cron-secret') ?? '';
   const envSecret = Deno.env.get('CRON_SECRET') ?? '';
