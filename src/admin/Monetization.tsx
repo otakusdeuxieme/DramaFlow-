@@ -7,7 +7,7 @@ import type { Product } from '../lib/types';
 type Promo = { code: string; percent_off: number; skus: string[]; max_uses: number | null; used_count: number; expires_at: string | null; active: boolean };
 
 export default function Monetization() {
-  const products = useAsync(async () => ((await supabase.from('products').select('*').order('sort')).data ?? []) as Product[], []);
+  const products = useAsync(async () => ((await supabase.from('products').select('*').neq('kind', 'film').order('sort')).data ?? []) as Product[], []);
   const promos = useAsync(async () => ((await supabase.from('promo_codes').select('*').order('created_at', { ascending: false })).data ?? []) as Promo[], []);
   const [edits, setEdits] = useState<Record<string, Partial<Product>>>({});
   const [promo, setPromo] = useState({ code: '', percent_off: 10, skus: '', max_uses: '', expires_at: '' });

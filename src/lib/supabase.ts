@@ -33,6 +33,10 @@ export async function rpc<T = unknown>(fn: string, args: Record<string, unknown>
 
 const ERRORS: Record<string, string> = {
   insufficient_coins: 'Solde de pièces insuffisant.',
+  no_film_credit: 'Vous n’avez plus de film à choisir avec votre abonnement.',
+  coins_not_accepted: 'Ce film ne se débloque pas avec des pièces.',
+  fcfa_not_accepted: 'Ce film ne s’achète pas en francs.',
+  film_not_found: 'Film introuvable.',
   daily_ad_limit: 'Vous avez utilisé vos déblocages par pub du jour. Revenez demain ou utilisez vos pièces.',
   subscription_required: 'Cette série est réservée aux abonnés.',
   ad_too_short: 'La publicité doit être regardée jusqu’au bout.',

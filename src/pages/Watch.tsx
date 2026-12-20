@@ -10,6 +10,7 @@ import { useAds } from '../components/AdProvider';
 import { useConfig } from '../hooks/useConfig';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { UnlockSheet } from '../components/UnlockSheet';
+import { FilmUnlock } from '../components/FilmUnlock';
 import { Comments } from '../components/Comments';
 import { Toast } from '../components/Toast';
 import { EPISODE_COLS, type Drama, type Episode, type Season } from '../lib/types';
@@ -38,7 +39,7 @@ export default function Watch() {
   const { playAd } = useAds();
   const config = useConfig();
   const t = useT();
-  const { state, unlockWithCoins, unlockWithAd, saveProgress } = useEpisode(episodeId);
+  const { state, reload, unlockWithCoins, unlockWithAd, saveProgress } = useEpisode(episodeId);
   const [drama, setDrama] = useState<Drama | null>(null);
   const [season, setSeason] = useState<Season | null>(null);
   const [cur, setCur] = useState<Episode | null>(null);
@@ -260,9 +261,11 @@ export default function Watch() {
         {state.kind === 'locked' && (
           <>
             <div className="player placeholder" style={poster ? { backgroundImage: `url(${poster})` } : undefined} />
-            <UnlockSheet episodeId={episodeId!} info={state.info}
+            {state.info.reason === 'film_locked' && state.info.film
+              ? <FilmUnlock info={state.info} onUnlocked={() => { void reload(); void refresh(); }} />
+              : <UnlockSheet episodeId={episodeId!} info={state.info}
               onCoins={async () => { await unlockWithCoins(); void refresh(); }}
-              onAd={(onProgress) => unlockWithAd(() => playAd(config?.ad_unlock_min_seconds ?? 60, 'unlock'), onProgress)} />
+              onAd={(onProgress) => unlockWithAd(() => playAd(config?.ad_unlock_min_seconds ?? 60, 'unlock'), onProgress)} />}
           </>
         )}
 

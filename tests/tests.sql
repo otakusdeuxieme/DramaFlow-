@@ -502,5 +502,62 @@ select refresh_daily_stats(app_today());
 select t.ok((select revenue_fcfa from daily_stats where day = app_today()) = 9000, 'recettes inchangées après suppression');
 
 
+-- ---------------------------------------------------------------- films payants (0031)
+reset role;
+insert into auth.users (id, email, email_confirmed_at) values
+  ('00000000-0000-0000-0000-0000000000d1', 'fatou@test.bf', now()),
+  ('00000000-0000-0000-0000-0000000000e1', 'eli@test.bf', now());
+insert into dramas (id, slug, title, format, status, film_price_fcfa, film_price_coins) values
+  ('f1111111-1111-1111-1111-111111111111', 'film-a', 'Film A', 'film', 'published', 500, 1000),
+  ('f2222222-2222-2222-2222-222222222222', 'film-b', 'Film B', 'film', 'published', 500, 1000),
+  ('f3333333-3333-3333-3333-333333333333', 'film-c', 'Film C', 'film', 'published', 700, null);
+insert into seasons (id, drama_id, number, title, status, free_episodes, planned_episodes)
+select gen_random_uuid(), d.id, 1, 'Film', 'published', 1, 1 from dramas d where d.format = 'film';
+insert into episodes (season_id, drama_id, number, title, video_id, video_status, publish_at)
+select s.id, s.drama_id, 1, 'Film', 'vid-film', 'ready', now() - interval '1 hour' from seasons s
+  join dramas d on d.id = s.drama_id where d.format = 'film';
+create temp view fe as select e.id, d.slug from episodes e join dramas d on d.id = e.drama_id where d.format = 'film';
+\set fat '00000000-0000-0000-0000-0000000000d1'
+\set eli '00000000-0000-0000-0000-0000000000e1'
+select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'reason') = 'film_locked', 'film payant verrouillé (même avec épisode « gratuit »)');
+select t.ok((can_watch(null, (select id from fe where slug = 'film-a')) ->> 'reason') = 'login_required', 'film : visiteur doit se connecter');
+select extend_subscription(:'fat', 'daily', 1);
+select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'reason') = 'film_locked', 'VIP 24 h ne débloque pas les films');
+select t.ok(has_active_sub(:'fat'), 'VIP 24 h reste un abonnement actif pour les séries');
+select t.ok((select film_credits from subscriptions where user_id = :'fat') = 0, 'VIP 24 h : 0 crédit film');
+select extend_subscription(:'fat', 'weekly', 7);
+select t.ok((select film_credits from subscriptions where user_id = :'fat') = 1, 'VIP hebdo : 1 crédit film');
+select t.ok(((can_watch(:'fat', (select id from fe where slug = 'film-a')) -> 'film') ->> 'credits')::int = 1, 'crédits affichés sur l’écran du film');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
+select t.ok((unlock_film('f1111111-1111-1111-1111-111111111111', 'credit') ->> 'credits_left')::int = 0, 'film A choisi avec le crédit');
+select t.expect_error($q$select unlock_film('f2222222-2222-2222-2222-222222222222', 'credit')$q$, 'no_film_credit');
+select t.expect_error($q$select unlock_film('f2222222-2222-2222-2222-222222222222', 'coins')$q$, 'insufficient');
+reset role;
+select apply_coins(:'fat', 1200, 'admin_adjust', 'test-film');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
+select (select coin_balance from profiles where id = auth.uid()) as bal_before \gset
+select t.ok((unlock_film('f2222222-2222-2222-2222-222222222222', 'coins') ->> 'balance')::int = :bal_before - 1000, 'film B payé en pièces (−1000)');
+select t.expect_error($q$select unlock_film('f3333333-3333-3333-3333-333333333333', 'coins')$q$, 'coins_not_accepted');
+select create_film_order('f3333333-3333-3333-3333-333333333333') ->> 'id' as film_order \gset
+select t.ok((select amount_fcfa from orders where id = :'film_order') = 700, 'prix en francs lu sur le film');
+reset role;
+select activate_order(:'film_order', 'MK-FILM');
+select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-c')) ->> 'allowed')::boolean, 'film C payé en francs');
+select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'allowed')::boolean, 'film A ouvert');
+select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-b')) ->> 'allowed')::boolean, 'film B ouvert');
+update subscriptions set current_period_end = now() - interval '1 minute' where user_id = :'fat';
+select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'allowed')::boolean, 'film choisi reste acquis après l’abonnement');
+select extend_subscription(:'fat', 'monthly', 30);
+select t.ok((select film_credits from subscriptions where user_id = :'fat') = 3, 'nouvel abonnement mensuel : 3 crédits (anciens remis à zéro)');
+select extend_subscription(:'eli', 'yearly', 365);
+select t.ok((can_watch(:'eli', (select id from fe where slug = 'film-b')) ->> 'allowed')::boolean, 'VIP annuel : tous les films');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1"}', false);
+select t.ok((my_film_credits() ->> 'all_films')::boolean, 'annuel : accès à tous les films');
+select t.expect_error($q$select create_film_order('f3333333-3333-3333-3333-333333333333')$q$, 'already_owned');
+reset role;
+
 \echo
 \echo TOUS LES TESTS SONT PASSÉS

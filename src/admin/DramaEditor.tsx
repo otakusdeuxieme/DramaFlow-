@@ -75,6 +75,7 @@ export default function DramaEditor() {
       title: drama.title, synopsis: drama.synopsis, cover_url: drama.cover_url, banner_url: drama.banner_url,
       audio: drama.audio, language: drama.language ?? 'fr', categories: drama.categories, badge: drama.badge || null, subscribers_only: drama.subscribers_only,
       status: drama.status, release_at: drama.release_at || null, updated_at: new Date().toISOString(),
+      ...(drama.format === 'film' ? { film_price_fcfa: drama.film_price_fcfa || null, film_price_coins: drama.film_price_coins || null } : {}),
     }).eq('id', dramaId!);
     if (error) throw error;
   }, 'Série enregistrée');
@@ -218,6 +219,7 @@ export default function DramaEditor() {
               {drama.banner_url && <img src={drama.banner_url} alt="" className="preview wide" />}</label>
           </div>
         </details>
+        {drama.format === 'film' && <FilmPrices drama={drama} onChange={(p) => setDrama({ ...drama, ...p })} />}
       </Panel>
 
       <Panel title="2. Saisons et épisodes" actions={<button className="btn-secondary" onClick={nextSeason}>+ Saison suivante</button>}>
@@ -340,6 +342,41 @@ function GenrePicker({ value, onChange }: { value: string[]; onChange: (v: strin
           onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
         <button type="button" className="btn-small" onClick={add} disabled={!extra.trim()}>Ajouter</button>
       </div>
+    </div>
+  );
+}
+
+/** Prix d’un film : en francs (paiement Maketou) et/ou en pièces. Vide = mode de paiement refusé. */
+function FilmPrices({ drama, onChange }: { drama: Partial<Drama>; onChange: (p: Partial<Drama>) => void }) {
+  const [rate, setRate] = useState<number | null>(null);   // francs payés pour 1 pièce dans le meilleur pack
+  useEffect(() => {
+    void supabase.from('products').select('price_fcfa, coins').eq('kind', 'coins').eq('active', true).then(({ data }) => {
+      const r = (data ?? []).filter((p) => p.coins > 0).map((p) => p.price_fcfa / p.coins);
+      if (r.length) setRate(Math.min(...r));
+    });
+  }, []);
+  const fcfa = drama.film_price_fcfa ?? null;
+  const coins = drama.film_price_coins ?? null;
+  const toInt = (v: string) => (v.trim() === '' ? null : Math.max(0, Math.round(Number(v))) || null);
+  return (
+    <div className="film-prices">
+      <h3>Prix du film</h3>
+      <p className="muted small">Laissez une case vide pour refuser ce mode de paiement. Les deux vides : le film suit les règles
+        des séries (épisodes gratuits, VIP). Les abonnés hebdo/mensuel peuvent aussi le choisir avec leurs « films au choix »,
+        l’annuel l’a d’office (réglages <code>film_quota_*</code> dans Paramètres).</p>
+      <div className="form-grid">
+        <label>Prix en francs (FCFA)<input type="number" min={100} step={50} inputMode="numeric" value={fcfa ?? ''}
+          onChange={(e) => onChange({ film_price_fcfa: toInt(e.target.value) })} placeholder="ex. 500" /></label>
+        <label>Prix en pièces<input type="number" min={1} step={10} inputMode="numeric" value={coins ?? ''}
+          onChange={(e) => onChange({ film_price_coins: toInt(e.target.value) })} placeholder="ex. 1000" /></label>
+      </div>
+      {fcfa != null && fcfa < 100 && <p className="error">Minimum 100 F.</p>}
+      {coins != null && rate != null && (
+        <p className="muted small">{coins} pièces ≈ {num(Math.round(coins * rate))} F au tarif des packs de pièces
+          {fcfa != null && (coins * rate > fcfa * 1.2 ? ' · plus cher qu’en francs : les membres paieront plutôt en francs'
+            : coins * rate < fcfa * 0.8 ? ' · moins cher qu’en francs : les membres achèteront plutôt des pièces' : ' · cohérent avec le prix en francs')}</p>
+      )}
+      <p className="muted small">Puis cliquez sur « Enregistrer » en haut de la fiche.</p>
     </div>
   );
 }

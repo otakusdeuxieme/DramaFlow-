@@ -615,3 +615,10 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .host-choice button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .host-choice button:disabled { opacity: .5; }
 .host-choice small { opacity: .75; }
+
+/* Films payants */
+.film-unlock { display: flex; flex-direction: column; gap: 10px; }
+.film-unlock .film-confirm { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.06); }
+.film-prices { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); }
+.film-prices h3 { margin: 0 0 6px; font-size: 1rem; }
+.plan-perks em.muted { opacity: .55; text-decoration: line-through; }

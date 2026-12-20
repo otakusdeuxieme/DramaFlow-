@@ -4,22 +4,29 @@ import { createPayment, getPaymentStatus } from '../_shared/maketou.ts';
 
 Deno.serve(async (req) => {
   const pre = preflight(req); if (pre) return pre;
-  const { sku, promo } = await req.json().catch(() => ({}));
+  const { sku, promo, dramaId } = await req.json().catch(() => ({}));
   if (typeof sku !== 'string') return json({ error: 'bad_request' }, 400);
+  // Achat d’un film en francs : le prix est lu sur le film par la base
+  const film = sku === 'film';
+  if (film && (typeof dramaId !== 'string' || !/^[0-9a-f-]{36}$/i.test(dramaId))) return json({ error: 'bad_request' }, 400);
 
   const user = asUser(req);
   const db = admin();
   // Même achat déjà lancé il y a moins de 15 min et pas encore payé : on renvoie le même lien (pas de double paiement)
   const { data: { user: me } } = await user.auth.getUser();
   if (me && !promo) {
-    const { data: recent } = await db.from('orders').select('id, checkout_url, amount_fcfa, provider_ref')
-      .eq('user_id', me.id).eq('sku', sku).eq('status', 'pending').not('checkout_url', 'is', null)
+    let q = db.from('orders').select('id, checkout_url, amount_fcfa, provider_ref')
+      .eq('user_id', me.id).eq('sku', sku).eq('status', 'pending').not('checkout_url', 'is', null);
+    if (film) q = q.eq('drama_id', dramaId);
+    const { data: recent } = await q
       .gt('created_at', new Date(Date.now() - 15 * 60_000).toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
     // Toujours en attente chez l’opérateur (ni annulé ni expiré) : même lien
     if (recent?.provider_ref && await getPaymentStatus(recent.provider_ref) === 'pending') return json({ orderId: recent.id, checkoutUrl: recent.checkout_url, amount: recent.amount_fcfa, reused: true });
   }
 
-  const { data: order, error } = await user.rpc('create_order', { p_sku: sku, p_promo: promo ?? null });
+  const { data: order, error } = film
+    ? await user.rpc('create_film_order', { p_drama: dramaId })
+    : await user.rpc('create_order', { p_sku: sku, p_promo: promo ?? null });
   if (error) return json({ error: error.message }, 400);          // auth_required, promo_invalid, already_owned…
 
   const { data: o } = await db.from('orders').select('customer_email, customer_name').eq('id', order.id).single();
