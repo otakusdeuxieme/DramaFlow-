@@ -5,7 +5,9 @@ import './styles/theme.css';
 import { initInstall } from './lib/install';
 import { initCurrency } from './lib/currency';
 import { detectCountry } from './lib/geo';
+import { initNative } from './lib/native';
 
+initNative();
 initInstall();
 initCurrency();
 detectCountry();

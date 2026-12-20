@@ -14,8 +14,7 @@ android {
         versionName project.property('appVersionName')
         manifestPlaceholders = [hostName: host]
         resValue 'string', 'launch_url', "https://${host}/?source=app"
-        resValue 'string', 'asset_statements',
-            "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${host}\\\" } }]"
+        resValue 'string', 'app_host', host
     }
     signingConfigs {
         release {
@@ -40,7 +39,5 @@ android {
 }
 
 dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
-    implementation 'androidx.appcompat:appcompat:1.7.0'
-    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    // Aucune dépendance : application WebView native (pas de Chrome, pas de bibliothèque externe)
 }

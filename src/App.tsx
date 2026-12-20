@@ -59,7 +59,7 @@ function Effects() {
   const { setTheme } = useTheme();
   useEffect(() => {
     trackVisit();
-    if (session && !loc.pathname.startsWith(ADMIN)) {
+    if (session && !loc.pathname.startsWith(ADMIN) && !loc.pathname.startsWith('/recompenses')) {
       void supabase.rpc('track_quest', { p_code: 'visit_2_pages', p_ref: loc.pathname.split('/')[1] || 'accueil' }).then();
     }
   }, [loc.pathname, session]);
@@ -73,13 +73,23 @@ function MemberShell() {
   const { session, profile } = useAuth();
   const { t } = useLang();
   const [canClaim, setCanClaim] = useState(0);
+  // Pastille « Récompenses » : récompense quotidienne disponible. Recalculée à chaque page,
+  // juste après une réclamation (sans changer de page) et quand l’application revient au premier plan.
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    const vis = () => { if (document.visibilityState === 'visible') bump(); };
+    window.addEventListener('df-checkin', bump);
+    document.addEventListener('visibilitychange', vis);
+    return () => { window.removeEventListener('df-checkin', bump); document.removeEventListener('visibilitychange', vis); };
+  }, []);
   useEffect(() => {
     if (!session) { setCanClaim(0); return; }
-    supabase.from('daily_checkins').select('last_claim_at').maybeSingle().then(({ data }) => {
+    supabase.from('daily_checkins').select('last_claim_at').eq('user_id', session.user.id).maybeSingle().then(({ data }) => {
       const last = data?.last_claim_at ? new Date(data.last_claim_at).getTime() : 0;
       setCanClaim(!last || Date.now() - last > (config?.checkin_window_hours ?? 24) * 3_600_000 ? 1 : 0);
     });
-  }, [session, loc.pathname, config]);
+  }, [session, loc.pathname, config, tick]);
 
   if (config?.maintenance_mode) {
     return <main className="page center"><h1>{t('Maintenance')}</h1><p>{t('Drama Flow revient très vite.')}</p></main>;

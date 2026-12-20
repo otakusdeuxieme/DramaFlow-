@@ -78,7 +78,7 @@ export default function Rewards() {
           <span key={i} className="warn-text">{t('{drama} · saison {s} non validée : épisode(s) {list} regardé(s) à moins de la moitié.', { drama: x.drama, s: x.season, list: x.missing.join(', ') })}</span>
         ))}
       </div>
-      {q.claimed ? <button className="btn-small" disabled>{t('Reçu ✓')}</button>
+      {q.claimed ? <span className="quest-done">{t('Reçu ✓')}</span>
         : q.progress >= q.target ? <button className="btn-small" onClick={act(() => rpc('claim_quest', { p_code: q.code }), t('+{n} pièces !', { n: q.reward }))}>{t('Réclamer')}</button>
         : q.vip_only && !s.is_vip ? <Link className="btn-small vip" to="/abonnement">{t('Devenir VIP')}</Link>
         : q.kind === 'seasons_completed' ? <Link className="btn-small ghost" to="/">{t('Regarder')}</Link>

@@ -1,3 +1,4 @@
+import { inNativeApp, saveBlobNative } from './native';
 /**
  * Crée une copie téléchargeable d’un épisode avec le filigrane flottant « Regardez sur Drama Flow ».
  * Le filigrane apparaît toutes les 30 s, 3 s au maximum, à tour de rôle en haut, en bas, à gauche puis à droite,
@@ -129,6 +130,7 @@ export async function burnWatermark(src: string, onProgress: (p: BurnProgress) =
 
 /** Lance l’enregistrement du fichier sur l’appareil. */
 export function saveBlob(blob: Blob, name: string) {
+  if (inNativeApp()) { void saveBlobNative(blob, name); return; }   // application Android : galerie du téléphone
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();

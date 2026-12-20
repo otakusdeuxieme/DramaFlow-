@@ -35,6 +35,8 @@ export function InstallBanner() {
   if (!open || isStandalone() || isApk()) return null;
   const ios = platform() === 'ios';
   const install = async () => {
+    // Android : la vraie application (fichier APK), plutôt qu’un raccourci du navigateur
+    if (hasApk) { window.location.href = APK_URL; setOpen(false); return; }
     if (await promptInstall()) { setOpen(false); return; }
     setHelp(true);                                          // navigateur sans fenêtre d’installation : on explique
   };
@@ -49,9 +51,8 @@ export function InstallBanner() {
         ) : (
           <small>{t('Plein écran, plus rapide, directement depuis votre écran d’accueil.')}</small>
         )}
-        {hasApk && <small><a href={APK_URL} download>{t('ou télécharger l’application Android (APK)')}</a></small>}
       </div>
-      {!help && <button className="btn-small" onClick={() => void install()}>{canPrompt() ? t('Installer') : t('Comment ?')}</button>}
+      {!help && <button className="btn-small" onClick={() => void install()}>{hasApk || canPrompt() ? t('Installer') : t('Comment ?')}</button>}
       <button className="df-toast-x" onClick={() => setOpen(false)} aria-label={t('Fermer')}>×</button>
     </div>
   );

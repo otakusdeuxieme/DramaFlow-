@@ -25,7 +25,7 @@ export function CheckinCard({ rewards, windowHours, resetHours, day, lastClaimAt
   const claimedToday = !canClaim && last > 0;
 
   const claim = async () => {
-    try { const r = await rpc<{ reward: number }>('claim_daily_checkin'); setMsg(t('+{n} pièces !', { n: r.reward })); onChange(); }
+    try { const r = await rpc<{ reward: number }>('claim_daily_checkin'); setMsg(t('+{n} pièces !', { n: r.reward })); onChange(); window.dispatchEvent(new Event('df-checkin')); }
     catch (e) { setMsg(errorText(e)); }
   };
 

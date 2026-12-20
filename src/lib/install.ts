@@ -14,6 +14,7 @@ export const isStandalone = () =>
 const APK_REF = 'android-app://com.dramaflow.app';
 /** Ouverte depuis l’application Android (fichier APK) ? Chrome l’indique au premier chargement. */
 export function isApk(): boolean {
+  if (/DramaFlowApp\//.test(navigator.userAgent)) return true;      // application Android native
   try {
     if (document.referrer.startsWith(APK_REF)) sessionStorage.setItem('df-apk', '1');
     return sessionStorage.getItem('df-apk') === '1';

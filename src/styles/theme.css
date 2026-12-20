@@ -638,3 +638,6 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .request-thread .card { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
 .vip-tag { font-size: .7rem; padding: 1px 6px; border-radius: 6px; background: var(--gold, #f5c451); color: #000; }
 tr.unread td { font-weight: 600; }
+/* Quête terminée : simple confirmation verte (pas un bouton rouge grisé qui ressemble à une erreur) */
+.quest-done { display: inline-flex; align-items: center; min-height: 36px; padding: 8px 14px; border-radius: 999px;
+  background: rgba(46, 204, 113, .14); color: #5ee08f; font-weight: 600; white-space: nowrap; }
