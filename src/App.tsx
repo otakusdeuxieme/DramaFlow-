@@ -31,6 +31,7 @@ const Notifications = lazy(() => import('./pages/Notifications'));
 const News = lazy(() => import('./pages/News'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Faq = lazy(() => import('./pages/Faq'));
+const Requests = lazy(() => import('./pages/Requests'));
 // Espace super admin : chargé uniquement à l’ouverture de son adresse secrète (VITE_ADMIN_PATH)
 const AdminGuard = lazy(() => import('./admin/AdminGuard').then((m) => ({ default: m.AdminGuard })));
 const AdminLayout = lazy(() => import('./admin/AdminLayout'));
@@ -48,6 +49,8 @@ const AdminSettings = lazy(() => import('./admin/AdminSettings'));
 const Quests = lazy(() => import('./admin/Quests'));
 const Notify = lazy(() => import('./admin/Notify'));
 const Ads = lazy(() => import('./admin/Ads'));
+const AdminRequests = lazy(() => import('./admin/Requests'));
+const Ranking = lazy(() => import('./admin/Ranking'));
 
 /** Mesure d’audience, quête « visiter 2 pages », synchronisation du thème du profil. */
 function Effects() {
@@ -106,6 +109,8 @@ function MemberShell() {
           <Route path="/parametres" element={<Settings />} />
           <Route path="/portefeuille" element={<RequireAuth><Wallet /></RequireAuth>} />
           <Route path="/notifications" element={<Notifications />} />
+          <Route path="/demandes" element={<Requests />} />
+          <Route path="/demandes/:id" element={<RequireAuth><Requests /></RequireAuth>} />
           <Route path="/reinitialiser" element={<ResetPassword />} />
           <Route path="/paiement/retour" element={<RequireAuth><PaymentReturn /></RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -155,6 +160,9 @@ function AdminRoutes() {
         <Route path="quetes" element={<Quests />} />
         <Route path="notifications" element={<Notify />} />
         <Route path="publicites" element={<Ads />} />
+        <Route path="demandes" element={<AdminRequests />} />
+        <Route path="demandes/:id" element={<AdminRequests />} />
+        <Route path="classement" element={<Ranking />} />
         <Route path="*" element={<Navigate to={ADMIN} replace />} />
       </Route>
     </Routes>

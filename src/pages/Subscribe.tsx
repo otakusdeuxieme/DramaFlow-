@@ -12,7 +12,7 @@ import { money, useCurrency } from '../lib/currency';
 
 type Gift = { code: string; plan: string; duration_days: number; redeemed_at: string | null };
 const PERKS = ['Tous les épisodes débloqués, sans pièces ni publicités', 'Téléchargement des épisodes directement dans votre galerie',
-  'Séries et avant-premières réservées aux VIP', 'Aucune publicité', 'Écrire des commentaires', 'Quêtes réservées aux VIP'];
+  'Séries et avant-premières réservées aux VIP', 'Aucune publicité', 'Demander un film ou une série', 'Quêtes réservées aux VIP'];
 
 export default function Subscribe() {
   const { session, subscription, isSubscriber, refresh } = useAuth();

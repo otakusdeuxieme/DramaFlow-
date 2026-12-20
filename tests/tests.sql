@@ -218,8 +218,6 @@ select s.id as short_sess from (select start_ad_session('reward') as id) s \gset
 select t.expect_error($q$select complete_ad_session('$q$ || :'short_sess' || $q$')$q$, 'ad_too_short');
 
 -- ---------------------------------------------------------------- commentaires et abonnement
-select t.expect_error($q$insert into comments (episode_id, user_id, body) values
-  ((select id from s1 where number = 1), auth.uid(), 'Super')$q$, 'row-level security');
 select create_order('sub_weekly') ->> 'id' as order_awa \gset
 select t.expect_error($q$select create_order('sub_weekly', 'FAUX')$q$, 'promo_invalid');
 reset role;
@@ -434,12 +432,13 @@ update episodes set duration_seconds = null where id = (select id from hv);
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1"}', false);
 select record_half_view((select id from hv), 120);
-select record_half_view((select id from hv), 120);
+select count_view((select id from hv));
+select count_view((select id from hv));
 set role anon;
 select set_config('request.jwt.claims', '', false);
-select record_half_view((select id from hv), 120);
+select count_view((select id from hv));
 reset role;
-select t.ok((select views_count from episodes where id = (select id from hv)) = (select v0 from hv) + 2, 'vue à mi-parcours : 1 par membre / 24 h, visiteurs comptés');
+select t.ok((select views_count from episodes where id = (select id from hv)) = (select v0 from hv) + 2, 'vue : 1 par membre / 24 h, visiteurs comptés');
 select t.ok((select duration_seconds from episodes where id = (select id from hv)) = 120, 'durée renseignée par la lecture');
 set role authenticated;
 
@@ -517,6 +516,7 @@ insert into episodes (season_id, drama_id, number, title, video_id, video_status
 select s.id, s.drama_id, 1, 'Film', 'vid-film', 'ready', now() - interval '1 hour' from seasons s
   join dramas d on d.id = s.drama_id where d.format = 'film';
 create temp view fe as select e.id, d.slug from episodes e join dramas d on d.id = e.drama_id where d.format = 'film';
+grant select on fe to authenticated, anon;
 \set fat '00000000-0000-0000-0000-0000000000d1'
 \set eli '00000000-0000-0000-0000-0000000000e1'
 select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'reason') = 'film_locked', 'film payant verrouillé (même avec épisode « gratuit »)');
@@ -558,6 +558,49 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select t.ok((my_film_credits() ->> 'all_films')::boolean, 'annuel : accès à tous les films');
 select t.expect_error($q$select create_film_order('f3333333-3333-3333-3333-333333333333')$q$, 'already_owned');
 reset role;
+
+-- ---------------------------------------------------------------- vues, commentaires, demandes VIP (0032)
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
+select (select views_count from episodes where id = (select id from fe where slug = 'film-a')) as v0 \gset
+select t.ok((count_view((select id from fe where slug = 'film-a')) ->> 'counted')::boolean, 'vue comptée');
+select t.ok(not (count_view((select id from fe where slug = 'film-a')) ->> 'counted')::boolean, 'une vue par membre et par 24 h');
+select t.ok((select views_count from episodes where id = (select id from fe where slug = 'film-a')) = :v0 + 1, 'compteur +1');
+select t.ok(not (record_half_view((select id from fe where slug = 'film-a'), 5400) ->> 'counted')::boolean, 'mi-parcours ne compte plus de vue');
+reset role;
+update subscriptions set current_period_end = now() - interval '1 minute' where user_id = '00000000-0000-0000-0000-0000000000e1';
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1"}', false);
+insert into comments (episode_id, user_id, body) values ((select id from fe where slug = 'film-a'), auth.uid(), 'Super film');
+select t.ok(true, 'commentaire publié par un membre non VIP');
+select t.expect_error($q$select create_request('Titanic', 'film', 'svp')$q$, 'subscription_required');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
+select create_request('Titanic', 'film', 'Je veux Titanic en VF') ->> 'id' as req \gset
+select t.ok(json_array_length(my_requests()) = 1, 'le membre voit sa demande');
+select t.expect_error($q$select create_request_order('$q$ || :'req' || $q$')$q$, 'not_payable');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1"}', false);
+select t.expect_error($q$select open_request('$q$ || :'req' || $q$')$q$, 'not_found');
+select t.ok(json_array_length(my_requests()) = 0, 'un autre membre ne voit pas la demande');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false);
+select t.ok(json_array_length(admin_requests()) = 1, 'admin voit la demande');
+select t.ok((post_request_message(:'req', 'Oui, je l’ai') ->> 'status') = 'answered', 'admin répond');
+select t.ok((admin_request_price(:'req', 1500) ->> 'status') = 'priced', 'admin fixe le prix');
+select t.ok((admin_request_set_file(:'req', 'guid-test', 'Titanic.mp4') ->> 'has_file')::boolean, 'fichier déposé');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
+select t.ok(json_array_length(open_request(:'req') -> 'messages') = 3, 'le membre lit la réponse et le prix');
+select t.ok((open_request(:'req') ->> 'video_id') is null, 'identifiant du fichier jamais montré au membre');
+select create_request_order(:'req') ->> 'id' as req_order \gset
+select t.ok((select amount_fcfa from orders where id = :'req_order') = 1500, 'prix lu sur la demande');
+reset role;
+select t.ok((request_file_claim('00000000-0000-0000-0000-0000000000d1', :'req') ->> 'error') = 'not_paid', 'pas de fichier avant paiement');
+select activate_order(:'req_order', 'MK-REQ');
+select t.ok((request_file_claim('00000000-0000-0000-0000-0000000000d1', :'req') ->> 'video_id') = 'guid-test', 'fichier disponible après paiement');
+select t.ok((request_file_claim('00000000-0000-0000-0000-0000000000e1', :'req') ->> 'error') = 'not_found', 'fichier refusé aux autres');
+update content_requests set download_started_at = now() - interval '73 hours' where id = :'req';
+select t.ok(json_array_length(requests_to_purge()) = 1, 'fichier à supprimer 72 h après le téléchargement');
+select t.ok((request_file_removed(null, :'req') ->> 'video_id') = 'guid-test', 'suppression du fichier');
+select t.ok((select status from content_requests where id = :'req') = 'delivered', 'demande livrée');
 
 \echo
 \echo TOUS LES TESTS SONT PASSÉS

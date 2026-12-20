@@ -5,7 +5,7 @@ import { locale, useT } from '../lib/i18n';
 import type { Product } from '../lib/types';
 import { money, paidInFcfa, useCurrency } from '../lib/currency';
 
-const PERKS = ['Tous les dramas', 'Sans publicité', 'Téléchargement dans la galerie', 'Commentaires'];
+const PERKS = ['Tous les dramas', 'Sans publicité', 'Téléchargement dans la galerie', 'Demandes de films et séries'];
 const PER_DAY: Record<string, number> = { daily: 1, weekly: 7, monthly: 30, yearly: 365 };
 let quotasCache: Record<string, number> | null = null;
 /** Nombre de films à choisir par formule (-1 = tous les films). */

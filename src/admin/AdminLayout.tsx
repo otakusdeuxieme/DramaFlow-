@@ -6,9 +6,12 @@ import { ADMIN } from '../lib/adminPath';
 // Menu regroupé par usage : publier, gérer le public, gagner de l’argent, récompenser, régler
 const NAV: { group: string; items: { to: string; label: string; end?: boolean }[] }[] = [
   { group: '', items: [{ to: ADMIN, label: 'Accueil', end: true }] },
-  { group: 'Publier', items: [{ to: `${ADMIN}/contenus`, label: 'Séries et épisodes' }] },
+  { group: 'Publier', items: [
+    { to: `${ADMIN}/contenus`, label: 'Séries et épisodes' },
+    { to: `${ADMIN}/classement`, label: 'Classement (vues, j’aime)' }] },
   { group: 'Public', items: [
     { to: `${ADMIN}/membres`, label: 'Membres' },
+    { to: `${ADMIN}/demandes`, label: 'Demandes VIP' },
     { to: `${ADMIN}/notifications`, label: 'Notifications' },
     { to: `${ADMIN}/moderation`, label: 'Commentaires signalés' }] },
   { group: 'Argent', items: [

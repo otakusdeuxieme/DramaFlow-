@@ -622,3 +622,19 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .film-prices { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08); }
 .film-prices h3 { margin: 0 0 6px; font-size: 1rem; }
 .plan-perks em.muted { opacity: .55; text-decoration: line-through; }
+
+/* Demandes VIP */
+.requests .request-form { display: flex; flex-direction: column; gap: 10px; }
+.request-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.request-list a { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.05); }
+.request-list li.unread a { outline: 1px solid var(--gold, #f5c451); }
+.req-status { font-size: .85rem; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.08); }
+.req-status.st-priced, .req-status.st-paid { background: rgba(245,196,81,.18); }
+.req-status.st-delivered { background: rgba(80,200,120,.18); }
+.req-messages { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.req-messages li { max-width: 85%; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.06); }
+.req-messages li.from-me { align-self: flex-end; background: rgba(245,196,81,.15); }
+.req-messages li p { margin: 0 0 4px; white-space: pre-wrap; }
+.request-thread .card { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.vip-tag { font-size: .7rem; padding: 1px 6px; border-radius: 6px; background: var(--gold, #f5c451); color: #000; }
+tr.unread td { font-weight: 600; }

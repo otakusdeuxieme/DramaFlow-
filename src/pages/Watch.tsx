@@ -174,12 +174,16 @@ export default function Watch() {
     try { const r = await rpc<{ liked: boolean; likes: number }>('toggle_like', { p_episode: episodeId }); setLiked(r.liked); setLikes(r.likes); }
     catch (e) { setMsg(errorText(e)); }
   };
-  const countView = (duration: number) => {
-    void supabase.rpc('record_half_view', { p_episode: episodeId, p_duration: duration }).then(({ data }) => {
+  /** Vue comptée après 5 min pour un film, 3 s pour un épisode de drama, 1 s pour un one-shot. */
+  const viewAfter = drama?.format === 'film' ? 300 : drama?.format === 'oneshot' ? 1 : 3;
+  const countView = () => {
+    void supabase.rpc('count_view', { p_episode: episodeId }).then(({ data }) => {
       const r = data as { counted?: boolean; views?: number } | null;
       if (r?.views !== undefined) setViews(r.views);
     });
   };
+  /** Mi-parcours : durée de la vidéo et épisode acquis pour les VIP. */
+  const halfView = (duration: number) => { void supabase.rpc('record_half_view', { p_episode: episodeId, p_duration: duration }); };
   const onEnded = () => { if (autoNext && next) go(next, 'up'); };
   const toggleSave = async () => {
     if (!session) { nav(`/connexion?next=/regarder/${episodeId}`); return; }
@@ -255,7 +259,7 @@ export default function Watch() {
         {state.kind === 'ready' && !prerollDone && <div className="player placeholder" style={poster ? { backgroundImage: `url(${poster})` } : undefined} />}
         {state.kind === 'ready' && prerollDone && state.play.url && (
           <VideoPlayer key={episodeId} src={state.play.url} maxQuality={state.play.max_quality} startAt={state.play.resume_at}
-            poster={poster} fit={fit} onHalf={countView} controls={ui} onTap={() => setUi(!ui)} onDoubleTap={likeOnce}
+            poster={poster} fit={fit} onHalf={halfView} viewAfter={viewAfter} onView={countView} controls={ui} onTap={() => setUi(!ui)} onDoubleTap={likeOnce}
             onProgress={(s, c) => session && saveProgress(s, c)} onEnded={onEnded} />
         )}
         {state.kind === 'locked' && (

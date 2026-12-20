@@ -90,6 +90,7 @@ export default function Profile() {
         <Link to="/recompenses">{t('Gagner des récompenses')}</Link>
         <Link to="/notifications">{t('Notifications')} {unread > 0 && <i className="dot">{unread}</i>}</Link>
         <Link to="/ma-liste">{t('Ma liste et historique')}</Link>
+        {session && isSubscriber && <Link to="/demandes">{t('Demander un film ou une série')} <small className="vip-tag">VIP</small></Link>}
         <Link to="/actualites">{t('Actualités')}</Link>
         <Link to="/abonnement#cadeau">{t('Cartes cadeaux')}</Link>
         <Link to="/faq">{t('Aide et questions fréquentes')}</Link>

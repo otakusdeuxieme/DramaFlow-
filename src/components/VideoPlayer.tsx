@@ -9,6 +9,9 @@ type Props = {
   onProgress: (seconds: number, completed: boolean) => void; onEnded: () => void;
   /** Appelé une seule fois quand la moitié de la vidéo a été lue (compte la vue). */
   onHalf?: (duration: number) => void;
+  /** Secondes de visionnage réel avant de compter une vue (film 300, drama 3, one-shot 1). */
+  viewAfter?: number;
+  onView?: () => void;
   /** Contrôles visibles (bouton pause, barre). Masqués : la vidéo s’affiche seule. */
   controls?: boolean;
   /** Toucher l’image : par défaut pause/lecture ; sinon action de la page (afficher/masquer l’interface). */
@@ -30,11 +33,12 @@ const claim = (v: HTMLVideoElement) => {
 };
 
 /** Lecteur plein cadre façon application de dramas : toucher = pause/lecture, barre de progression fine, sans plein écran du navigateur. */
-export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf, controls = true, onTap, onDoubleTap }: Props) {
+export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf, viewAfter, onView, controls = true, onTap, onDoubleTap }: Props) {
   const t = useT();
   const ref = useRef<HTMLVideoElement>(null);
   const lastSave = useRef(0);
   const halfSent = useRef(false);
+  const viewSent = useRef(false);
   const watched = useRef(0);                 // secondes réellement regardées (les sauts ne comptent pas)
   const lastT = useRef(0);
   const [paused, setPaused] = useState(false);
@@ -48,7 +52,7 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    halfSent.current = false; watched.current = 0; lastT.current = startAt;
+    halfSent.current = false; viewSent.current = false; watched.current = 0; lastT.current = startAt;
     let hls: Hls | null = null;
     const start = () => { if (startAt > 0 && startAt < (video.duration || Infinity) - 5) video.currentTime = startAt; };
     // Le son suit le volume du téléphone. Si le navigateur refuse le son avant tout geste,
@@ -102,6 +106,12 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
     if (d > 0 && d < 2) watched.current += d;
     lastT.current = v.currentTime;
     setCur(v.currentTime);
+    // Vue comptée après un temps fixe de visionnage réel (ou presque toute la vidéo si elle est plus courte)
+    if (!viewSent.current && viewAfter !== undefined && onView
+        && watched.current >= Math.min(viewAfter, v.duration > 0 ? v.duration * 0.9 : viewAfter)) {
+      viewSent.current = true;
+      onView();
+    }
     if (!halfSent.current && v.duration > 0 && (watched.current >= v.duration / 2 || (v.currentTime >= v.duration / 2 && watched.current >= v.duration / 3))) {
       halfSent.current = true;
       onHalf?.(Math.round(v.duration));

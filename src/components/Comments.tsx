@@ -7,9 +7,9 @@ import { useT } from '../lib/i18n';
 
 type Comment = { id: string; body: string; created_at: string; author: string; is_mine: boolean };
 
-/** Lecture pour tous ; publication réservée aux abonnés (contrôlée aussi par la base). */
+/** Lecture pour tous ; publication ouverte à tous les membres connectés. */
 export function Comments({ episodeId }: { episodeId: string }) {
-  const { session, isSubscriber } = useAuth();
+  const { session } = useAuth();
   const t = useT();
   const [items, setItems] = useState<Comment[]>([]);
   const [text, setText] = useState('');
@@ -37,13 +37,13 @@ export function Comments({ episodeId }: { episodeId: string }) {
   return (
     <section className="comments">
       <h3>{t('Commentaires ({n})', { n: items.length })}</h3>
-      {isSubscriber ? (
+      {session ? (
         <div className="comment-form">
           <textarea maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Votre avis sur l’épisode…')} />
           <button className="btn-small" disabled={!text.trim()} onClick={send}>{t('Publier')}</button>
         </div>
       ) : (
-        <p className="muted">{t('Tout le monde peut lire les commentaires ; seuls les VIP peuvent écrire.')} <Link to="/abonnement">{t('Devenir VIP')}</Link></p>
+        <p className="muted">{t('Connectez-vous pour commenter.')} <Link to={`/connexion?next=/regarder/${episodeId}`}>{t('Se connecter')}</Link></p>
       )}
       {error && <p className="error" role="status">{error}</p>}
       <ul>
