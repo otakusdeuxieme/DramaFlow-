@@ -37,7 +37,8 @@ export default function Login() {
   const nav = useNavigate();
   const config = useConfig();
   const { lang, t } = useLang();
-  const next = params.get('next') || '/';
+  const rawNext = params.get('next') || '/';
+  const next = /^\/(?![\/\\])/.test(rawNext) && !/[\s\\]/.test(rawNext) ? rawNext : '/';
   const [mode, setMode] = useState<Mode>(params.get('ref') ? 'signup' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

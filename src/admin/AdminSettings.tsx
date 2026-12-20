@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { errorText, rpc, supabase } from '../lib/supabase';
 import { dateTimeFr } from '../lib/format';
 import { Notice, Pager, Panel, useAsync } from './ui';
@@ -50,6 +50,8 @@ export default function AdminSettings() {
         </div>
       </Panel>
 
+      <MfaPanel required={(cfg.data ?? []).find((c) => c.key === 'require_mfa')?.value === true} onChange={() => void cfg.reload()} />
+
       <Panel title="Message à tous les membres">
         <div className="form-grid">
           <label>Titre<input value={b.title} onChange={(e) => setB({ ...b, title: e.target.value })} /></label>
@@ -83,5 +85,65 @@ export default function AdminSettings() {
         {audit.data && <Pager total={audit.data.total} limit={50} offset={offset} onChange={setOffset} />}
       </Panel>
     </div>
+  );
+}
+
+/** Double authentification du super admin : application Google Authenticator, Authy, etc. */
+function MfaPanel({ required, onChange }: { required: boolean; onChange: () => void }) {
+  const [factor, setFactor] = useState<{ id: string; verified: boolean } | null | undefined>(undefined);
+  const [enroll, setEnroll] = useState<{ id: string; qr: string; secret: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const load = async () => {
+    const { data } = await supabase.auth.mfa.listFactors();
+    const v = data?.totp?.[0];
+    setFactor(v ? { id: v.id, verified: true } : null);
+  };
+  useEffect(() => { void load(); }, []);
+
+  const start = async () => {
+    setMsg(null);
+    // Nettoie les essais non terminés, puis crée un nouveau code QR
+    const { data: all } = await supabase.auth.mfa.listFactors();
+    for (const f of all?.all ?? []) if (f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Drama Flow ${Date.now()}` });
+    if (error || !data) { setMsg(errorText(error)); return; }
+    setEnroll({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
+  };
+  const verify = async () => {
+    if (!enroll) return;
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: enroll.id, code });
+    if (error) { setMsg('Code incorrect, réessayez.'); return; }
+    setEnroll(null); setCode(''); await load();
+    setMsg('Application reliée. Vous pouvez maintenant exiger la double authentification.');
+  };
+  const setRequired = async (on: boolean) => {
+    try { await rpc('admin_set_require_mfa', { p_on: on }); onChange(); setMsg(on ? 'Double authentification exigée pour l’admin.' : 'Double authentification désactivée.'); }
+    catch (e) {
+      const m = e instanceof Error ? e.message : '';
+      setMsg(m.includes('mfa_verify_first') ? 'Déconnectez-vous puis reconnectez-vous en saisissant votre code, et réessayez.' : errorText(e));
+    }
+  };
+
+  return (
+    <Panel title="Double authentification (admin)">
+      <Notice msg={msg} onClose={() => setMsg(null)} />
+      <p>État : <b>{required ? 'exigée ✓' : 'non exigée'}</b>{factor ? ' · application reliée' : ''}</p>
+      {factor === null && !enroll && <button className="btn-primary" onClick={() => void start()}>Relier une application d’authentification</button>}
+      {enroll && (
+        <div className="mfa-enroll">
+          <p>1. Dans Google Authenticator (ou Authy), ajoutez un compte en scannant ce code, ou saisissez la clé.</p>
+          <img src={enroll.qr} alt="Code QR" width={180} height={180} style={{ background: '#fff', padding: 8, borderRadius: 8 }} />
+          <p><code>{enroll.secret}</code></p>
+          <p>2. Saisissez le code à 6 chiffres affiché par l’application.</p>
+          <input className="otp" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+          <button className="btn-primary" disabled={code.length !== 6} onClick={() => void verify()}>Valider</button>
+        </div>
+      )}
+      {factor && !required && <button className="btn-primary" onClick={() => void setRequired(true)}>Exiger la double authentification</button>}
+      {factor && required && <button className="btn-outline" onClick={() => void setRequired(false)}>Ne plus l’exiger</button>}
+      <p className="muted small">Une fois exigée, l’accès à l’admin demande le code de l’application à chaque connexion. Gardez la clé ci-dessus en lieu sûr : sans elle, un téléphone perdu bloque l’accès (réouverture possible par la base).</p>
+    </Panel>
   );
 }
