@@ -12,7 +12,7 @@ export const inNativeApp = () => !!bridge() || /DramaFlowApp\//.test(navigator.u
 /** Partage natif (le WebView n’a pas navigator.share) : branché une fois au démarrage. */
 export function initNative() {
   const b = bridge();
-  if (!b || navigator.share) return;
+  if (!b || 'share' in navigator) return;
   Object.defineProperty(navigator, 'share', {
     configurable: true,
     value: (d: ShareData) => { b.share(d.title ?? '', d.text ?? '', d.url ?? ''); return Promise.resolve(); },
