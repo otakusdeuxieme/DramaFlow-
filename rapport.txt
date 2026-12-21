@@ -1,0 +1,22 @@
+Test application Android 2026-12-21T00:08:03Z · site dramaflowbf.cc
+Performing Streamed Install
+Success
+OK    installation
+      versionCode=3 minSdk=21 targetSdk=34
+      versionName=2.0.0
+      activité de lancement : com.dramaflow.app/.MainActivity
+      premier plan :  mResumedActivity: ActivityRecord{226464d u0 com.dramaflow.app/.MainActivity t9}
+OK    l’application s’ouvre elle-même (pas Chrome)
+      baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.dramaflow.app/.MainActivity }
+      realActivity={com.dramaflow.app/com.dramaflow.app.MainActivity}
+OK    lien https://dramaflowbf.cc/ ouvert dans l’application
+OK    lien https://dramaflowbf.cc/recompenses ouvert dans l’application
+OK    lien https://dramaflowbf.cc/connexion ouvert dans l’application
+OK    lien https://dramaflowbf.cc/abonnement ouvert dans l’application
+OK    lien https://dramaflowbf.cc/pour-vous ouvert dans l’application
+OK    lien https://dramaflowbf.cc/faq ouvert dans l’application
+OK    bouton retour : reste dans l’application
+OK    aucun plantage
+INFO  13 message(s) d’erreur JavaScript (voir erreurs-js.txt)
+OK    l’application tourne toujours à la fin du test
+FIN
