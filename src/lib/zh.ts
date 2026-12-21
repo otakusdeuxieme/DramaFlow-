@@ -527,4 +527,8 @@ export const ZH: Record<string, string> = {
   "Une nouvelle version de l’application est disponible ({v}).": "应用有新版本（{v}）。",
   "Une vraie application, indépendante du navigateur : plein écran, son automatique, épisodes enregistrés dans la galerie.": "真正的独立应用，不依赖浏览器：全屏、自动播放声音、剧集可保存到相册。",
   "✓ Vous utilisez l’application Drama Flow": "✓ 你正在使用 Drama Flow 应用",
+  "Continuer avec Google": "使用 Google 继续",
+  "S’inscrire avec Google": "使用 Google 注册",
+  "ou avec votre e-mail": "或使用你的邮箱",
+  "Mettez à jour l’application (Paramètres) pour utiliser Google.": "请更新应用（设置）以使用 Google 登录。",
 };

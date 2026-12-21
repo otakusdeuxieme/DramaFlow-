@@ -114,16 +114,28 @@ public class MainActivity extends Activity {
     }
 
     private String startUrl(Intent intent) {
+        String u = linkUrl(intent);
+        return u != null ? u : getString(R.string.launch_url);
+    }
+
+    /** Adresse à ouvrir pour un lien reçu : lien du site, ou retour de la connexion Google (dramaflow://auth). */
+    private String linkUrl(Intent intent) {
         Uri data = intent != null ? intent.getData() : null;
-        if (data != null && "https".equals(data.getScheme()) && host.equalsIgnoreCase(data.getHost())) return data.toString();
-        return getString(R.string.launch_url);
+        if (data == null) return null;
+        if ("https".equals(data.getScheme()) && host.equalsIgnoreCase(data.getHost())) return data.toString();
+        if ("dramaflow".equals(data.getScheme()) && "auth".equals(data.getHost())) {
+            // La session (jetons) est dans la partie # ou ? : transmise telle quelle à la page de connexion du site
+            String q = data.getEncodedQuery(), f = data.getEncodedFragment();
+            return "https://" + host + "/connexion?oauth=1" + (q != null ? "&" + q : "") + (f != null ? "#" + f : "");
+        }
+        return null;
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        Uri data = intent.getData();
-        if (data != null && host.equalsIgnoreCase(data.getHost())) web.loadUrl(data.toString());
+        String u = linkUrl(intent);
+        if (u != null) web.loadUrl(u);
     }
 
     @Override
@@ -320,6 +332,13 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface
         public String version() { return BuildConfigVersion.name(MainActivity.this); }
+
+        /** Ouvre une adresse dans le navigateur du téléphone (Google refuse les connexions dans une WebView). */
+        @JavascriptInterface
+        public void openExternal(String url) {
+            if (url == null || !url.startsWith("https://")) return;
+            runOnUiThread(() -> openOutside(Uri.parse(url)));
+        }
 
         @JavascriptInterface
         public void share(String title, String text, String url) {

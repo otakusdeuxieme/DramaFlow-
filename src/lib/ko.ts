@@ -527,4 +527,8 @@ export const KO: Record<string, string> = {
   "Une nouvelle version de l’application est disponible ({v}).": "앱의 새 버전이 있습니다 ({v}).",
   "Une vraie application, indépendante du navigateur : plein écran, son automatique, épisodes enregistrés dans la galerie.": "브라우저와 독립된 진짜 앱: 전체 화면, 자동 소리, 갤러리에 회차 저장.",
   "✓ Vous utilisez l’application Drama Flow": "✓ Drama Flow 앱을 사용 중입니다",
+  "Continuer avec Google": "Google로 계속하기",
+  "S’inscrire avec Google": "Google로 가입하기",
+  "ou avec votre e-mail": "또는 이메일로",
+  "Mettez à jour l’application (Paramètres) pour utiliser Google.": "Google을 사용하려면 앱을 업데이트하세요 (설정).",
 };

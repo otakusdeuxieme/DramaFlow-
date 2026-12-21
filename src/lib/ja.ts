@@ -527,4 +527,8 @@ export const JA: Record<string, string> = {
   "Une nouvelle version de l’application est disponible ({v}).": "アプリの新しいバージョンがあります（{v}）。",
   "Une vraie application, indépendante du navigateur : plein écran, son automatique, épisodes enregistrés dans la galerie.": "ブラウザから独立した本物のアプリ：全画面、自動で音声、エピソードをギャラリーに保存。",
   "✓ Vous utilisez l’application Drama Flow": "✓ Drama Flowアプリを使用中です",
+  "Continuer avec Google": "Googleで続ける",
+  "S’inscrire avec Google": "Googleで登録",
+  "ou avec votre e-mail": "またはメールアドレスで",
+  "Mettez à jour l’application (Paramètres) pour utiliser Google.": "Googleを使うにはアプリを更新してください（設定）。",
 };

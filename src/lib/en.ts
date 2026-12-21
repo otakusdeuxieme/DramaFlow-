@@ -527,4 +527,8 @@ export const EN: Record<string, string> = {
   "Une nouvelle version de l’application est disponible ({v}).": "A new version of the app is available ({v}).",
   "Une vraie application, indépendante du navigateur : plein écran, son automatique, épisodes enregistrés dans la galerie.": "A real app, independent of the browser: full screen, automatic sound, episodes saved to your gallery.",
   "✓ Vous utilisez l’application Drama Flow": "✓ You are using the Drama Flow app",
+  "Continuer avec Google": "Continue with Google",
+  "S’inscrire avec Google": "Sign up with Google",
+  "ou avec votre e-mail": "or with your email",
+  "Mettez à jour l’application (Paramètres) pour utiliser Google.": "Update the app (Settings) to use Google.",
 };

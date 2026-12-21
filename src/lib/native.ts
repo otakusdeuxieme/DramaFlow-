@@ -3,6 +3,7 @@ type Bridge = {
   share: (title: string, text: string, url: string) => void;
   saveChunk: (id: string, name: string, mime: string, base64: string, last: boolean) => void;
   version: () => string;
+  openExternal?: (url: string) => void;
 };
 const bridge = (): Bridge | null => (window as unknown as { DFAndroid?: Bridge }).DFAndroid ?? null;
 
@@ -32,5 +33,13 @@ export async function saveBlobNative(blob: Blob, name: string): Promise<boolean>
     b.saveChunk(id, name, blob.type || 'video/mp4', btoa(bin), off + CHUNK >= blob.size);
     if (blob.size === 0) break;
   }
+  return true;
+}
+
+/** Ouvre une adresse dans le navigateur du téléphone (connexion Google depuis l’application). */
+export function openExternal(url: string): boolean {
+  const b = bridge();
+  if (!b?.openExternal) return false;
+  b.openExternal(url);
   return true;
 }

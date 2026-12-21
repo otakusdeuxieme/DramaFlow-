@@ -527,4 +527,8 @@ export const AR: Record<string, string> = {
   "Une nouvelle version de l’application est disponible ({v}).": "يتوفر إصدار جديد من التطبيق ({v}).",
   "Une vraie application, indépendante du navigateur : plein écran, son automatique, épisodes enregistrés dans la galerie.": "تطبيق حقيقي مستقل عن المتصفح: شاشة كاملة، صوت تلقائي، وحلقات محفوظة في معرض الصور.",
   "✓ Vous utilisez l’application Drama Flow": "✓ أنت تستخدم تطبيق Drama Flow",
+  "Continuer avec Google": "المتابعة باستخدام Google",
+  "S’inscrire avec Google": "التسجيل باستخدام Google",
+  "ou avec votre e-mail": "أو باستخدام بريدك الإلكتروني",
+  "Mettez à jour l’application (Paramètres) pour utiliser Google.": "حدِّث التطبيق (الإعدادات) لاستخدام Google.",
 };
