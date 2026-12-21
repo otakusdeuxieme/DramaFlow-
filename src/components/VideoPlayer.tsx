@@ -76,12 +76,17 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
       video.addEventListener('loadedmetadata', start, { once: true });
       void play();
     } else if (Hls.isSupported()) {
-      hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 20 });
+      hls = new Hls({ capLevelToPlayerSize: false, maxBufferLength: 20, abrEwmaDefaultEstimate: 3_000_000 });
       hls.loadSource(src);
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        const allowed = hls!.levels.map((l, i) => ({ h: l.height, i })).filter((l) => l.h <= maxQuality);
-        if (allowed.length) hls!.autoLevelCapping = Math.max(...allowed.map((l) => l.i));
+        const side = (l: { width: number; height: number }) => Math.min(l.width || l.height, l.height || l.width);
+        const allowed = hls!.levels.map((l, i) => ({ q: side(l), i })).filter((l) => l.q <= maxQuality + 8);
+        if (allowed.length) {
+          const top = allowed.reduce((a, b) => (b.q > a.q ? b : a));
+          hls!.autoLevelCapping = top.i;
+          hls!.startLevel = top.i;                               // démarre directement dans la meilleure qualité permise
+        }
         start(); void play();
       });
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -159,8 +164,8 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
       />
       {(paused || (controls && onTap)) && <button className={`player-big ${paused ? '' : 'is-playing'}`} onClick={toggle} aria-label={paused ? t('Lecture') : t('Pause')}>
         {paused
-          ? <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
-          : <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" /></svg>}
+          ? <svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path d="M6.75 4.5v15L18.25 12z" fill="currentColor" /></svg>
+          : <svg viewBox="0 0 24 24" width="52" height="52" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.3" fill="currentColor" /><rect x="14" y="4.5" width="4" height="15" rx="1.3" fill="currentColor" /></svg>}
       </button>}
       {hearts.map((h) => <span key={h.id} className="tap-heart" style={{ left: h.x, top: h.y }} aria-hidden="true">♥</span>)}
       {controls && <div className="player-bar" onClick={(e) => e.stopPropagation()}>

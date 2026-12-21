@@ -23,9 +23,15 @@ Deno.serve(async (req) => {
       cdn_host_format: /^[a-z0-9-]+\.b-cdn\.net$/i.test(host) ? 'ok' : (host ? 'inattendu' : 'absent'),
       token_key_set: !!Deno.env.get('VIDEO_TOKEN_KEY') };
     if (lib && key) {
-      const r = await fetch(`${API}/${lib}/videos?page=1&itemsPerPage=1`, { headers: { AccessKey: key, Accept: 'application/json' } });
+      const r = await fetch(`${API}/${lib}/videos?page=1&itemsPerPage=20&orderBy=date`, { headers: { AccessKey: key, Accept: 'application/json' } });
       out.api_status = r.status;
-      if (r.ok) out.videos = (await r.json()).totalItems;
+      if (r.ok) {
+        const d = await r.json();
+        out.videos = d.totalItems;
+        // qualités réellement produites (pas de clé ni d’adresse renvoyées)
+        out.encodes = (d.items ?? []).map((v: Record<string, unknown>) => ({ w: v.width, h: v.height, res: v.availableResolutions,
+          status: v.status, mp4: v.hasMP4Fallback, size_mb: Math.round(Number(v.storageSize ?? 0) / 1048576) }));
+      }
     }
     if (host) { const c = await fetch(`https://${host}/`).catch(() => null); out.cdn_status = c?.status ?? 'injoignable'; }
     return json(out);

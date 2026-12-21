@@ -377,8 +377,10 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .player video { position: relative; z-index: 1; }
 .player.fit-cover video { object-fit: cover; }
 .player:not(.fit-cover) video, .player .player-bg + video { background: transparent; }
-.player-big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; width: 76px; height: 76px; border-radius: 50%;
-  border: 0; background: rgba(0, 0, 0, .45); color: #fff; font-size: 30px; padding-left: 6px; backdrop-filter: blur(4px); }
+/* Lecture / pause : icône seule, sans cercle, parfaitement centrée */
+.player-big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; width: 88px; height: 88px;
+  display: grid; place-items: center; padding: 0; border: 0; border-radius: 0; background: transparent; color: #fff;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .55)); transition: opacity .3s; }
 .player-unmute { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 3; border: 0; border-radius: 999px;
   padding: 8px 14px; background: rgba(0, 0, 0, .6); color: #fff; font-weight: 600; }
 .player-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 8px;
@@ -466,8 +468,9 @@ details summary { cursor: pointer; color: var(--accent); margin: 10px 0; }
 .feed-tools button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(0,0,0,.4); color: #fff; font-size: 17px; }
 .feed-top { padding-right: 12px; }
 .watch.feed .feed-top, .watch.feed .feed-rail, .watch.feed .feed-info, .watch.feed .swipe-hint { transition: opacity .2s ease; }
+.watch.feed .feed-top, .watch.feed .feed-rail, .watch.feed .feed-info, .watch.feed .player-bar { transition: opacity .35s; }
 .watch.feed.immersive .feed-top, .watch.feed.immersive .feed-rail, .watch.feed.immersive .feed-info, .watch.feed.immersive .swipe-hint { opacity: 0; pointer-events: none; }
-.player-big.is-playing { opacity: .55; font-size: 22px; letter-spacing: -3px; padding-left: 0; }
+.player-big.is-playing { opacity: .85; }
 
 /* ---------- Feuille « Épisodes » ---------- */
 .sheet-backdrop .sheet { background: linear-gradient(180deg, #3a1d24, #1c1418 140px); color: #fff; }

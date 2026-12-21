@@ -61,6 +61,22 @@ export default function Watch() {
   // Plein écran par défaut (comme les applis de séries) ; « Ajuster » reste au choix du membre.
   const [fit, setFit] = useState<'contain' | 'cover'>(() => (pref('df-fit2', 'cover') === 'contain' ? 'contain' : 'cover'));
   const [land, setLand] = useState(false);
+  // Interface (boutons, titre, barre de progression) masquée seule après 5 s de lecture sans toucher l’écran
+  const [uiKick, setUiKick] = useState(0);
+  useEffect(() => { setUi(true); }, [episodeId]);
+  useEffect(() => {
+    const kick = () => setUiKick((n) => n + 1);
+    document.addEventListener('play', kick, true);              // reprise de lecture : nouveau délai
+    return () => document.removeEventListener('play', kick, true);
+  }, []);
+  useEffect(() => {
+    if (!ui || sheet || land) return;
+    const id = window.setTimeout(() => {
+      const v = document.querySelector<HTMLVideoElement>('.watch.feed video');
+      if (v && !v.paused && !v.ended) setUi(false);
+    }, 5000);
+    return () => window.clearTimeout(id);
+  }, [ui, sheet, land, uiKick, episodeId]);
   const [autoNext, setAutoNext] = useState(() => pref('df-autonext', '1') === '1');
   const [slide, setSlide] = useState<'' | 'up' | 'down'>('');
   const [hint, setHint] = useState(() => pref('df-swipe-hint', '') !== 'seen');
