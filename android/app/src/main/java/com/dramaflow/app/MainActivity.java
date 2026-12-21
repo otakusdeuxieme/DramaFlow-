@@ -102,8 +102,15 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener(new Downloads());
 
+        web.postDelayed(this::reveal, 6000);                 // réseau lent : jamais bloqué sur le logo
         if (state != null) web.restoreState(state);
         else web.loadUrl(startUrl(getIntent()));
+    }
+
+    private void reveal() {
+        if (shown || web == null) return;
+        shown = true;
+        web.setVisibility(View.VISIBLE);
     }
 
     private String startUrl(Intent intent) {
@@ -187,9 +194,13 @@ public class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String url) { return handle(Uri.parse(url)); }
 
+        /** Première image de la page prête : on retire l’écran de démarrage sans attendre la fin du chargement. */
+        @Override
+        public void onPageCommitVisible(WebView view, String url) { reveal(); }
+
         @Override
         public void onPageFinished(WebView view, String url) {
-            if (!shown) { shown = true; web.setVisibility(View.VISIBLE); }
+            reveal();
             CookieManager.getInstance().flush();
         }
     }
