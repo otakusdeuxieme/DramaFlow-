@@ -11,12 +11,15 @@ on:
 permissions:
   contents: write
 
-concurrency: android-test
 
 jobs:
   emulateur:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]          # Android 11 (vieux moteur WebView) et Android 14 (moteur à jour)
     steps:
       - uses: actions/checkout@v4
 
@@ -28,7 +31,7 @@ jobs:
       - name: Téléphone virtuel et tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_4
@@ -41,7 +44,7 @@ jobs:
         run: |
           mkdir -p /tmp/res && cp -r out/* /tmp/res/ 2>/dev/null || true
           git config user.name "Drama Flow"; git config user.email "dev@dramaflow.local"
-          git checkout --orphan verification-android
+          git checkout --orphan verification-android-${{ matrix.api }}
           git rm -rq --cached . && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -r /tmp/res/* . 2>/dev/null || echo "aucun résultat" > rapport.txt
-          git add -A && git commit -qm "Test Android $(date -u +%FT%TZ)" && git push -qf origin verification-android
+          git add -A && git commit -qm "Test Android $(date -u +%FT%TZ)" && git push -qf origin verification-android-${{ matrix.api }}

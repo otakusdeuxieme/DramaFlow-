@@ -1,5 +1,5 @@
 // Service worker minimal : rend l’application installable et garde l’interface disponible hors ligne
-const CACHE = 'df-shell-v3';
+const CACHE = 'df-shell-v4';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest'])));
   self.skipWaiting();
@@ -16,7 +16,11 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-    if (res.ok && url.pathname.startsWith('/assets/')) caches.open(CACHE).then((c) => c.put(e.request, res.clone()));
+    // copie faite tout de suite (avant que la page lise la réponse), puis rangée dans le cache
+    if (res.ok && url.pathname.startsWith('/assets/')) {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+    }
     return res;
   })));
 });

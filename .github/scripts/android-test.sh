@@ -7,10 +7,11 @@ PKG=com.dramaflow.app
 HOST=$(grep '^appHost=' android/gradle.properties | cut -d= -f2)
 ok() { echo "OK    $*" | tee -a "$R"; }
 ko() { echo "ECHEC $*" | tee -a "$R"; }
-shot() { sleep "${2:-2}"; adb exec-out screencap -p > "out/$1.png"; }
+shot() { sleep "${2:-2}"; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1; sleep 1; adb exec-out screencap -p > "out/$1.png"; }
 resumed() { adb shell dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity' | tr -s ' '; }
 
-echo "Test application Android $(date -u +%FT%TZ) · site $HOST" > "$R"
+echo "Test application Android $(date -u +%FT%TZ) · site $HOST · Android API $(adb shell getprop ro.build.version.sdk | tr -d '\r')" > "$R"
+echo "      moteur WebView : $(adb shell dumpsys webviewupdate | grep -m1 -i 'Current WebView package' | tr -s ' ')" >> "$R"
 adb shell settings put global window_animation_scale 0
 adb logcat -c
 
