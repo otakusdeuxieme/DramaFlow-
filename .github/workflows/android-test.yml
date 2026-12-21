@@ -1,0 +1,47 @@
+# Teste l’application Android sur un téléphone virtuel (Android 11) : installation, lancement,
+# écran des applications récentes, liens profonds, pages clés, erreurs JavaScript.
+# Résultat (captures + rapport) publié sur la branche « verification-android ».
+name: Test application Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['public/drama-flow.apk', '.github/workflows/android-test.yml']
+
+permissions:
+  contents: write
+
+concurrency: android-test
+
+jobs:
+  emulateur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Activer KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Téléphone virtuel et tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash .github/scripts/android-test.sh
+
+      - name: Publier le résultat
+        if: always()
+        run: |
+          mkdir -p /tmp/res && cp -r out/* /tmp/res/ 2>/dev/null || true
+          git config user.name "Drama Flow"; git config user.email "dev@dramaflow.local"
+          git checkout --orphan verification-android
+          git rm -rq --cached . && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r /tmp/res/* . 2>/dev/null || echo "aucun résultat" > rapport.txt
+          git add -A && git commit -qm "Test Android $(date -u +%FT%TZ)" && git push -qf origin verification-android

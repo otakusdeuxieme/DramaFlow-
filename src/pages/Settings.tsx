@@ -46,6 +46,7 @@ export default function Settings() {
   return (
     <main className="page settings">
       <h1>{t('Paramètres')}</h1>
+      <AndroidApp />
       <section className="card">
         <h2>{t('Langue')}</h2>
         <div className="segmented wrap">
@@ -60,7 +61,6 @@ export default function Settings() {
         </div>
         <p className="muted small">{t('Devise utilisée : {c}. Les paiements sont faits en FCFA ; votre banque convertit si besoin.', { c: CURRENCIES.find((x) => x.id === cur)?.label ?? cur })}</p>
       </section>
-      <AndroidApp />
       <section className="card">
         <h2>{t('Apparence')}</h2>
         <div className="segmented">
@@ -102,18 +102,43 @@ export default function Settings() {
   );
 }
 
-/** Lien vers le fichier de l’application Android, affiché seulement s’il est publié. */
+/** Application Android : téléchargement, version installée et mise à jour. */
 function AndroidApp() {
   const t = useT();
   const [info, setInfo] = useState<ApkInfo | null>(null);
-  useEffect(() => { if (!isApk()) void apkInfo().then(setInfo); }, []);
+  useEffect(() => { void apkInfo().then(setInfo); }, []);
+  const installed = (() => {                                   // version de l’app native qui affiche la page
+    try { return (window as unknown as { DFAndroid?: { version: () => string } }).DFAndroid?.version() ?? null; } catch { return null; }
+  })();
+  const inApp = installed !== null || isApk();
   if (!info) return null;
+  const newer = (a: string, b: string) => {
+    const x = a.split('.').map(Number), y = b.split('.').map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+    return false;
+  };
+  const size = info.size >= 1_048_576 ? `${(info.size / 1_048_576).toFixed(1)} Mo` : `${Math.max(1, Math.round(info.size / 1024))} Ko`;
+  const update = inApp && installed !== null && newer(info.version, installed);
   return (
-    <section className="card">
+    <section className="card android-app">
       <h2>{t('Application Android')}</h2>
-      <p className="muted">{t('Installez Drama Flow sur votre téléphone Android avec le fichier de l’application.')}</p>
-      <a className="btn-primary" href={APK_URL} download>{t('Télécharger l’application ({v} · {s} Mo)', { v: info.version, s: (info.size / 1_048_576).toFixed(1) })}</a>
-      <p className="muted small">{t('À la première installation, Android demande d’autoriser les applications de cette source : acceptez, puis ouvrez le fichier.')}</p>
+      {inApp && !update ? (
+        <p>{t('✓ Vous utilisez l’application Drama Flow')}{installed ? ` (${installed})` : ''}. {t('Elle est à jour.')}</p>
+      ) : (
+        <>
+          <p className="muted">{update
+            ? t('Une nouvelle version de l’application est disponible ({v}).', { v: info.version })
+            : t('Une vraie application, indépendante du navigateur : plein écran, son automatique, épisodes enregistrés dans la galerie.')}</p>
+          <a className="btn-primary" href={APK_URL} download="Drama Flow.apk">
+            {update ? t('Mettre à jour ({v} · {s})', { v: info.version, s: size }) : t('Télécharger l’application ({v} · {s})', { v: info.version, s: size })}</a>
+          <ol className="muted small install-steps">
+            <li>{t('Ouvrez le fichier téléchargé (notification ou dossier Téléchargements).')}</li>
+            <li>{t('Si Android le demande, autorisez l’installation depuis cette source, puis revenez en arrière.')}</li>
+            <li>{t('Touchez « Installer », puis « Ouvrir ».')}</li>
+          </ol>
+          <p className="muted small">{t('Si vous aviez ajouté Drama Flow à l’écran d’accueil depuis le navigateur, supprimez ce raccourci : l’application le remplace.')}</p>
+        </>
+      )}
     </section>
   );
 }
