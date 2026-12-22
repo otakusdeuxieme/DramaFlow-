@@ -15,8 +15,15 @@ echo "      moteur WebView : $(adb shell dumpsys webviewupdate | grep -m1 -i 'Cu
 adb shell settings put global window_animation_scale 0
 adb logcat -c
 
-# 1. Installation
-if adb install -r public/drama-flow.apk >> "$R" 2>&1; then ok "installation"; else ko "installation"; exit 0; fi
+# 1. Installation de l’ancienne version (3.0.10), puis MISE À JOUR par-dessus sans désinstaller
+git fetch -q --depth=1 origin c09ce13f2f9bd510a09215c76f33c6f3e7d50c45 && git show FETCH_HEAD:public/drama-flow.apk > /tmp/ancienne.apk
+if adb install /tmp/ancienne.apk >> "$R" 2>&1; then
+  echo "      ancienne version installée : $(adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' ')" >> "$R"
+  if adb install -r public/drama-flow.apk >> "$R" 2>&1; then ok "mise à jour par-dessus l’ancienne version (sans désinstaller)"; else ko "mise à jour refusée"; fi
+else
+  echo "      (ancienne version non installable sur cet Android)" >> "$R"
+  if adb install -r public/drama-flow.apk >> "$R" 2>&1; then ok "installation"; else ko "installation"; exit 0; fi
+fi
 adb shell dumpsys package $PKG | grep -m3 -E 'versionName|versionCode|targetSdk' | sed 's/^ */      /' >> "$R"
 LABEL=$(adb shell cmd package resolve-activity --brief $PKG 2>/dev/null | tail -1)
 echo "      activité de lancement : $LABEL" >> "$R"
