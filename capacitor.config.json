@@ -1,0 +1,22 @@
+{
+  "appId": "com.dramaflow.app",
+  "appName": "Dramaflow",
+  "webDir": "dist",
+  "server": {
+    "hostname": "dramaflowbf.cc",
+    "androidScheme": "https"
+  },
+  "android": {
+    "appendUserAgent": "DramaFlowApp/3",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "launchAutoHide": true,
+      "backgroundColor": "#0B0A0F",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_INSIDE"
+    }
+  }
+}
