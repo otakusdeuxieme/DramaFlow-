@@ -91,8 +91,20 @@ jobs:
         run: |
           set -o pipefail
           chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease -PdfVersionCode=$DF_CODE -PdfVersionName=$DF_NAME \
-            --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/build.log"
+          # Miroir Google de Maven Central en premier (Maven Central refuse parfois GitHub : erreur 429)
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/miroir.gradle <<'GR'
+          def mirror = { RepositoryHandler r -> r.maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' } }
+          settingsEvaluated { s -> s.pluginManagement.repositories { mirror(delegate) } }
+          allprojects { buildscript { repositories { mirror(delegate) } }; repositories { mirror(delegate) } }
+          GR
+          sed -i 's/^          //' ~/.gradle/init.d/miroir.gradle
+          for n in 1 2 3; do
+            ./gradlew assembleRelease bundleRelease -PdfVersionCode=$DF_CODE -PdfVersionName=$DF_NAME \
+              --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/build.log" && break
+            if [ $n = 3 ] || ! grep -q "status code 429\|Could not resolve" "$RUNNER_TEMP/build.log"; then exit 1; fi
+            echo "Téléchargements refusés, nouvel essai dans 60 s"; sleep 60
+          done
           mkdir -p ../out
           cp app/build/outputs/apk/release/app-release.apk ../out/dramaflow-v$DF_CODE.apk
           cp app/build/outputs/bundle/release/app-release.aab ../out/dramaflow-v$DF_CODE.aab
