@@ -550,4 +550,7 @@ export const KO: Record<string, string> = {
   "Vous avez regardé le maximum de vidéos aujourd’hui. Revenez demain !": "오늘 볼 수 있는 영상을 모두 봤습니다. 내일 다시 오세요!",
   "Vous pouvez en renvoyer une.": "다시 보낼 수 있습니다.",
   "{s} s pour gagner +{n} ●": "{s}초 후 +{n} ● 획득",
+  "Pas de connexion internet. Les vidéos et vos données reviendront dès que le réseau sera rétabli.": "인터넷에 연결되어 있지 않습니다. 네트워크가 복구되면 동영상과 데이터가 바로 돌아옵니다.",
+  "Nouvelle version de Drama Flow disponible ({v}).": "Drama Flow 새 버전이 있습니다 ({v}).",
+  "Mettre à jour": "업데이트",
 };

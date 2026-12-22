@@ -692,3 +692,13 @@ tr.unread td { font-weight: 600; }
 .proof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
 .proof-card { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.04); }
 .proof-card img { width: 100%; max-height: 380px; object-fit: contain; border-radius: 8px; background: #000; }
+
+/* Bandeaux de l’application : hors connexion, nouvelle version */
+.app-bar { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); z-index: 120;
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; font-size: 14px; line-height: 1.35;
+  background: #1c1a24; color: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+.app-bar.offline { background: #3a2a10; border: 1px solid #a8741a; }
+.app-bar.update > span { flex: 1; min-width: 0; }
+.app-bar .btn-primary.small { padding: 6px 12px; font-size: 13px; white-space: nowrap; }
+.app-bar-x { background: none; border: 0; color: inherit; font-size: 22px; line-height: 1; padding: 0 4px; opacity: .7; }
+.app-bar > * + * { margin-left: 0; }

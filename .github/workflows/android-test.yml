@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 34]          # Android 11 (vieux moteur WebView) et Android 14 (moteur à jour)
+        api: [30, 34, 36]      # Android 11 (vieux moteur WebView), Android 14, Android 16 (version visée)
     steps:
       - uses: actions/checkout@v4
 

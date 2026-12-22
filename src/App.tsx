@@ -11,7 +11,8 @@ import { RequireAuth } from './components/RequireAuth';
 import { trackVisit } from './lib/visitor';
 import { supabase } from './lib/supabase';
 import Home from './pages/Home';
-import { ADMIN } from './lib/adminPath';
+import { ADMIN, HAS_ADMIN } from './lib/adminPath';
+import AppBars from './components/AppBars';
 import { InstallBanner } from './components/InstallBanner';
 
 const ForYou = lazy(() => import('./pages/ForYou'));
@@ -103,6 +104,7 @@ function MemberShell() {
   return (
     <>
       {!loc.pathname.startsWith('/regarder') && <InstallBanner />}
+      <AppBars hidden={loc.pathname.startsWith('/regarder')} />
       <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -143,7 +145,7 @@ export default function App() {
           <Effects />
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
             <Routes>
-              <Route path={`${ADMIN}/*`} element={<AdminGuard><AdminRoutes /></AdminGuard>} />
+              {HAS_ADMIN && <Route path={`${ADMIN}/*`} element={<AdminGuard><AdminRoutes /></AdminGuard>} />}
               <Route path="/*" element={<MemberShell />} />
             </Routes>
           </Suspense>

@@ -1,4 +1,4 @@
-import { ADMIN } from '../lib/adminPath';
+import { ADMIN, HAS_ADMIN } from '../lib/adminPath';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { errorText, supabase, SUPABASE_ANON, SUPABASE_URL } from '../lib/supabase';
@@ -57,7 +57,7 @@ export default function Login() {
     void supabase.rpc('log_member_event', { p_kind: kind, p_visitor: visitorId(), p_ua: navigator.userAgent }).then();
     void syncPush(config?.vapid_public_key);
     // Compte super admin connecté sans destination précise : directement l’espace admin
-    if (kind === 'login' && !params.get('next')) {
+    if (HAS_ADMIN && kind === 'login' && !params.get('next')) {
       const { data: isAdmin } = await supabase.rpc('is_super_admin');
       if (isAdmin === true) { nav(ADMIN, { replace: true }); return; }
     }
@@ -89,7 +89,7 @@ export default function Login() {
       const target = pend?.next && /^\/(?![\/\\])/.test(pend.next) ? pend.next : '/';
       void supabase.rpc('log_member_event', { p_kind: isNew ? 'signup' : 'login', p_visitor: visitorId(), p_ua: navigator.userAgent }).then();
       void syncPush(config?.vapid_public_key);
-      if (target === '/') {
+      if (HAS_ADMIN && target === '/') {
         const { data: isAdmin } = await supabase.rpc('is_super_admin');
         if (isAdmin === true) { nav(ADMIN, { replace: true }); return; }
       }

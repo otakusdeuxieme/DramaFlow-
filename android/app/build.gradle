@@ -5,11 +5,11 @@ def ks = System.getenv('DF_KEYSTORE')
 
 android {
     namespace 'com.dramaflow.app'
-    compileSdk 34
+    compileSdk 36
     defaultConfig {
         applicationId 'com.dramaflow.app'
         minSdk 21
-        targetSdk 34
+        targetSdk 36
         versionCode Integer.parseInt(project.property('appVersionCode'))
         versionName project.property('appVersionName')
         manifestPlaceholders = [hostName: host]
@@ -39,5 +39,5 @@ android {
 }
 
 dependencies {
-    // Aucune dépendance : application WebView native (pas de Chrome, pas de bibliothèque externe)
+    // Aucune dépendance : application native, écrans embarqués (assets/www), sans Chrome ni bibliothèque externe
 }

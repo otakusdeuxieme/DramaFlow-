@@ -550,4 +550,7 @@ export const EN: Record<string, string> = {
   "Vous avez regardé le maximum de vidéos aujourd’hui. Revenez demain !": "You’ve watched the maximum number of videos today. Come back tomorrow!",
   "Vous pouvez en renvoyer une.": "You can send another one.",
   "{s} s pour gagner +{n} ●": "{s} s to earn +{n} ●",
+  "Pas de connexion internet. Les vidéos et vos données reviendront dès que le réseau sera rétabli.": "No internet connection. Videos and your data will come back as soon as the network is restored.",
+  "Nouvelle version de Drama Flow disponible ({v}).": "New version of Drama Flow available ({v}).",
+  "Mettre à jour": "Update",
 };

@@ -550,4 +550,7 @@ export const AR: Record<string, string> = {
   "Vous avez regardé le maximum de vidéos aujourd’hui. Revenez demain !": "شاهدت الحد الأقصى من الفيديوهات اليوم. عُد غدًا!",
   "Vous pouvez en renvoyer une.": "يمكنك إرسال لقطة أخرى.",
   "{s} s pour gagner +{n} ●": "{s} ث لربح +{n} ●",
+  "Pas de connexion internet. Les vidéos et vos données reviendront dès que le réseau sera rétabli.": "لا يوجد اتصال بالإنترنت. ستعود الفيديوهات وبياناتك فور عودة الشبكة.",
+  "Nouvelle version de Drama Flow disponible ({v}).": "يتوفر إصدار جديد من Drama Flow ({v}).",
+  "Mettre à jour": "تحديث",
 };

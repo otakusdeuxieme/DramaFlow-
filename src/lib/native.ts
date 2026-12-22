@@ -8,6 +8,7 @@ type Bridge = {
 const bridge = (): Bridge | null => (window as unknown as { DFAndroid?: Bridge }).DFAndroid ?? null;
 
 /** Ouverte dans l’application Android ? */
+export const appVersion = (): string | null => { try { return bridge()?.version() ?? null; } catch { return null; } };
 export const inNativeApp = () => !!bridge() || /DramaFlowApp\//.test(navigator.userAgent);
 
 /** Partage natif (le WebView n’a pas navigator.share) : branché une fois au démarrage. */

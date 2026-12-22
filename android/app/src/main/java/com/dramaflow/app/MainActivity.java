@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,7 +19,12 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
+import android.webkit.WebResourceResponse;
+import android.window.OnBackInvokedDispatcher;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
@@ -35,16 +41,21 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
 
 /**
  * Drama Flow : application Android autonome.
- * Le site est affiché dans un WebView intégré à l’application (pas de Chrome) :
- * l’application porte son propre nom dans les applications récentes et fonctionne seule.
+ * Les écrans de Drama Flow sont embarqués DANS l’application (dossier assets/www) : rien n’est chargé
+ * depuis un navigateur ni depuis le site. Seules les données (Supabase) et les vidéos passent par internet.
+ * Les écrans sont servis sous l’adresse https://<site>/ pour garder la même session, les mêmes liens
+ * et les mêmes retours de paiement que le site.
  */
 public class MainActivity extends Activity {
     private static final int FILE_REQUEST = 41;
@@ -75,6 +86,15 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
 
         root = new FrameLayout(this);
+        if (Build.VERSION.SDK_INT >= 35) {
+            // Android 15+ : l’application occupe tout l’écran ; on laisse la place des barres système et du clavier
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
         root.setBackgroundColor(Color.TRANSPARENT);
         web = new WebView(this);
         web.setBackgroundColor(BG);
@@ -101,6 +121,16 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener(new Downloads());
+        if (Build.VERSION.SDK_INT >= 24) {
+            // Anciennes versions (service worker du site) : leurs requêtes reçoivent aussi les écrans embarqués
+            ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) { return local(request); }
+            });
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
+        }
 
         web.postDelayed(this::reveal, 6000);                 // réseau lent : jamais bloqué sur le logo
         if (state != null) web.restoreState(state);
@@ -111,6 +141,7 @@ public class MainActivity extends Activity {
         if (shown || web == null) return;
         shown = true;
         web.setVisibility(View.VISIBLE);
+        getWindow().setBackgroundDrawable(new ColorDrawable(BG));
     }
 
     private String startUrl(Intent intent) {
@@ -164,10 +195,46 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    public void onBackPressed() {
+    public void onBackPressed() { goBack(); }                // Android 12 et moins (13+ : rappel ci-dessus)
+
+    private void goBack() {
         if (fullView != null) { hideFull(); return; }
         if (web.canGoBack()) { web.goBack(); return; }
-        super.onBackPressed();
+        finish();
+    }
+
+    // ------------------------------------------------------------------ écrans embarqués
+    private static final Map<String, String> TYPES = new HashMap<>();
+    static {
+        String[][] t = {{"html", "text/html"}, {"js", "text/javascript"}, {"mjs", "text/javascript"}, {"css", "text/css"},
+                {"json", "application/json"}, {"webmanifest", "application/manifest+json"}, {"svg", "image/svg+xml"},
+                {"png", "image/png"}, {"jpg", "image/jpeg"}, {"jpeg", "image/jpeg"}, {"webp", "image/webp"},
+                {"gif", "image/gif"}, {"ico", "image/x-icon"}, {"woff2", "font/woff2"}, {"woff", "font/woff"},
+                {"ttf", "font/ttf"}, {"txt", "text/plain"}, {"mp3", "audio/mpeg"}, {"wasm", "application/wasm"}};
+        for (String[] x : t) TYPES.put(x[0], x[1]);
+    }
+
+    /** Fichier d’écran embarqué pour une adresse https://<site>/… ; null = passe par internet (APK, infos de version…). */
+    private WebResourceResponse local(WebResourceRequest req) {
+        if (req == null || !"GET".equalsIgnoreCase(req.getMethod())) return null;
+        Uri u = req.getUrl();
+        if (u == null || !"https".equals(u.getScheme()) || !host.equalsIgnoreCase(u.getHost())) return null;
+        String path = u.getPath() == null || u.getPath().isEmpty() ? "/" : u.getPath();
+        if (path.contains("..")) return null;
+        int slash = path.lastIndexOf('/'), dot = path.lastIndexOf('.');
+        String file = dot > slash ? path.substring(1) : "index.html";     // sans extension : une page de l’application
+        String ext = file.substring(file.lastIndexOf('.') + 1).toLowerCase();
+        try {
+            InputStream in = getAssets().open("www/" + file);
+            String type = TYPES.containsKey(ext) ? TYPES.get(ext) : "application/octet-stream";
+            boolean text = type.startsWith("text/") || type.contains("json") || type.contains("javascript") || type.contains("svg");
+            Map<String, String> h = new HashMap<>();
+            h.put("Cache-Control", "no-cache");
+            h.put("Access-Control-Allow-Origin", "*");
+            return new WebResourceResponse(type, text ? "utf-8" : null, 200, "OK", h, in);
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ navigation
@@ -199,6 +266,9 @@ public class MainActivity extends Activity {
     }
 
     private class Client extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) { return local(request); }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) { return handle(request.getUrl()); }
 
@@ -242,6 +312,10 @@ public class MainActivity extends Activity {
             root.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             web.setVisibility(View.GONE);
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+                getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());
+                getWindow().getInsetsController().setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
         }
 
@@ -255,6 +329,8 @@ public class MainActivity extends Activity {
         fullView = null;
         web.setVisibility(View.VISIBLE);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null)
+            getWindow().getInsetsController().show(WindowInsets.Type.systemBars());
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         if (fullCallback != null) { fullCallback.onCustomViewHidden(); fullCallback = null; }
     }

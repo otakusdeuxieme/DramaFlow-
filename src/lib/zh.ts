@@ -550,4 +550,7 @@ export const ZH: Record<string, string> = {
   "Vous avez regardé le maximum de vidéos aujourd’hui. Revenez demain !": "你今天观看的视频已达上限。明天再来吧！",
   "Vous pouvez en renvoyer une.": "你可以重新发送一张。",
   "{s} s pour gagner +{n} ●": "{s} 秒后获得 +{n} ●",
+  "Pas de connexion internet. Les vidéos et vos données reviendront dès que le réseau sera rétabli.": "没有网络连接。网络恢复后，视频和您的数据将立即回来。",
+  "Nouvelle version de Drama Flow disponible ({v}).": "Drama Flow 有新版本可用（{v}）。",
+  "Mettre à jour": "更新",
 };

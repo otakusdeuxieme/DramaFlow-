@@ -550,4 +550,7 @@ export const JA: Record<string, string> = {
   "Vous avez regardé le maximum de vidéos aujourd’hui. Revenez demain !": "今日見られる動画の上限に達しました。また明日！",
   "Vous pouvez en renvoyer une.": "もう一度送れます。",
   "{s} s pour gagner +{n} ●": "あと{s}秒で +{n} ●",
+  "Pas de connexion internet. Les vidéos et vos données reviendront dès que le réseau sera rétabli.": "インターネットに接続されていません。ネットワークが復旧すると、動画とデータはすぐに戻ります。",
+  "Nouvelle version de Drama Flow disponible ({v}).": "Drama Flow の新しいバージョンがあります（{v}）。",
+  "Mettre à jour": "アップデート",
 };

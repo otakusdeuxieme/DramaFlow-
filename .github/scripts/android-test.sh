@@ -57,6 +57,16 @@ adb shell settings put system user_rotation 1; sleep 3
 adb shell settings put system user_rotation 0
 shot "$(printf '%02d' $i)-apres-rotation" 4; i=$((i+1))
 
+# 6b. Écrans embarqués dans l’application, puis ouverture SANS internet
+if unzip -l public/drama-flow.apk | grep -q 'assets/www/index.html'; then ok "écrans embarqués dans l’application (assets/www)"; else ko "écrans non embarqués"; fi
+adb shell svc wifi disable; adb shell svc data disable; adb shell cmd connectivity airplane-mode enable > /dev/null 2>&1; sleep 4
+adb shell am force-stop $PKG
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+shot "$(printf '%02d' $i)-sans-internet" 15; i=$((i+1))
+adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml out/ui-sans-internet.xml > /dev/null 2>&1
+if resumed | grep -q "$PKG" && grep -qiE "Drama|connexion|Accueil" out/ui-sans-internet.xml 2>/dev/null; then ok "sans internet : l’application s’ouvre et affiche ses écrans"; else ko "sans internet : écran vide ou fermé"; fi
+adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1; adb shell svc wifi enable; adb shell svc data enable; sleep 6
+
 # 7. Plantages et erreurs JavaScript
 adb logcat -d > out/logcat.txt
 if grep -q "FATAL EXCEPTION" out/logcat.txt; then ko "plantage détecté (voir logcat.txt)"; grep -A20 "FATAL EXCEPTION" out/logcat.txt | head -40 >> "$R"; else ok "aucun plantage"; fi
