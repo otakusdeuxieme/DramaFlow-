@@ -1,0 +1,33 @@
+# Captures d’écran du site (vidéo promotionnelle) : publiées sur la branche « captures ».
+name: Captures du site
+on:
+  push:
+    branches: [main]
+    paths: ['tools/capture/**', '.github/workflows/capture.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Polices (comme sur Android) et émojis
+        run: sudo apt-get install -y -qq fonts-roboto fonts-noto-color-emoji fonts-noto-cjk fonts-noto-core >/dev/null
+      - name: Captures
+        working-directory: tools/capture
+        run: |
+          npm install --no-audit --no-fund
+          node membre.mjs || true
+          ls -la out
+      - name: Publier sur la branche captures
+        run: |
+          mkdir -p /tmp/cap && cp -r tools/capture/out/. /tmp/cap/
+          git config user.name "Drama Flow"; git config user.email "dev@dramaflow.local"
+          git checkout --orphan captures
+          git rm -rf --cached . >/dev/null
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r /tmp/cap/. .
+          git add -A && git commit -m "Captures $(date -u +%FT%TZ)" && git push -f origin captures

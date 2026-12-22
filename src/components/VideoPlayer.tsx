@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import Hls from 'hls.js';
+import { useT } from '../lib/i18n';
+
+type Props = {
+  src: string; maxQuality: number; startAt: number; poster?: string | null;
+  /** contain : vidéo entière ; cover : remplit l’écran (recadre une vidéo horizontale en vertical). */
+  fit?: 'contain' | 'cover';
+  onProgress: (seconds: number, completed: boolean) => void; onEnded: () => void;
+  /** Appelé une seule fois quand la moitié de la vidéo a été lue (compte la vue). */
+  onHalf?: (duration: number) => void;
+  /** Secondes de visionnage réel avant de compter une vue (film 300, drama 3, one-shot 1). */
+  viewAfter?: number;
+  onView?: () => void;
+  /** Contrôles visibles (bouton pause, barre). Masqués : la vidéo s’affiche seule. */
+  controls?: boolean;
+  /** Toucher l’image : par défaut pause/lecture ; sinon action de la page (afficher/masquer l’interface). */
+  onTap?: () => void;
+  /** Double toucher sur la vidéo (« j’aime », comme sur les réseaux sociaux). */
+  onDoubleTap?: () => void;
+};
+
+const fmt = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
+
+/** Vrai dès que l’utilisateur a touché l’écran : le son peut alors être joué sans restriction. */
+let soundOk = false;
+/** Une seule vidéo joue à la fois dans toute l’application. */
+let current: HTMLVideoElement | null = null;
+const claim = (v: HTMLVideoElement) => {
+  if (current && current !== v) { current.pause(); }
+  current = v;
+  document.querySelectorAll('video').forEach((o) => { if (o !== v && !o.paused) o.pause(); });
+};
+
+/** Lecteur plein cadre façon application de dramas : toucher = pause/lecture, barre de progression fine, sans plein écran du navigateur. */
+export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf, viewAfter, onView, controls = true, onTap, onDoubleTap }: Props) {
+  const t = useT();
+  const ref = useRef<HTMLVideoElement>(null);
+  const lastSave = useRef(0);
+  const halfSent = useRef(false);
+  const viewSent = useRef(false);
+  const watched = useRef(0);                 // secondes réellement regardées (les sauts ne comptent pas)
+  const lastT = useRef(0);
+  const [paused, setPaused] = useState(false);
+  const tapTimer = useRef<number | null>(null);
+  const lastTap = useRef(0);
+  const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
+  const [cur, setCur] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [landscapeVideo, setLandscapeVideo] = useState(false);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    halfSent.current = false; viewSent.current = false; watched.current = 0; lastT.current = startAt;
+    let hls: Hls | null = null;
+    const start = () => { if (startAt > 0 && startAt < (video.duration || Infinity) - 5) video.currentTime = startAt; };
+    // Le son suit le volume du téléphone. Si le navigateur refuse le son avant tout geste,
+    // la vidéo démarre en silence et le son revient tout seul au premier toucher, sans bandeau.
+    let dead = false;
+    video.muted = false;
+    const unmute = () => { if (!dead) video.muted = false; soundOk = true; };
+    const play = () => {
+      if (dead) return Promise.resolve();
+      claim(video);
+      return video.play().then(() => { if (dead) video.pause(); }).catch(() => {
+        if (dead) return;
+        video.muted = true;
+        document.addEventListener('pointerdown', unmute, { once: true, capture: true });
+        return video.play().then(() => { if (dead) video.pause(); }).catch(() => { if (!dead) setPaused(true); });
+      });
+    };
+
+    if (!src.includes('.m3u8')) {
+      video.src = src;
+      video.addEventListener('loadedmetadata', start, { once: true });
+      void play();
+    } else if (Hls.isSupported()) {
+      hls = new Hls({ capLevelToPlayerSize: false, maxBufferLength: 20, abrEwmaDefaultEstimate: 3_000_000 });
+      hls.loadSource(src);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        const side = (l: { width: number; height: number }) => Math.min(l.width || l.height, l.height || l.width);
+        const allowed = hls!.levels.map((l, i) => ({ q: side(l), i })).filter((l) => l.q <= maxQuality + 8);
+        if (allowed.length) {
+          const top = allowed.reduce((a, b) => (b.q > a.q ? b : a));
+          hls!.autoLevelCapping = top.i;
+          hls!.startLevel = top.i;                               // démarre directement dans la meilleure qualité permise
+        }
+        start(); void play();
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = src;
+      video.addEventListener('loadedmetadata', start, { once: true });
+      void play();
+    }
+    return () => {
+      // Arrêt net de l’épisode quitté : aucun son ne doit continuer derrière le suivant
+      dead = true;
+      document.removeEventListener('pointerdown', unmute, { capture: true });
+      video.pause(); video.muted = true;
+      hls?.destroy();
+      video.removeAttribute('src'); video.load();
+      if (current === video) current = null;
+    };
+  }, [src, maxQuality, startAt]);
+
+  const onTime = () => {
+    const v = ref.current!;
+    const d = v.currentTime - lastT.current;
+    if (d > 0 && d < 2) watched.current += d;
+    lastT.current = v.currentTime;
+    setCur(v.currentTime);
+    // Vue comptée après un temps fixe de visionnage réel (ou presque toute la vidéo si elle est plus courte)
+    if (!viewSent.current && viewAfter !== undefined && onView
+        && watched.current >= Math.min(viewAfter, v.duration > 0 ? v.duration * 0.9 : viewAfter)) {
+      viewSent.current = true;
+      onView();
+    }
+    if (!halfSent.current && v.duration > 0 && (watched.current >= v.duration / 2 || (v.currentTime >= v.duration / 2 && watched.current >= v.duration / 3))) {
+      halfSent.current = true;
+      onHalf?.(Math.round(v.duration));
+    }
+    if (Math.abs(v.currentTime - lastSave.current) >= 10) {
+      lastSave.current = v.currentTime;
+      onProgress(v.currentTime, false);
+    }
+  };
+  const toggle = () => {
+    const v = ref.current; if (!v) return;
+    if (soundOk) v.muted = false;
+    if (v.paused) void v.play(); else v.pause();
+  };
+  /** Un toucher = action simple (afficher/masquer ou pause) ; deux touchers rapprochés = j’aime + cœur. */
+  const onVideoClick = (e: MouseEvent<HTMLVideoElement>) => {
+    soundOk = true; if (ref.current) ref.current.muted = false;
+    const now = Date.now();
+    if (onDoubleTap && now - lastTap.current < 300) {
+      lastTap.current = 0;
+      if (tapTimer.current) { clearTimeout(tapTimer.current); tapTimer.current = null; }
+      const r = e.currentTarget.getBoundingClientRect();
+      const id = now;
+      setHearts((h) => [...h, { id, x: e.clientX - r.left, y: e.clientY - r.top }]);
+      window.setTimeout(() => setHearts((h) => h.filter((x) => x.id !== id)), 900);
+      onDoubleTap();
+      return;
+    }
+    lastTap.current = now;
+    const single = onTap ?? toggle;
+    if (!onDoubleTap) { single(); return; }
+    tapTimer.current = window.setTimeout(() => { tapTimer.current = null; single(); }, 260);
+  };
+
+  return (
+    <div className={`player fit-${landscapeVideo ? 'contain' : fit} ${landscapeVideo ? 'is-landscape' : ''}`}>
+      {poster && <div className="player-bg" style={{ backgroundImage: `url(${poster})` }} aria-hidden="true" />}
+      <video
+        ref={ref} playsInline preload="auto" poster={poster ?? undefined} controlsList="nodownload nofullscreen" disablePictureInPicture
+        onContextMenu={(e) => e.preventDefault()} onTimeUpdate={onTime} onClick={onVideoClick}
+        onLoadedMetadata={(e) => { setDur(e.currentTarget.duration); setLandscapeVideo(e.currentTarget.videoWidth > e.currentTarget.videoHeight); }}
+        onPlay={(e) => { claim(e.currentTarget); setPaused(false); }}
+        onPause={() => { setPaused(true); if (ref.current) onProgress(ref.current.currentTime, false); }}
+        onEnded={() => { onProgress(0, true); onEnded(); }}
+      />
+      {(paused || (controls && onTap)) && <button className={`player-big ${paused ? '' : 'is-playing'}`} onClick={toggle} aria-label={paused ? t('Lecture') : t('Pause')}>
+        {paused
+          ? <svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path d="M6.75 4.5v15L18.25 12z" fill="currentColor" /></svg>
+          : <svg viewBox="0 0 24 24" width="52" height="52" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.3" fill="currentColor" /><rect x="14" y="4.5" width="4" height="15" rx="1.3" fill="currentColor" /></svg>}
+      </button>}
+      {hearts.map((h) => <span key={h.id} className="tap-heart" style={{ left: h.x, top: h.y }} aria-hidden="true">♥</span>)}
+      {controls && <div className="player-bar" onClick={(e) => e.stopPropagation()}>
+        <span>{fmt(cur)}</span>
+        <input type="range" min={0} max={dur || 0} step={0.1} value={cur} aria-label={t('Position')}
+          style={{ ['--p' as string]: `${dur ? (cur / dur) * 100 : 0}%` }}
+          onChange={(e) => { const v = ref.current!; v.currentTime = Number(e.target.value); lastT.current = v.currentTime; setCur(v.currentTime); }} />
+        <span>{fmt(dur)}</span>
+      </div>}
+    </div>
+  );
+}

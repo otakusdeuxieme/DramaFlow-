@@ -1,0 +1,26 @@
+8.7.1
+drama-flow@1.0.0 /home/runner/work/DramaFlow-/DramaFlow-
+├── @capacitor/android@9.2.0
+├── @capacitor/app@9.0.3
+├── @capacitor/assets@4.0.0
+├── @capacitor/cli@8.7.1
+├── @capacitor/core@9.2.0
+├── @capacitor/network@9.0.3
+├── @capacitor/preferences@9.0.3
+├── @capacitor/splash-screen@9.0.3
+├── @capacitor/status-bar@9.0.3
+├── @emnapi/runtime@1.11.3 extraneous
+├── @img/sharp-wasm32@0.35.6 extraneous
+├── @supabase/supabase-js@2.121.0
+├── @types/react-dom@18.3.7
+├── @types/react@18.3.33
+├── @vitejs/plugin-react@4.7.0
+├── hls.js@1.7.5
+├── react-dom@18.3.1
+├── react-router-dom@7.18.8
+├── react@18.3.1
+├── recharts@2.15.4
+├── tus-js-client@4.3.1
+├── typescript@5.9.3
+└── vite@6.4.6
+

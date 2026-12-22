@@ -1,0 +1,33 @@
+# Une seule fois : fabrique le projet Android Capacitor de Dramaflow (npx cap add android)
+# et le dépose sur la branche « capacitor-init » pour être repris dans main. Ne touche ni à la clé ni à main.
+name: dramaflow-capacitor-init
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  init:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Capacitor
+        run: |
+          npm install --no-audit --no-fund @capacitor/core @capacitor/android @capacitor/app @capacitor/splash-screen \
+            @capacitor/status-bar @capacitor/preferences @capacitor/network
+          npm install --no-audit --no-fund -D @capacitor/cli @capacitor/assets
+          VITE_SUPABASE_URL=https://dleenfaqmjylxtepqdfg.supabase.co VITE_SUPABASE_ANON_KEY=x VITE_APP_BUILD=android npm run build
+          mv android android-old
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#0B0A0F' --iconBackgroundColorDark '#0B0A0F' \
+            --splashBackgroundColor '#0B0A0F' --splashBackgroundColorDark '#0B0A0F'
+          npx cap sync android
+          npx cap --version > cap-version.txt; npm ls --depth=0 >> cap-version.txt || true
+          rm -rf android/app/src/main/assets/public
+      - name: Branche capacitor-init
+        run: |
+          mkdir /tmp/r && cp -r android package.json cap-version.txt /tmp/r/
+          git config user.name "Drama Flow"; git config user.email "dev@dramaflow.local"
+          git checkout --orphan capacitor-init && git rm -rq --cached . && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r /tmp/r/* . && git add -A && git commit -qm "Projet Capacitor généré" && git push -qf origin capacitor-init

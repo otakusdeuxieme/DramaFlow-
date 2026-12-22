@@ -1,0 +1,22 @@
+# Déploiement automatique de la base et des Edge Functions à chaque fusion dans main.
+# Secrets GitHub requis : SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, SUPABASE_PROJECT_REF
+name: deploy-supabase
+# Désactivé à chaque push (secrets GitHub non fournis) : les déploiements se font par l’outil Supabase.
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - run: supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }}
+      - run: supabase db push
+      # Toutes les fonctions vérifient elles-mêmes l’appelant (la clé publique « sb_publishable » n’est pas un JWT)
+      - run: supabase functions deploy create-checkout playback admin-users delete-account send-push maketou-webhook game-postback reconcile-orders --no-verify-jwt
+# Le front (dossier racine) est déployé par l’hébergeur relié au dépôt :
+#   build : npm run build · dossier publié : dist · réécriture SPA : /* -> /index.html (200)
