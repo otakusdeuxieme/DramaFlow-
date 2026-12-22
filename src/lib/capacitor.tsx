@@ -1,0 +1,53 @@
+// Application Android Capacitor : liens profonds, bouton retour Android, réseau, barre d’état, écran de démarrage.
+// Sans effet dans un navigateur.
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { Network } from '@capacitor/network';
+import { SplashScreen } from '@capacitor/splash-screen';
+import { StatusBar, Style } from '@capacitor/status-bar';
+
+export const isCapacitor = () => Capacitor.isNativePlatform();
+export const APP_HOST = 'dramaflowbf.cc';
+
+/** Lien reçu (lien du site ou retour de la connexion Google) → page de l’application. */
+function target(url: string): { to: string; reload?: boolean } | null {
+  try {
+    const u = new URL(url);
+    if (u.protocol === 'dramaflow:') {
+      // Les jetons de session sont dans # ou ? : rechargement pour que Supabase les lise
+      const q = u.search ? `&${u.search.slice(1)}` : '';
+      return { to: `/connexion?oauth=1${q}${u.hash}`, reload: true };
+    }
+    if (u.hostname === APP_HOST) return { to: `${u.pathname}${u.search}${u.hash}` || '/' };
+  } catch { /* adresse illisible */ }
+  return null;
+}
+
+export function NativeShell() {
+  const nav = useNavigate();
+  useEffect(() => {
+    if (!isCapacitor()) return;
+    void SplashScreen.hide().catch(() => undefined);
+    void StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
+    const go = (url: string) => {
+      const t = target(url);
+      if (!t) return;
+      if (t.reload) location.replace(t.to);
+      else if (t.to !== `${location.pathname}${location.search}${location.hash}`) nav(t.to);
+    };
+    void App.getLaunchUrl().then((r) => { if (r?.url) go(r.url); }).catch(() => undefined);
+    const subs = [
+      App.addListener('appUrlOpen', (e) => go(e.url)),
+      App.addListener('backButton', ({ canGoBack }) => {
+        if (document.fullscreenElement) { void document.exitFullscreen().catch(() => undefined); return; }
+        if (canGoBack && history.length > 1) history.back();
+        else void App.exitApp();
+      }),
+      Network.addListener('networkStatusChange', (s) => window.dispatchEvent(new CustomEvent('df-network', { detail: s.connected }))),
+    ];
+    return () => { subs.forEach((p) => void p.then((h) => h.remove())); };
+  }, [nav]);
+  return null;
+}

@@ -13,6 +13,7 @@ import { supabase } from './lib/supabase';
 import Home from './pages/Home';
 import { ADMIN, HAS_ADMIN } from './lib/adminPath';
 import AppBars from './components/AppBars';
+import { NativeShell } from './lib/capacitor';
 import { InstallBanner } from './components/InstallBanner';
 
 const ForYou = lazy(() => import('./pages/ForYou'));
@@ -143,6 +144,7 @@ export default function App() {
       <AuthProvider>
         <AdProvider>
           <Effects />
+          <NativeShell />
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
             <Routes>
               {HAS_ADMIN && <Route path={`${ADMIN}/*`} element={<AdminGuard><AdminRoutes /></AdminGuard>} />}

@@ -1,0 +1,148 @@
+# Fabrique l’application Android Dramaflow (Capacitor) : APK + AAB signés avec la clé unique de Dramaflow.
+#  - écrans du site fabriqués puis embarqués dans l’application (npx cap sync android) ;
+#  - versionCode toujours croissant (200 + numéro du passage), identifiant fixe com.dramaflow.app ;
+#  - fichiers dramaflow-v{versionCode}.apk et .aab en artefacts + Release GitHub ;
+#  - APK publié sur le site : https://dramaflowbf.cc/drama-flow.apk (Paramètres › Application Android).
+# Aucune clé ni mot de passe dans le code. Le workflow ne fabrique JAMAIS de clé de remplacement.
+name: dramaflow-android
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '!android/last-build.txt', '.github/workflows/dramaflow-android.yml', 'capacitor.config.json',
+            'src/**', 'index.html', 'package.json', 'vite.config.ts',
+            'public/**', '!public/drama-flow.apk', '!public/drama-flow-apk.json', '!public/.well-known/**']
+  workflow_dispatch:
+    inputs:
+      notes: { description: 'Nouveautés de cette version (facultatif)', required: false }
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency: { group: dramaflow-android, cancel-in-progress: true }
+
+env:
+  # Empreinte de la clé de signature de Dramaflow : une version signée avec une autre clé ne serait jamais publiée
+  DF_CERT_SHA256: B7:A9:2A:44:D3:AF:F8:8B:D7:B4:FB:FC:18:60:DA:B1:96:77:06:B2:38:68:5D:EA:54:0C:1A:70:44:11:A8:82
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+
+      - name: Écrans de l’application (web) puis synchronisation Capacitor
+        env:
+          # Adresse et clé PUBLIQUES de Supabase (les mêmes que sur le site)
+          VITE_SUPABASE_URL: https://dleenfaqmjylxtepqdfg.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_rOUXM4vyBUhHBpmP5BmGiQ_mYn0-AeB
+          VITE_APP_BUILD: android
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          rm -f dist/drama-flow.apk dist/drama-flow-apk.json dist/sw.js dist/_redirects
+          rm -rf dist/.well-known
+          npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Numéro de version
+        run: |
+          echo "DF_CODE=$((200 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "DF_NAME=3.1.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Clé de signature (existante uniquement)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/dramaflow-upload.p12"
+          if [ -n "$KS_B64" ] && [ -n "$KS_PW" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PW" ]; then
+            echo "$KS_B64" | base64 -d > "$KS"; PW="$KS_PW"; ALIAS="$KEY_ALIAS"; KPW="$KEY_PW"
+          else
+            # Clé conservée côté serveur (Supabase), remise uniquement à ce dépôt, branche main, par jeton GitHub
+            TOKEN=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=dramaflow-android" | jq -r .value)
+            CODE=$(curl -s -o key.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" \
+              https://dleenfaqmjylxtepqdfg.supabase.co/functions/v1/android-signing)
+            if [ "$CODE" != 200 ]; then
+              echo "::error::ARRÊT : clé de signature de Dramaflow introuvable (HTTP $CODE). Aucune clé de remplacement n’est fabriquée : restaurez la sauvegarde."
+              exit 1
+            fi
+            PW=$(jq -r .password key.json); jq -r .keystore key.json | base64 -d > "$KS"; rm -f key.json
+            ALIAS=dramaflow; KPW="$PW"
+          fi
+          echo "::add-mask::$PW"; echo "::add-mask::$KPW"
+          {
+            echo "ANDROID_KEYSTORE_FILE=$KS"; echo "ANDROID_KEYSTORE_PASSWORD=$PW"
+            echo "ANDROID_KEY_ALIAS=$ALIAS";  echo "ANDROID_KEY_PASSWORD=$KPW"
+          } >> "$GITHUB_ENV"
+
+      - name: Construire l’APK et l’AAB signés
+        working-directory: android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease -PdfVersionCode=$DF_CODE -PdfVersionName=$DF_NAME \
+            --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/build.log"
+          mkdir -p ../out
+          cp app/build/outputs/apk/release/app-release.apk ../out/dramaflow-v$DF_CODE.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../out/dramaflow-v$DF_CODE.aab
+
+      - name: Vérifier la signature (même clé que les versions déjà installées)
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          FP=$("$APKSIGNER" verify --print-certs out/dramaflow-v$DF_CODE.apk | grep -m1 'SHA-256 digest' | awk '{print $NF}' \
+                | tr a-f A-F | sed 's/../&:/g; s/:$//')
+          echo "Empreinte : $FP"
+          if [ "$FP" != "$DF_CERT_SHA256" ]; then echo "::error::Signature inattendue : publication annulée."; exit 1; fi
+          jarsigner -verify out/dramaflow-v$DF_CODE.aab > /dev/null && echo "AAB signé"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dramaflow-v${{ env.DF_CODE }}
+          path: out/*
+          retention-days: 90
+
+      - name: Release GitHub (APK + AAB)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ github.event.inputs.notes }}
+        run: |
+          {
+            echo "Dramaflow $DF_NAME (versionCode $DF_CODE)"
+            echo
+            if [ -n "$NOTES" ]; then echo "$NOTES"; else git log -1 --pretty=%s; fi
+            echo
+            echo "- dramaflow-v$DF_CODE.apk : à installer sur le téléphone (se met à jour par-dessus la version précédente)"
+            echo "- dramaflow-v$DF_CODE.aab : fichier à envoyer dans Google Play Console"
+          } > notes.md
+          gh release create "v$DF_NAME" out/* --title "Dramaflow $DF_NAME" --notes-file notes.md --target "$GITHUB_SHA"
+
+      - name: Publier l’APK sur le site
+        run: |
+          mkdir -p public/.well-known
+          cp out/dramaflow-v$DF_CODE.apk public/drama-flow.apk
+          printf '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.dramaflow.app","sha256_cert_fingerprints":["%s"]}}]\n' "$DF_CERT_SHA256" \
+            > public/.well-known/assetlinks.json
+          SIZE=$(stat -c %s public/drama-flow.apk)
+          printf '{"version":"%s","code":%s,"size":%s,"host":"dramaflowbf.cc","built_at":"%s"}\n' "$DF_NAME" "$DF_CODE" "$SIZE" "$(date -u +%FT%TZ)" > public/drama-flow-apk.json
+          echo "OK $(date -u +%FT%TZ) version $DF_NAME (code $DF_CODE) taille $SIZE" > android/last-build.txt
+          git config user.name "Drama Flow"; git config user.email "dev@dramaflow.local"
+          git add public/drama-flow.apk public/drama-flow-apk.json public/.well-known/assetlinks.json android/last-build.txt
+          git commit -m "Application Android : Dramaflow $DF_NAME" && git pull --rebase -q && git push
+
+      - name: Journal en cas d’échec
+        if: failure()
+        run: |
+          { echo "ECHEC $(date -u +%FT%TZ)"; tail -n 150 "$RUNNER_TEMP/build.log" 2>/dev/null; } > android/last-build.txt
+          git config user.name "Drama Flow"; git config user.email "dev@dramaflow.local"
+          git add android/last-build.txt && git commit -m "Application Android : échec de construction" && git pull --rebase -q && git push

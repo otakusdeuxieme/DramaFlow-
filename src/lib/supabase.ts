@@ -1,11 +1,23 @@
 import { createClient } from '@supabase/supabase-js';
+import { Capacitor } from '@capacitor/core';
+import { Preferences } from '@capacitor/preferences';
 import { tr } from './i18n';
 
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 export const SUPABASE_ANON = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
 
+/** Application Android : la session est gardée dans le stockage natif (Preferences), avec copie locale. */
+const nativeStorage = {
+  getItem: async (k: string) => (await Preferences.get({ key: k })).value ?? (() => { try { return localStorage.getItem(k); } catch { return null; } })(),
+  setItem: async (k: string, v: string) => { await Preferences.set({ key: k, value: v }); try { localStorage.setItem(k, v); } catch { /* plein */ } },
+  removeItem: async (k: string) => { await Preferences.remove({ key: k }); try { localStorage.removeItem(k); } catch { /* rien */ } },
+};
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  auth: {
+    persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+    ...(Capacitor.isNativePlatform() ? { storage: nativeStorage } : {}),
+  },
 });
 
 /** Appelle une Edge Function avec la session courante ; ne lève pas d’exception sur un statut HTTP. */

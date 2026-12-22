@@ -1,43 +1,70 @@
-plugins { id 'com.android.application' }
-
-def host = project.property('appHost')
-def ks = System.getenv('DF_KEYSTORE')
+apply plugin: 'com.android.application'
 
 android {
-    namespace 'com.dramaflow.app'
-    compileSdk 36
+    namespace = "com.dramaflow.app"
+    compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId 'com.dramaflow.app'
-        minSdk 21
-        targetSdk 36
-        versionCode Integer.parseInt(project.property('appVersionCode'))
-        versionName project.property('appVersionName')
-        manifestPlaceholders = [hostName: host]
-        resValue 'string', 'launch_url', "https://${host}/?source=app"
-        resValue 'string', 'app_host', host
+        applicationId "com.dramaflow.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // Numéros fixés par le workflow dramaflow-android (toujours croissants) ; identifiant à ne JAMAIS changer
+        versionCode((project.findProperty('dfVersionCode') ?: '1') as Integer)
+        versionName((project.findProperty('dfVersionName') ?: '1.0.0') as String)
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
     }
+    // Clé de signature unique de Dramaflow (alias dramaflow), lue dans les variables d’environnement du workflow.
+    // Aucun mot de passe ni aucune clé dans le code.
     signingConfigs {
         release {
+            def ks = System.getenv('ANDROID_KEYSTORE_FILE')
             if (ks) {
                 storeFile file(ks)
-                storePassword System.getenv('DF_KEYSTORE_PASSWORD')
-                keyAlias 'dramaflow'
-                keyPassword System.getenv('DF_KEYSTORE_PASSWORD')
+                storeType 'pkcs12'
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS') ?: 'dramaflow'
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
             }
         }
     }
     buildTypes {
         release {
             minifyEnabled false
-            if (ks) signingConfig signingConfigs.release
+            if (System.getenv('ANDROID_KEYSTORE_FILE')) signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
     }
 }
 
 dependencies {
-    // Aucune dépendance : application native, écrans embarqués (assets/www), sans Chrome ni bibliothèque externe
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }

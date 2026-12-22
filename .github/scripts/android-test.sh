@@ -4,7 +4,7 @@ set -u
 mkdir -p out
 R=out/rapport.txt
 PKG=com.dramaflow.app
-HOST=$(grep '^appHost=' android/gradle.properties | cut -d= -f2)
+HOST=dramaflowbf.cc
 ok() { echo "OK    $*" | tee -a "$R"; }
 ko() { echo "ECHEC $*" | tee -a "$R"; }
 shot() { sleep "${2:-2}"; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1; sleep 1; adb exec-out screencap -p > "out/$1.png"; }
@@ -58,7 +58,7 @@ adb shell settings put system user_rotation 0
 shot "$(printf '%02d' $i)-apres-rotation" 4; i=$((i+1))
 
 # 6b. Écrans embarqués dans l’application, puis ouverture SANS internet
-if unzip -l public/drama-flow.apk | grep -q 'assets/www/index.html'; then ok "écrans embarqués dans l’application (assets/www)"; else ko "écrans non embarqués"; fi
+if unzip -l public/drama-flow.apk | grep -q 'assets/public/index.html'; then ok "écrans embarqués dans l’application (Capacitor)"; else ko "écrans non embarqués"; fi
 adb shell svc wifi disable; adb shell svc data disable; adb shell cmd connectivity airplane-mode enable > /dev/null 2>&1; sleep 4
 adb shell am force-stop $PKG
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1

@@ -5,7 +5,7 @@ import { uploadImage } from '../lib/upload';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme, type Theme } from '../hooks/useTheme';
 import { LANGS, useLang, useT, type Lang } from '../lib/i18n';
-import { APK_URL, apkInfo, isApk, type ApkInfo } from '../lib/install';
+import { APK_URL, apkInfo, downloadApk, isApk, type ApkInfo } from '../lib/install';
 import { CURRENCIES, currencyChoice, setCurrency, useCurrency, type Currency } from '../lib/currency';
 import { Toast } from '../components/Toast';
 
@@ -129,7 +129,7 @@ function AndroidApp() {
           <p className="muted">{update
             ? t('Une nouvelle version de l’application est disponible ({v}).', { v: info.version })
             : t('Une vraie application, indépendante du navigateur : plein écran, son automatique, épisodes enregistrés dans la galerie.')}</p>
-          <a className="btn-primary" href={APK_URL} download="Drama Flow.apk">
+          <a className="btn-primary" href={APK_URL} download="Dramaflow.apk" onClick={downloadApk}>
             {update ? t('Mettre à jour ({v} · {s})', { v: info.version, s: size }) : t('Télécharger l’application ({v} · {s})', { v: info.version, s: size })}</a>
           <ol className="muted small install-steps">
             <li>{t('Ouvrez le fichier téléchargé (notification ou dossier Téléchargements).')}</li>

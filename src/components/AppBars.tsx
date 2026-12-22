@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLang } from '../lib/i18n';
-import { APK_URL, apkInfo } from '../lib/install';
+import { APK_URL, apkInfo, downloadApk } from '../lib/install';
 import { appVersion } from '../lib/native';
 
 const newer = (a: string, b: string) => {
@@ -17,8 +17,9 @@ export default function AppBars({ hidden }: { hidden?: boolean }) {
   const [closed, setClosed] = useState(false);
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false);
-    window.addEventListener('online', on); window.addEventListener('offline', off);
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+    const net = (e: Event) => setOnline((e as CustomEvent<boolean>).detail);
+    window.addEventListener('online', on); window.addEventListener('offline', off); window.addEventListener('df-network', net);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); window.removeEventListener('df-network', net); };
   }, []);
   useEffect(() => {
     const mine = appVersion();
@@ -30,7 +31,7 @@ export default function AppBars({ hidden }: { hidden?: boolean }) {
   return (
     <div className="app-bar update" role="status">
       <span>{t('Nouvelle version de Drama Flow disponible ({v}).', { v: update })}</span>
-      <a className="btn-primary small" href={APK_URL} download="Drama Flow.apk">{t('Mettre à jour')}</a>
+      <a className="btn-primary small" href={APK_URL} download="Dramaflow.apk" onClick={downloadApk}>{t('Mettre à jour')}</a>
       <button className="app-bar-x" aria-label={t('Fermer')} onClick={() => setClosed(true)}>×</button>
     </div>
   );
