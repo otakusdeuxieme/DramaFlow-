@@ -553,4 +553,12 @@ export const KO: Record<string, string> = {
   "Pas de connexion internet. Les vidéos et vos données reviendront dès que le réseau sera rétabli.": "인터넷에 연결되어 있지 않습니다. 네트워크가 복구되면 동영상과 데이터가 바로 돌아옵니다.",
   "Nouvelle version de Drama Flow disponible ({v}).": "Drama Flow 새 버전이 있습니다 ({v}).",
   "Mettre à jour": "업데이트",
+  "Télécharger l’application": "앱 다운로드",
+  "Passez à la vraie application Dramaflow": "진짜 Dramaflow 앱으로 바꾸세요",
+  "Téléchargez l’application Dramaflow": "Dramaflow 앱을 다운로드하세요",
+  "Ouvrez le fichier téléchargé, touchez « Installer », puis supprimez ce raccourci de l’écran d’accueil.": "다운로드한 파일을 열고 «설치»를 누른 뒤, 홈 화면에서 이 바로가기를 삭제하세요.",
+  "Ouvrez le fichier téléchargé, puis touchez « Installer ».": "다운로드한 파일을 열고 «설치»를 누르세요.",
+  "Ce raccourci du navigateur est remplacé par l’application Android.": "이 브라우저 바로가기는 Android 앱으로 대체됩니다.",
+  "Application Android : plein écran, fonctionne sans le navigateur.": "Android 앱: 전체 화면, 브라우저 없이 작동합니다.",
+  "Télécharger": "다운로드",
 };

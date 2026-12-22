@@ -553,4 +553,12 @@ export const AR: Record<string, string> = {
   "Pas de connexion internet. Les vidéos et vos données reviendront dès que le réseau sera rétabli.": "لا يوجد اتصال بالإنترنت. ستعود الفيديوهات وبياناتك فور عودة الشبكة.",
   "Nouvelle version de Drama Flow disponible ({v}).": "يتوفر إصدار جديد من Drama Flow ({v}).",
   "Mettre à jour": "تحديث",
+  "Télécharger l’application": "تنزيل التطبيق",
+  "Passez à la vraie application Dramaflow": "انتقل إلى تطبيق Dramaflow الحقيقي",
+  "Téléchargez l’application Dramaflow": "نزّل تطبيق Dramaflow",
+  "Ouvrez le fichier téléchargé, touchez « Installer », puis supprimez ce raccourci de l’écran d’accueil.": "افتح الملف الذي تم تنزيله، واضغط «تثبيت»، ثم احذف هذا الاختصار من الشاشة الرئيسية.",
+  "Ouvrez le fichier téléchargé, puis touchez « Installer ».": "افتح الملف الذي تم تنزيله، ثم اضغط «تثبيت».",
+  "Ce raccourci du navigateur est remplacé par l’application Android.": "تم استبدال اختصار المتصفح هذا بتطبيق أندرويد.",
+  "Application Android : plein écran, fonctionne sans le navigateur.": "تطبيق أندرويد: ملء الشاشة، يعمل بدون المتصفح.",
+  "Télécharger": "تنزيل",
 };

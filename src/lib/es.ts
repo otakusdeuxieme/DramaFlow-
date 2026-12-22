@@ -553,4 +553,12 @@ export const ES: Record<string, string> = {
   "Pas de connexion internet. Les vidéos et vos données reviendront dès que le réseau sera rétabli.": "Sin conexión a internet. Los vídeos y tus datos volverán en cuanto se restablezca la red.",
   "Nouvelle version de Drama Flow disponible ({v}).": "Nueva versión de Drama Flow disponible ({v}).",
   "Mettre à jour": "Actualizar",
+  "Télécharger l’application": "Descargar la aplicación",
+  "Passez à la vraie application Dramaflow": "Pásate a la verdadera aplicación Dramaflow",
+  "Téléchargez l’application Dramaflow": "Descarga la aplicación Dramaflow",
+  "Ouvrez le fichier téléchargé, touchez « Installer », puis supprimez ce raccourci de l’écran d’accueil.": "Abre el archivo descargado, toca «Instalar» y luego elimina este acceso directo de la pantalla de inicio.",
+  "Ouvrez le fichier téléchargé, puis touchez « Installer ».": "Abre el archivo descargado y toca «Instalar».",
+  "Ce raccourci du navigateur est remplacé par l’application Android.": "Este acceso directo del navegador se sustituye por la aplicación Android.",
+  "Application Android : plein écran, fonctionne sans le navigateur.": "Aplicación Android: pantalla completa, funciona sin el navegador.",
+  "Télécharger": "Descargar",
 };

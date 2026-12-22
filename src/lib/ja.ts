@@ -553,4 +553,12 @@ export const JA: Record<string, string> = {
   "Pas de connexion internet. Les vidéos et vos données reviendront dès que le réseau sera rétabli.": "インターネットに接続されていません。ネットワークが復旧すると、動画とデータはすぐに戻ります。",
   "Nouvelle version de Drama Flow disponible ({v}).": "Drama Flow の新しいバージョンがあります（{v}）。",
   "Mettre à jour": "アップデート",
+  "Télécharger l’application": "アプリをダウンロード",
+  "Passez à la vraie application Dramaflow": "本物の Dramaflow アプリに切り替えましょう",
+  "Téléchargez l’application Dramaflow": "Dramaflow アプリをダウンロード",
+  "Ouvrez le fichier téléchargé, touchez « Installer », puis supprimez ce raccourci de l’écran d’accueil.": "ダウンロードしたファイルを開いて「インストール」をタップし、ホーム画面からこのショートカットを削除してください。",
+  "Ouvrez le fichier téléchargé, puis touchez « Installer ».": "ダウンロードしたファイルを開き、「インストール」をタップしてください。",
+  "Ce raccourci du navigateur est remplacé par l’application Android.": "このブラウザのショートカットは Android アプリに置き換わりました。",
+  "Application Android : plein écran, fonctionne sans le navigateur.": "Android アプリ：全画面、ブラウザなしで動作します。",
+  "Télécharger": "ダウンロード",
 };

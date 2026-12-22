@@ -553,4 +553,12 @@ export const ZH: Record<string, string> = {
   "Pas de connexion internet. Les vidéos et vos données reviendront dès que le réseau sera rétabli.": "没有网络连接。网络恢复后，视频和您的数据将立即回来。",
   "Nouvelle version de Drama Flow disponible ({v}).": "Drama Flow 有新版本可用（{v}）。",
   "Mettre à jour": "更新",
+  "Télécharger l’application": "下载应用",
+  "Passez à la vraie application Dramaflow": "换用真正的 Dramaflow 应用",
+  "Téléchargez l’application Dramaflow": "下载 Dramaflow 应用",
+  "Ouvrez le fichier téléchargé, touchez « Installer », puis supprimez ce raccourci de l’écran d’accueil.": "打开下载的文件，点按“安装”，然后从主屏幕删除此快捷方式。",
+  "Ouvrez le fichier téléchargé, puis touchez « Installer ».": "打开下载的文件，然后点按“安装”。",
+  "Ce raccourci du navigateur est remplacé par l’application Android.": "此浏览器快捷方式已由安卓应用取代。",
+  "Application Android : plein écran, fonctionne sans le navigateur.": "安卓应用：全屏，无需浏览器即可使用。",
+  "Télécharger": "下载",
 };

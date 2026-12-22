@@ -40,7 +40,7 @@ function recordInstall(source: 'prompt' | 'standalone') {
 
 /** À appeler une fois au démarrage : garde l’événement d’installation et compte les installations. */
 export function initInstall() {
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e as InstallPrompt; notify(); });
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); });   // l’application Android (APK) remplace le raccourci du navigateur
   window.addEventListener('appinstalled', () => { deferred = null; recordInstall('prompt'); notify(); });
   if (isStandalone() || isApk()) recordInstall('standalone');          // lancée depuis l’icône : installée (iPhone compris)
 }
