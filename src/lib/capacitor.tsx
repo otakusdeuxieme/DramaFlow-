@@ -42,7 +42,9 @@ export function NativeShell() {
       App.addListener('appUrlOpen', (e) => go(e.url)),
       App.addListener('backButton', ({ canGoBack }) => {
         if (document.fullscreenElement) { void document.exitFullscreen().catch(() => undefined); return; }
-        if (canGoBack && history.length > 1) history.back();
+        // Retour Android : page précédente, sinon l’accueil, et on ne quitte que depuis l’accueil
+        if (canGoBack) history.back();
+        else if (location.pathname !== '/') nav('/', { replace: true });
         else void App.exitApp();
       }),
       Network.addListener('networkStatusChange', (s) => window.dispatchEvent(new CustomEvent('df-network', { detail: s.connected }))),
