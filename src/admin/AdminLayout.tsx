@@ -20,6 +20,8 @@ const NAV: { group: string; items: { to: string; label: string; end?: boolean }[
     { to: `${ADMIN}/publicites`, label: 'Publicités' }] },
   { group: 'Récompenses', items: [
     { to: `${ADMIN}/quetes`, label: 'Quêtes' },
+    { to: `${ADMIN}/preuves`, label: 'Preuves d’abonnement' },
+    { to: `${ADMIN}/videos-recompense`, label: 'Vidéos à récompense' },
     { to: `${ADMIN}/engagement`, label: 'Jeux et accueil' }] },
   { group: 'Réglages', items: [{ to: `${ADMIN}/parametres`, label: 'Paramètres et journal' }] },
 ];

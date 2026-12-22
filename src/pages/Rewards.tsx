@@ -9,6 +9,11 @@ import { useConfig } from '../hooks/useConfig';
 import { shareInvite } from '../lib/share';
 import { useLang, locale } from '../lib/i18n';
 import { Toast } from '../components/Toast';
+import { RewardVideos } from '../components/RewardVideos';
+import { isExternal, openLink } from '../lib/links';
+import { shrinkImage } from '../lib/image';
+
+type Proof = { status: 'pending' | 'approved' | 'rejected'; note: string | null };
 
 type Quest = { code: string; title: string; title_en: string | null; description: string | null; description_en: string | null; reward: number; period: 'once' | 'daily' | 'interval';
   repeat_hours: number | null; target: number; kind: string; vip_only: boolean; action_url: string | null; progress: number; claimed: boolean };
@@ -30,8 +35,15 @@ export default function Rewards() {
   const config = useConfig();
   const [s, setS] = useState<State | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [proofs, setProofs] = useState<Record<string, Proof>>({});
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const [sending, setSending] = useState<string | null>(null);
 
-  const load = useCallback(async () => { setS(await rpc<State>('get_rewards_state')); void refresh(); }, [refresh]);
+  const load = useCallback(async () => {
+    setS(await rpc<State>('get_rewards_state'));
+    void rpc<Record<string, Proof>>('my_quest_proofs').then(setProofs).catch(() => undefined);
+    void refresh();
+  }, [refresh]);
   useEffect(() => { if (session) void load(); }, [session, load]);
 
   if (!session) {
@@ -51,9 +63,10 @@ export default function Rewards() {
     try { const r = await fn(); if (ok && r !== false) setMsg(ok); await load(); } catch (e) { setMsg(errorText(e)); }
   };
   const go = (q: Quest) => {
-    if (q.action_url?.startsWith('http')) {
-      window.open(q.action_url, '_blank', 'noopener');
-      void supabase.rpc('track_quest', { p_code: q.code }).then(() => load());
+    if (isExternal(q.action_url)) {
+      openLink(q.action_url!);
+      setOpened((o) => ({ ...o, [q.code]: true }));
+      void supabase.rpc('track_quest', { p_code: q.code });          // simple trace : ne rapporte rien
     } else if (q.kind === 'share') {
       void shareInvite(s.referral_code).then((m) => { if (m) setMsg(m); return supabase.rpc('track_quest', { p_code: q.code }); })
         .then(() => load()).catch(() => undefined);
@@ -67,7 +80,47 @@ export default function Rewards() {
   const every = (q: Quest) => q.period === 'daily' ? t('Chaque jour')
     : q.repeat_hours ? (q.repeat_hours % 24 === 0 ? t('Tous les {n} j', { n: q.repeat_hours / 24 }) : t('Toutes les {n} h', { n: q.repeat_hours })) : '';
 
-  const QuestRow = ({ q }: { q: Quest }) => (
+  /** Capture d’écran prouvant l’abonnement : vérifiée par l’équipe, puis pièces versées. */
+  const sendProof = async (q: Quest, file?: File) => {
+    if (!file) return;
+    setSending(q.code);
+    try {
+      const blob = await shrinkImage(file);
+      const path = `${session.user.id}/${q.code}-${Date.now()}.jpg`;
+      const up = await supabase.storage.from('quest-proofs').upload(path, blob, { contentType: 'image/jpeg' });
+      if (up.error) throw up.error;
+      await rpc('submit_quest_proof', { p_code: q.code, p_path: path });
+      setMsg(t('Capture envoyée ✓ Nous vérifions votre abonnement, vos pièces arrivent après validation.'));
+      await load();
+    } catch (e) { setMsg(errorText(e)); } finally { setSending(null); }
+  };
+
+  const SocialRow = ({ q }: { q: Quest }) => {
+    const p = proofs[q.code];
+    return (
+      <li className="quest social">
+        <div><strong>{lang !== 'fr' && q.title_en && !t(q.title).localeCompare(q.title) ? q.title_en : t(q.title)}</strong>
+          <span className="coin">+{q.reward} ●</span>
+          {!q.claimed && p?.status !== 'pending' && (
+            <small className="desc">{t('1. Ouvrez la page et abonnez-vous. 2. Faites une capture d’écran montrant « Abonné » ou « Suivi ». 3. Envoyez-la ici.')}</small>)}
+          {p?.status === 'rejected' && <span className="warn-text">{t('Capture refusée')}{p.note ? ` : ${p.note}` : ''}. {t('Vous pouvez en renvoyer une.')}</span>}
+        </div>
+        {q.claimed ? <span className="quest-done">{t('Reçu ✓')}</span>
+          : p?.status === 'pending' ? <span className="quest-wait">{t('En vérification…')}</span>
+          : (
+            <span className="quest-actions">
+              <button className="btn-small ghost" onClick={() => go(q)}>{t('Ouvrir')}</button>
+              <label className={`btn-small ${opened[q.code] || q.progress > 0 ? '' : 'ghost'}`}>
+                {sending === q.code ? '…' : t('Envoyer la capture')}
+                <input type="file" accept="image/*" hidden disabled={sending !== null} onChange={(e) => void sendProof(q, e.target.files?.[0])} />
+              </label>
+            </span>
+          )}
+      </li>
+    );
+  };
+
+  const QuestRow = ({ q }: { q: Quest }) => q.kind === 'link' ? <SocialRow q={q} /> : (
     <li className="quest">
       <div><strong>{lang !== 'fr' && q.title_en && !t(q.title).localeCompare(q.title) ? q.title_en : t(q.title)}{q.target > 1 ? ` (${Math.min(q.progress, q.target)}/${q.target})` : ''}</strong>
         {q.vip_only && <span className="vip-only">VIP</span>}
@@ -145,6 +198,8 @@ export default function Rewards() {
               ? t('Revenez à {h}', { h: new Date(ar.next_at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) })
               : t('Revenez plus tard')}</button>}
       </section>
+
+      <RewardVideos onEarned={() => void load()} onMsg={setMsg} />
 
       {once.length > 0 && <section className="card"><h2>{t('Quêtes spéciales')}</h2><ul>{once.map((q) => <QuestRow key={q.code} q={q} />)}</ul></section>}
       {repeat.length > 0 && <section className="card"><h2>{t('Quêtes du jour et récurrentes')}</h2><ul>{repeat.map((q) => <QuestRow key={q.code} q={q} />)}</ul></section>}

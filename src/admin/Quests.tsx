@@ -1,3 +1,4 @@
+import { normalizeUrl } from '../lib/links';
 import { useState } from 'react';
 import { errorText, rpc } from '../lib/supabase';
 import { num } from '../lib/format';
@@ -25,7 +26,7 @@ export default function Quests() {
   const set = (patch: Partial<Quest>) => setEdit((q) => (q ? { ...q, ...patch } : q));
 
   const save = async (q: Quest) => {
-    try { await rpc('admin_save_quest', { p: q }); setMsg('Quête enregistrée'); setEdit(null); await list.reload(); }
+    try { await rpc('admin_save_quest', { p: { ...q, action_url: q.action_url ? normalizeUrl(q.action_url) : q.action_url } }); setMsg('Quête enregistrée'); setEdit(null); await list.reload(); }
     catch (e) { setMsg(errorText(e)); }
   };
   const remove = async (code: string) => {
@@ -68,7 +69,7 @@ export default function Quests() {
             <label className="full">Description en anglais (facultatif)<input value={edit.description_en ?? ''} onChange={(e) => set({ description_en: e.target.value })} /></label>
             <label>Type<select value={edit.kind} onChange={(e) => set({ kind: e.target.value })}>
               {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-            <label>Lien « Aller » (https://… ou /page)<input value={edit.action_url ?? ''} onChange={(e) => set({ action_url: e.target.value })} /></label>
+            <label>Lien « Aller » (https://… ou /page) · type « lien » = réseau social : pièces versées après validation d’une capture (menu Preuves d’abonnement)<input value={edit.action_url ?? ''} onChange={(e) => set({ action_url: e.target.value })} /></label>
             <label>Pièces à gagner<input type="number" min={0} value={edit.reward} onChange={(e) => set({ reward: Number(e.target.value) })} /></label>
             <label>Objectif {edit.kind === 'seasons_completed' ? '(nombre de saisons)' : '(nombre d’actions)'}
               <input type="number" min={1} value={edit.target} onChange={(e) => set({ target: Number(e.target.value) })} /></label>

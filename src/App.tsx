@@ -51,6 +51,8 @@ const Notify = lazy(() => import('./admin/Notify'));
 const Ads = lazy(() => import('./admin/Ads'));
 const AdminRequests = lazy(() => import('./admin/Requests'));
 const Ranking = lazy(() => import('./admin/Ranking'));
+const QuestProofs = lazy(() => import('./admin/QuestProofs'));
+const RewardVideosAdmin = lazy(() => import('./admin/RewardVideosAdmin'));
 
 /** Mesure d’audience, quête « visiter 2 pages », synchronisation du thème du profil. */
 function Effects() {
@@ -168,6 +170,8 @@ function AdminRoutes() {
         <Route path="engagement" element={<Engagement />} />
         <Route path="parametres" element={<AdminSettings />} />
         <Route path="quetes" element={<Quests />} />
+        <Route path="preuves" element={<QuestProofs />} />
+        <Route path="videos-recompense" element={<RewardVideosAdmin />} />
         <Route path="notifications" element={<Notify />} />
         <Route path="publicites" element={<Ads />} />
         <Route path="demandes" element={<AdminRequests />} />
