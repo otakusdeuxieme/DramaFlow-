@@ -1,0 +1,90 @@
+ECHEC 2026-12-22T17:28:18Z
+Downloading https://services.gradle.org/distributions/gradle-8.14.3-all.zip
+.....................10%.....................20%......................30%.....................40%......................50%.....................60%.....................70%......................80%.....................90%......................100%
+
+Welcome to Gradle 8.14.3!
+
+Here are the highlights of this release:
+ - Java 24 support
+ - GraalVM Native Image toolchain selection
+ - Enhancements to test reporting
+ - Build Authoring improvements
+
+For more details see https://docs.gradle.org/8.14.3/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1797960476535.json
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+A problem occurred configuring root project 'android'.
+> Could not resolve all artifacts for configuration 'classpath'.
+   > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.2.0.
+     Required by:
+         root project : > com.android.tools.build:gradle:8.13.0
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools.build:gradle-settings-api:8.13.0
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools.build:aaptcompiler:8.13.0
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools.build:builder:8.13.0
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools.build:builder-model:8.13.0
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools.build:gradle-api:8.13.0
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools.build:gradle-settings-api:8.13.0 > com.android.tools.build:gradle-common-api:8.13.0
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools.build:builder:8.13.0 > com.android.tools.build:manifest-merger:31.13.0
+      > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.2.0.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.0/kotlin-stdlib-2.2.0.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.0/kotlin-stdlib-2.2.0.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.ow2.asm:asm:9.8.
+     Required by:
+         root project : > com.android.tools.build:gradle:8.13.0
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools.lint:lint-typedef-remover:31.13.0
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools.build:gradle-api:8.13.0
+      > Could not resolve org.ow2.asm:asm:9.8.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.8/asm-9.8.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.8/asm-9.8.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.ow2.asm:asm-analysis:9.8.
+     Required by:
+         root project : > com.android.tools.build:gradle:8.13.0
+      > Could not resolve org.ow2.asm:asm-analysis:9.8.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm-analysis/9.8/asm-analysis-9.8.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm-analysis/9.8/asm-analysis-9.8.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.ow2.asm:asm-commons:9.8.
+     Required by:
+         root project : > com.android.tools.build:gradle:8.13.0
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools.build:builder:8.13.0
+      > Could not resolve org.ow2.asm:asm-commons:9.8.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm-commons/9.8/asm-commons-9.8.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm-commons/9.8/asm-commons-9.8.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.ow2.asm:asm-util:9.8.
+     Required by:
+         root project : > com.android.tools.build:gradle:8.13.0
+      > Could not resolve org.ow2.asm:asm-util:9.8.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm-util/9.8/asm-util-9.8.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm-util/9.8/asm-util-9.8.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.2.0.
+     Required by:
+         root project : > com.google.gms:google-services:4.4.4
+      > Could not resolve org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.2.0.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/2.2.0/kotlin-stdlib-jdk8-2.2.0.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/2.2.0/kotlin-stdlib-jdk8-2.2.0.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.jetbrains.kotlin:kotlin-reflect:2.2.0.
+     Required by:
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools:sdk-common:31.13.0
+      > Could not resolve org.jetbrains.kotlin:kotlin-reflect:2.2.0.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.2.0/kotlin-reflect-2.2.0.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.2.0/kotlin-reflect-2.2.0.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0.
+     Required by:
+         root project : > com.android.tools.build:gradle:8.13.0 > com.android.tools:repository:31.13.0
+      > Could not resolve org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.9.0/kotlinx-coroutines-core-1.9.0.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.9.0/kotlinx-coroutines-core-1.9.0.pom'. Received status code 429 from server: Too Many Requests
+> There are 6 more failures with identical causes.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 33s
