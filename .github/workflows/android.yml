@@ -32,14 +32,10 @@ jobs:
           URL=https://dleenfaqmjylxtepqdfg.supabase.co/functions/v1/android-signing
           CODE=$(curl -s -o key.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL")
           if [ "$CODE" = 404 ]; then
-            PW=$(openssl rand -hex 24)
-            echo "::add-mask::$PW"
-            keytool -genkeypair -storetype PKCS12 -keystore new.p12 -alias dramaflow -keyalg RSA -keysize 2048 \
-              -validity 10000 -storepass "$PW" -keypass "$PW" -dname "CN=Drama Flow, O=Drama Flow, C=BF"
-            jq -n --arg k "$(base64 -w0 new.p12)" --arg p "$PW" '{keystore:$k,password:$p}' > body.json
-            CODE=$(curl -s -o key.json -w '%{http_code}' -X POST -H "Authorization: Bearer $TOKEN" \
-              -H 'Content-Type: application/json' --data @body.json "$URL")
-            rm -f new.p12 body.json
+            # Une clé existe pour Drama Flow depuis la première version : n'en fabriquer JAMAIS une autre,
+            # sinon plus aucune mise à jour ne s'installerait chez les membres. Restaurer la sauvegarde.
+            echo "ARRET : clé de signature introuvable sur le serveur. Restaurez la sauvegarde (Admin › Paramètres)." | tee "$RUNNER_TEMP/build.log"
+            exit 1
           fi
           if [ "$CODE" != 200 ]; then echo "Clé indisponible (HTTP $CODE)" | tee "$RUNNER_TEMP/build.log"; exit 1; fi
           PW=$(jq -r .password key.json); echo "::add-mask::$PW"

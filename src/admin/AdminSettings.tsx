@@ -50,6 +50,8 @@ export default function AdminSettings() {
         </div>
       </Panel>
 
+      <AndroidKeyPanel />
+
       <MfaPanel required={(cfg.data ?? []).find((c) => c.key === 'require_mfa')?.value === true} onChange={() => void cfg.reload()} />
 
       <Panel title="Message à tous les membres">
@@ -144,6 +146,34 @@ function MfaPanel({ required, onChange }: { required: boolean; onChange: () => v
       {factor && !required && <button className="btn-primary" onClick={() => void setRequired(true)}>Exiger la double authentification</button>}
       {factor && required && <button className="btn-outline" onClick={() => void setRequired(false)}>Ne plus l’exiger</button>}
       <p className="muted small">Une fois exigée, l’accès à l’admin demande le code de l’application à chaque connexion. Gardez la clé ci-dessus en lieu sûr : sans elle, un téléphone perdu bloque l’accès (réouverture possible par la base).</p>
+    </Panel>
+  );
+}
+
+/** Sauvegarde de la clé de signature de l’application Android (à garder hors ligne, en double). */
+function AndroidKeyPanel() {
+  const [msg, setMsg] = useState<string | null>(null);
+  const save = async () => {
+    if (!confirm('Cette clé permet de publier des mises à jour de l’application. Enregistrez-la sur Google Drive ET sur une clé USB, et ne la partagez avec personne. Continuer ?')) return;
+    try {
+      const k = await rpc<{ keystore: string; password: string; alias: string; package: string }>('admin_android_key');
+      const bin = Uint8Array.from(atob(k.keystore), (c) => c.charCodeAt(0));
+      const dl = (data: BlobPart, name: string, type: string) => {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      };
+      dl(bin, 'dramaflow-cle-android.p12', 'application/x-pkcs12');
+      dl(`Clé de signature de l’application Android Drama Flow\n\nFichier : dramaflow-cle-android.p12 (format PKCS12)\nAlias : ${k.alias}\nMot de passe (fichier et clé) : ${k.password}\nIdentifiant de l’application : ${k.package}\n\nVersion texte (base64) du fichier, pour les secrets GitHub ANDROID_KEYSTORE_BASE64 :\n${k.keystore}\n\nÀ GARDER EN DEUX ENDROITS (Google Drive + clé USB). Sans cette clé, plus aucune mise à jour de l’application n’est possible.\n`,
+        'dramaflow-cle-android-infos.txt', 'text/plain');
+      setMsg('Sauvegarde téléchargée : 2 fichiers. Rangez-les en lieu sûr, puis supprimez-les du dossier Téléchargements.');
+    } catch (e) { setMsg(errorText(e)); }
+  };
+  return (
+    <Panel title="Clé de l’application Android">
+      <Notice msg={msg} onClose={() => setMsg(null)} />
+      <p className="muted small">Cette clé signe chaque version de l’application. Elle est conservée sur le serveur, mais gardez-en une copie
+        hors ligne (Google Drive + clé USB) : sans elle, plus aucune mise à jour ne s’installerait chez les membres.</p>
+      <button className="btn-outline" onClick={() => void save()}>Télécharger la sauvegarde de la clé</button>
     </Panel>
   );
 }
