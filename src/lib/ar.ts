@@ -561,4 +561,10 @@ export const AR: Record<string, string> = {
   "Ce raccourci du navigateur est remplacé par l’application Android.": "تم استبدال اختصار المتصفح هذا بتطبيق أندرويد.",
   "Application Android : plein écran, fonctionne sans le navigateur.": "تطبيق أندرويد: ملء الشاشة، يعمل بدون المتصفح.",
   "Télécharger": "تنزيل",
+  "APERÇU GRATUIT": "معاينة مجانية",
+  "{n} premières minutes": "أول {n} دقائق",
+  "encore {n} min": "تبقّى {n} د",
+  "Fin de l’aperçu": "نهاية المعاينة",
+  "Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.": "لمشاهدة بقية الفيلم، أنشئ حسابك المجاني أو سجّل الدخول، ثم افتح الفيلم.",
+  "Vous avez vu le début. Débloquez le film pour voir la suite.": "شاهدت البداية. افتح الفيلم لمشاهدة البقية.",
 };

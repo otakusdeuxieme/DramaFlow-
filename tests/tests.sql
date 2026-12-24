@@ -521,6 +521,17 @@ grant select on fe to authenticated, anon;
 \set eli '00000000-0000-0000-0000-0000000000e1'
 select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'reason') = 'film_locked', 'film payant verrouillé (même avec épisode « gratuit »)');
 select t.ok((can_watch(null, (select id from fe where slug = 'film-a')) ->> 'reason') = 'login_required', 'film : visiteur doit se connecter');
+select t.ok((can_watch(null, (select id from fe where slug = 'film-a')) ->> 'preview_seconds')::int = 300, 'aperçu : 5 min pour un visiteur');
+select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'preview_seconds')::int = 300
+        and (can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'video_id') = 'vid-film'
+        and (can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'allowed')::boolean = false, 'aperçu : vidéo remise mais film toujours verrouillé');
+update dramas set film_preview = false where slug = 'film-c';
+select t.ok((can_watch(null, (select id from fe where slug = 'film-c')) ->> 'preview_seconds')::int = 0
+        and (can_watch(null, (select id from fe where slug = 'film-c')) ->> 'video_id') is null, 'aperçu coupé pour ce film : aucune vidéo');
+update dramas set film_preview = true where slug = 'film-c';
+update app_config set value = '0' where key = 'film_preview_seconds';
+select t.ok((can_watch(null, (select id from fe where slug = 'film-a')) ->> 'video_id') is null, 'aperçu désactivé (0) : aucune vidéo');
+update app_config set value = '300' where key = 'film_preview_seconds';
 select extend_subscription(:'fat', 'daily', 1);
 select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'reason') = 'film_locked', 'VIP 24 h ne débloque pas les films');
 select t.ok(has_active_sub(:'fat'), 'VIP 24 h reste un abonnement actif pour les séries');

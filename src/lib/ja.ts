@@ -561,4 +561,10 @@ export const JA: Record<string, string> = {
   "Ce raccourci du navigateur est remplacé par l’application Android.": "このブラウザのショートカットは Android アプリに置き換わりました。",
   "Application Android : plein écran, fonctionne sans le navigateur.": "Android アプリ：全画面、ブラウザなしで動作します。",
   "Télécharger": "ダウンロード",
+  "APERÇU GRATUIT": "無料プレビュー",
+  "{n} premières minutes": "最初の{n}分",
+  "encore {n} min": "残り{n}分",
+  "Fin de l’aperçu": "プレビュー終了",
+  "Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.": "続きを見るには、無料アカウントを作成するかログインして、映画をアンロックしてください。",
+  "Vous avez vu le début. Débloquez le film pour voir la suite.": "冒頭をご覧いただきました。続きは映画をアンロックしてご覧ください。",
 };

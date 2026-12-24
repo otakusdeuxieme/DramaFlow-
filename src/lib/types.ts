@@ -13,7 +13,7 @@ export type Drama = {
   audio: string; format?: 'drama' | 'film' | 'oneshot'; language?: 'fr' | 'en' | 'es' | 'ar' | 'zh' | 'ko' | 'ja'; categories: string[]; badge: string | null; subscribers_only: boolean; status: string;
   release_at: string | null; total_episodes: number; views_count: number; likes_count: number; follows_count: number;
   trending_score: number; created_at: string;
-  film_price_fcfa?: number | null; film_price_coins?: number | null;
+  film_price_fcfa?: number | null; film_price_coins?: number | null; film_preview?: boolean;
 };
 export type Season = {
   id: string; drama_id: string; number: number; title: string; cover_url: string | null; synopsis: string | null;
@@ -34,6 +34,8 @@ export type Access = {
   allowed: boolean; reason?: string | null; is_admin?: boolean; price: number; balance: number;
   ad_unlock_limit: number; ad_unlocks_left: number; max_quality: number; show_ads: boolean; resume_at: number;
   url?: string; watermark?: string; is_guest?: boolean;
+  /** Aperçu gratuit d’un film payant : lecture limitée à preview_seconds. */
+  preview?: boolean; preview_seconds?: number;
   film?: { drama_id: string; title: string; price_fcfa: number | null; price_coins: number | null; credits: number } | null;
 };
 export type PublicConfig = {

@@ -24,7 +24,7 @@ export function useEpisode(episodeId: string | undefined) {
     const my = ++reqId.current;
     const setState = (s: EpisodeState) => { if (my === reqId.current) setTagged({ id: episodeId, s }); };
     setState(LOADING);
-    const r = await callFn<Access & { error?: string }>('playback', { episodeId });
+    const r = await callFn<Access & { error?: string }>('playback', { episodeId, preview: true });
     if (r.ok) setState({ kind: 'ready', play: r.data });
     else if (r.status === 401 || r.data.reason === 'login_required') setState({ kind: 'login' });
     else if (r.status === 403) setState({ kind: 'locked', info: r.data });

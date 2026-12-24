@@ -6,7 +6,7 @@ import { money, useCurrency } from '../lib/currency';
 import { useT } from '../lib/i18n';
 import type { Access } from '../lib/types';
 
-type Props = { info: Access; onUnlocked: () => void };
+type Props = { info: Access; onUnlocked: () => void; /** Affiché à la fin de l’aperçu gratuit. */ ended?: boolean };
 
 /**
  * Écran de blocage d’un film payant. Le membre choisit lui-même ce film et le débloque :
@@ -14,7 +14,7 @@ type Props = { info: Access; onUnlocked: () => void };
  *  · avec ses pièces ;
  *  · ou en l’achetant en francs (paiement Maketou).
  */
-export function FilmUnlock({ info, onUnlocked }: Props) {
+export function FilmUnlock({ info, onUnlocked, ended }: Props) {
   const t = useT();
   const nav = useNavigate();
   useCurrency();
@@ -35,7 +35,9 @@ export function FilmUnlock({ info, onUnlocked }: Props) {
   return (
     <section className="sheet film-unlock" aria-label={t('Débloquer le film')}>
       <div className="unlock-hero">
+        {ended && <span className="preview-pill">{t('Fin de l’aperçu')}</span>}
         <h3>{f.title}</h3>
+        {ended && <p className="small">{t('Vous avez vu le début. Débloquez le film pour voir la suite.')}</p>}
         <p className="muted small">{t('Un film débloqué reste à vous : vous pouvez le revoir quand vous voulez.')}</p>
       </div>
 

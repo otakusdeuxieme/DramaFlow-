@@ -75,7 +75,7 @@ export default function DramaEditor() {
       title: drama.title, synopsis: drama.synopsis, cover_url: drama.cover_url, banner_url: drama.banner_url,
       audio: drama.audio, language: drama.language ?? 'fr', categories: drama.categories, badge: drama.badge || null, subscribers_only: drama.subscribers_only,
       status: drama.status, release_at: drama.release_at || null, updated_at: new Date().toISOString(),
-      ...(drama.format === 'film' ? { film_price_fcfa: drama.film_price_fcfa || null, film_price_coins: drama.film_price_coins || null } : {}),
+      ...(drama.format === 'film' ? { film_price_fcfa: drama.film_price_fcfa || null, film_price_coins: drama.film_price_coins || null, film_preview: drama.film_preview !== false } : {}),
     }).eq('id', dramaId!);
     if (error) throw error;
   }, 'Série enregistrée');
@@ -376,6 +376,11 @@ function FilmPrices({ drama, onChange }: { drama: Partial<Drama>; onChange: (p: 
           {fcfa != null && (coins * rate > fcfa * 1.2 ? ' · plus cher qu’en francs : les membres paieront plutôt en francs'
             : coins * rate < fcfa * 0.8 ? ' · moins cher qu’en francs : les membres achèteront plutôt des pièces' : ' · cohérent avec le prix en francs')}</p>
       )}
+      <label className="switch">
+        <input type="checkbox" checked={drama.film_preview !== false} onChange={(e) => onChange({ film_preview: e.target.checked })} />
+        Aperçu gratuit : tout le monde peut regarder le début du film (durée réglée par <code>film_preview_seconds</code>
+        dans Paramètres, 300 = 5 min), marqué « Aperçu gratuit » dans le lecteur.
+      </label>
       <p className="muted small">Puis cliquez sur « Enregistrer » en haut de la fiche.</p>
     </div>
   );

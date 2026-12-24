@@ -3,10 +3,10 @@
 import { admin, asUser, json, preflight, sha256B64Url } from '../_shared/utils.ts';
 
 /** Bunny CDN Token Authentication avec token_path : la signature couvre tout le dossier HLS de la vidéo. */
-async function signedHlsUrl(videoId: string, file = 'playlist.m3u8') {
+async function signedHlsUrl(videoId: string, file = 'playlist.m3u8', ttl = 6 * 3600) {
   const host = Deno.env.get('VIDEO_CDN_HOST')!;
   const key = Deno.env.get('VIDEO_TOKEN_KEY') ?? '';
-  const expires = Math.floor(Date.now() / 1000) + 6 * 3600;           // 6 h : assez pour un long film
+  const expires = Math.floor(Date.now() / 1000) + ttl;                // 6 h par défaut : assez pour un long film
   const dir = `/${videoId}/`;
   if (!key) return `https://${host}${dir}${file}`;                  // jeton désactivé chez Bunny
   const token = await sha256B64Url(`${key}${dir}${expires}token_path=${dir}`);
@@ -15,7 +15,7 @@ async function signedHlsUrl(videoId: string, file = 'playlist.m3u8') {
 
 Deno.serve(async (req) => {
   const pre = preflight(req); if (pre) return pre;
-  const { episodeId, download } = await req.json().catch(() => ({}));
+  const { episodeId, download, preview: canPreview } = await req.json().catch(() => ({}));
   if (typeof episodeId !== 'string' || !/^[0-9a-f-]{36}$/i.test(episodeId)) return json({ error: 'bad_request' }, 400);
   const { data: auth } = await asUser(req).auth.getUser().catch(() => ({ data: { user: null } }));
   const user = auth?.user ?? null;                                  // null = visiteur sans compte
@@ -24,7 +24,10 @@ Deno.serve(async (req) => {
   const { data: access, error } = await db.rpc('can_watch', { p_user: user?.id ?? null, p_episode: episodeId });
   if (error) return json({ error: error.message }, 400);
   const { video_id, ...info } = access as Record<string, unknown>;
-  if (!info.allowed) return json(info, info.reason === 'episode_not_found' ? 404 : 403);
+  // Aperçu gratuit d’un film payant : lien de courte durée, lecteur arrêté à la fin de l’aperçu
+  // (seules les versions qui savent arrêter l’aperçu le demandent : preview: true)
+  const preview = !info.allowed && canPreview === true && Number(info.preview_seconds) > 0 && !!video_id && download !== true;
+  if (!info.allowed && !preview) return json(info, info.reason === 'episode_not_found' ? 404 : 403);
   if (!video_id) return json({ ...info, allowed: false, reason: 'video_processing' }, 409);
 
   const vid = String(video_id);
@@ -48,13 +51,14 @@ Deno.serve(async (req) => {
     return json({ url: s2?.signedUrl, name, prepare: true });
   }
 
+  const ttl = preview ? Number(info.preview_seconds) + 15 * 60 : 7200;
   let url: string;
-  if (vid.startsWith('sb:')) {                                       // stockage Supabase : lien signé 2 h
-    const { data, error: e } = await db.storage.from('videos').createSignedUrl(vid.slice(3), 7200);
+  if (vid.startsWith('sb:')) {                                       // stockage Supabase : lien signé 2 h (aperçu : court)
+    const { data, error: e } = await db.storage.from('videos').createSignedUrl(vid.slice(3), ttl);
     if (e || !data) return json({ error: 'video_unavailable' }, 500);
     url = data.signedUrl;
   } else {
-    url = await signedHlsUrl(vid);
+    url = await signedHlsUrl(vid, 'playlist.m3u8', preview ? ttl : 6 * 3600);
   }
-  return json({ ...info, url });
+  return json({ ...info, url, preview });
 });

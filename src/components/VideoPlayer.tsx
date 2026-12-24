@@ -18,6 +18,9 @@ type Props = {
   onTap?: () => void;
   /** Double toucher sur la vidéo (« j’aime », comme sur les réseaux sociaux). */
   onDoubleTap?: () => void;
+  /** Aperçu : lecture arrêtée à cette seconde (impossible d’aller au-delà), puis onLimit. */
+  limit?: number;
+  onLimit?: () => void;
 };
 
 const fmt = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
@@ -33,7 +36,7 @@ const claim = (v: HTMLVideoElement) => {
 };
 
 /** Lecteur plein cadre façon application de dramas : toucher = pause/lecture, barre de progression fine, sans plein écran du navigateur. */
-export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf, viewAfter, onView, controls = true, onTap, onDoubleTap }: Props) {
+export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf, viewAfter, onView, controls = true, onTap, onDoubleTap, limit, onLimit }: Props) {
   const t = useT();
   const ref = useRef<HTMLVideoElement>(null);
   const lastSave = useRef(0);
@@ -105,8 +108,15 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
     };
   }, [src, maxQuality, startAt]);
 
+  const capped = (v: HTMLVideoElement) => {
+    if (!limit || v.currentTime < limit) return false;
+    v.pause(); v.currentTime = Math.max(0, limit - 0.1); lastT.current = v.currentTime;
+    onLimit?.();
+    return true;
+  };
   const onTime = () => {
     const v = ref.current!;
+    if (capped(v)) return;
     const d = v.currentTime - lastT.current;
     if (d > 0 && d < 2) watched.current += d;
     lastT.current = v.currentTime;
@@ -158,7 +168,8 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
         ref={ref} playsInline preload="auto" poster={poster ?? undefined} controlsList="nodownload nofullscreen" disablePictureInPicture
         onContextMenu={(e) => e.preventDefault()} onTimeUpdate={onTime} onClick={onVideoClick}
         onLoadedMetadata={(e) => { setDur(e.currentTarget.duration); setLandscapeVideo(e.currentTarget.videoWidth > e.currentTarget.videoHeight); }}
-        onPlay={(e) => { claim(e.currentTarget); setPaused(false); }}
+        onPlay={(e) => { if (capped(e.currentTarget)) return; claim(e.currentTarget); setPaused(false); }}
+        onSeeking={(e) => { capped(e.currentTarget); }}
         onPause={() => { setPaused(true); if (ref.current) onProgress(ref.current.currentTime, false); }}
         onEnded={() => { onProgress(0, true); onEnded(); }}
       />
@@ -170,9 +181,12 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
       {hearts.map((h) => <span key={h.id} className="tap-heart" style={{ left: h.x, top: h.y }} aria-hidden="true">♥</span>)}
       {controls && <div className="player-bar" onClick={(e) => e.stopPropagation()}>
         <span>{fmt(cur)}</span>
+        <span className="bar-track">
         <input type="range" min={0} max={dur || 0} step={0.1} value={cur} aria-label={t('Position')}
           style={{ ['--p' as string]: `${dur ? (cur / dur) * 100 : 0}%` }}
-          onChange={(e) => { const v = ref.current!; v.currentTime = Number(e.target.value); lastT.current = v.currentTime; setCur(v.currentTime); }} />
+          onChange={(e) => { const v = ref.current!; v.currentTime = Math.min(Number(e.target.value), limit ? limit - 0.1 : Infinity); lastT.current = v.currentTime; setCur(v.currentTime); }} />
+        {!!limit && dur > limit && <i className="preview-mark" style={{ left: `${(limit / dur) * 100}%` }} aria-hidden="true" />}
+        </span>
         <span>{fmt(dur)}</span>
       </div>}
     </div>

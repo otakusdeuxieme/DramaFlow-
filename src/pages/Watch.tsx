@@ -120,8 +120,14 @@ export default function Watch() {
 
   // Un épisode lisible est débloqué : on met à jour les cadenas de la liste
   useEffect(() => {
-    if (state.kind === 'ready' && episodeId) setUnlocked((u) => (u.has(episodeId) ? u : new Set(u).add(episodeId)));
-  }, [state.kind, episodeId]);
+    if (state.kind === 'ready' && !state.play.preview && episodeId) setUnlocked((u) => (u.has(episodeId) ? u : new Set(u).add(episodeId)));
+  }, [state, episodeId]);
+
+  // Aperçu gratuit d’un film payant : temps restant, puis écran de fin d’aperçu
+  const preview = state.kind === 'ready' && state.play.preview ? state.play : null;
+  const [previewEnd, setPreviewEnd] = useState(false);
+  const [previewLeft, setPreviewLeft] = useState(0);
+  useEffect(() => { setPreviewEnd(false); setPreviewLeft(preview?.preview_seconds ?? 0); }, [episodeId, preview?.preview_seconds]);
 
   // Lire le résumé au moins 10 s valide la quête correspondante
   useEffect(() => {
@@ -275,8 +281,34 @@ export default function Watch() {
         {state.kind === 'ready' && !prerollDone && <div className="player placeholder" style={poster ? { backgroundImage: `url(${poster})` } : undefined} />}
         {state.kind === 'ready' && prerollDone && state.play.url && (
           <VideoPlayer key={episodeId} src={state.play.url} maxQuality={state.play.max_quality} startAt={state.play.resume_at}
-            poster={poster} fit={fit} onHalf={halfView} viewAfter={viewAfter} onView={countView} controls={ui} onTap={() => setUi(!ui)} onDoubleTap={likeOnce}
-            onProgress={(s, c) => session && saveProgress(s, c)} onEnded={onEnded} />
+            poster={poster} fit={fit} onHalf={preview ? undefined : halfView} viewAfter={viewAfter} onView={preview ? undefined : countView} controls={ui} onTap={() => setUi(!ui)} onDoubleTap={likeOnce}
+            onProgress={(s, c) => { if (preview) setPreviewLeft(Math.max(0, (preview.preview_seconds ?? 0) - s)); if (session) saveProgress(s, c); }}
+            onEnded={() => { if (!preview) onEnded(); }}
+            limit={preview?.preview_seconds} onLimit={() => setPreviewEnd(true)} />
+        )}
+        {preview && !previewEnd && (
+          <div className="preview-badge" role="status">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5C6.5 5 2.7 9.4 1.5 12c1.2 2.6 5 7 10.5 7s9.3-4.4 10.5-7C21.3 9.4 17.5 5 12 5zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-2.3a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z" fill="currentColor" /></svg>
+            <b>{t('APERÇU GRATUIT')}</b>
+            <span>{previewLeft > 0 && previewLeft < (preview.preview_seconds ?? 0)
+              ? t('encore {n} min', { n: Math.ceil(previewLeft / 60) })
+              : t('{n} premières minutes', { n: Math.round((preview.preview_seconds ?? 0) / 60) })}</span>
+          </div>
+        )}
+        {preview && previewEnd && (
+          <>
+            <div className="preview-end-veil" />
+            {preview.is_guest
+              ? <section className="sheet film-unlock" aria-label={t('Fin de l’aperçu')}>
+                  <div className="unlock-hero">
+                    <span className="preview-pill">{t('Fin de l’aperçu')}</span>
+                    <h3>{preview.film?.title ?? drama?.title}</h3>
+                    <p className="muted small">{t('Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.')}</p>
+                  </div>
+                  <Link className="btn-primary" to={`/connexion?next=/regarder/${episodeId}`}>{t('Créer un compte / Se connecter')}</Link>
+                </section>
+              : <FilmUnlock info={preview} ended onUnlocked={() => { setPreviewEnd(false); void reload(); void refresh(); }} />}
+          </>
         )}
         {state.kind === 'locked' && (
           <>

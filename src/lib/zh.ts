@@ -561,4 +561,10 @@ export const ZH: Record<string, string> = {
   "Ce raccourci du navigateur est remplacé par l’application Android.": "此浏览器快捷方式已由安卓应用取代。",
   "Application Android : plein écran, fonctionne sans le navigateur.": "安卓应用：全屏，无需浏览器即可使用。",
   "Télécharger": "下载",
+  "APERÇU GRATUIT": "免费试看",
+  "{n} premières minutes": "前 {n} 分钟",
+  "encore {n} min": "剩余 {n} 分钟",
+  "Fin de l’aperçu": "试看结束",
+  "Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.": "要观看影片的其余部分，请创建免费账户或登录，然后解锁影片。",
+  "Vous avez vu le début. Débloquez le film pour voir la suite.": "您已看过开头。解锁影片即可观看后续。",
 };

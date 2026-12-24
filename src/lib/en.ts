@@ -561,4 +561,10 @@ export const EN: Record<string, string> = {
   "Ce raccourci du navigateur est remplacé par l’application Android.": "This browser shortcut is replaced by the Android app.",
   "Application Android : plein écran, fonctionne sans le navigateur.": "Android app: full screen, works without the browser.",
   "Télécharger": "Download",
+  "APERÇU GRATUIT": "FREE PREVIEW",
+  "{n} premières minutes": "first {n} minutes",
+  "encore {n} min": "{n} min left",
+  "Fin de l’aperçu": "End of preview",
+  "Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.": "To see the rest of the film, create your free account or sign in, then unlock the film.",
+  "Vous avez vu le début. Débloquez le film pour voir la suite.": "You've seen the beginning. Unlock the film to see the rest.",
 };

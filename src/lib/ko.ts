@@ -561,4 +561,10 @@ export const KO: Record<string, string> = {
   "Ce raccourci du navigateur est remplacé par l’application Android.": "이 브라우저 바로가기는 Android 앱으로 대체됩니다.",
   "Application Android : plein écran, fonctionne sans le navigateur.": "Android 앱: 전체 화면, 브라우저 없이 작동합니다.",
   "Télécharger": "다운로드",
+  "APERÇU GRATUIT": "무료 미리보기",
+  "{n} premières minutes": "처음 {n}분",
+  "encore {n} min": "{n}분 남음",
+  "Fin de l’aperçu": "미리보기 종료",
+  "Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.": "영화의 나머지를 보려면 무료 계정을 만들거나 로그인한 뒤 영화를 잠금 해제하세요.",
+  "Vous avez vu le début. Débloquez le film pour voir la suite.": "시작 부분을 보셨습니다. 영화를 잠금 해제하고 나머지를 보세요.",
 };
