@@ -15,6 +15,8 @@ import { Comments } from '../components/Comments';
 import { Toast } from '../components/Toast';
 import { EPISODE_COLS, type Drama, type Episode, type Season } from '../lib/types';
 import { useT } from '../lib/i18n';
+import { StatusBar } from '@capacitor/status-bar';
+import { isCapacitor } from '../lib/capacitor';
 
 type FeedEp = Episode & { seasons: { number: number; title: string; free_episodes: number } | null };
 const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
@@ -61,6 +63,38 @@ export default function Watch() {
   // Plein écran par défaut (comme les applis de séries) ; « Ajuster » reste au choix du membre.
   const [fit, setFit] = useState<'contain' | 'cover'>(() => (pref('df-fit2', 'cover') === 'contain' ? 'contain' : 'cover'));
   const [land, setLand] = useState(false);
+  // Vidéo horizontale (films) : remplir l’écran vertical (cover) ou la voir entière (contain), choix mémorisé à part
+  const [wide, setWide] = useState(false);
+  const [fitWide, setFitWide] = useState<'contain' | 'cover'>(() => (pref('df-fit-wide', 'contain') === 'cover' ? 'cover' : 'contain'));
+  useEffect(() => { setWide(false); }, [episodeId]);
+  // Plein écran horizontal : barre d’état / navigateur masqués, rotation automatique si le téléphone l’accepte
+  const fsByUs = useRef(false);
+  useEffect(() => {
+    const orient = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void>; unlock?: () => void } | undefined;
+    if (land) {
+      if (isCapacitor()) void StatusBar.hide().catch(() => undefined);
+      else if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        void document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+          .then(() => { fsByUs.current = true; return orient?.lock?.('landscape'); })
+          .catch(() => undefined);               // refusé : l’écran de lecture pivote quand même (rotation CSS)
+      }
+    }
+    return () => {
+      if (!land) return;
+      if (isCapacitor()) void StatusBar.show().catch(() => undefined);
+      try { orient?.unlock?.(); } catch { /* pas de verrou */ }
+      if (fsByUs.current && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+      fsByUs.current = false;
+    };
+  }, [land]);
+  useEffect(() => {
+    // Sortie du plein écran par le système (geste, touche retour) ou retour Android dans l’application
+    const onFs = () => { if (!document.fullscreenElement && fsByUs.current) { fsByUs.current = false; setLand(false); } };
+    const onExit = () => setLand(false);
+    document.addEventListener('fullscreenchange', onFs);
+    window.addEventListener('df-exit-land', onExit);
+    return () => { document.removeEventListener('fullscreenchange', onFs); window.removeEventListener('df-exit-land', onExit); };
+  }, []);
   // Interface (boutons, titre, barre de progression) masquée seule après 5 s de lecture sans toucher l’écran
   const [uiKick, setUiKick] = useState(0);
   useEffect(() => { setUi(true); }, [episodeId]);
@@ -70,13 +104,13 @@ export default function Watch() {
     return () => document.removeEventListener('play', kick, true);
   }, []);
   useEffect(() => {
-    if (!ui || sheet || land) return;
+    if (!ui || sheet) return;
     const id = window.setTimeout(() => {
       const v = document.querySelector<HTMLVideoElement>('.watch.feed video');
       if (v && !v.paused && !v.ended) setUi(false);
     }, 5000);
     return () => window.clearTimeout(id);
-  }, [ui, sheet, land, uiKick, episodeId]);
+  }, [ui, sheet, uiKick, episodeId]);
   const [autoNext, setAutoNext] = useState(() => pref('df-autonext', '1') === '1');
   const [slide, setSlide] = useState<'' | 'up' | 'down'>('');
   const [hint, setHint] = useState(() => pref('df-swipe-hint', '') !== 'seen');
@@ -262,7 +296,11 @@ export default function Watch() {
     const idx0 = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx0 > 0) nav(-1); else nav('/');
   };
-  const switchFit = () => { const f = fit === 'cover' ? 'contain' : 'cover'; setFit(f); setPref('df-fit2', f); };
+  const curFit = wide && !land ? fitWide : fit;
+  const switchFit = () => {
+    const f = curFit === 'cover' ? 'contain' : 'cover';
+    if (wide && !land) { setFitWide(f); setPref('df-fit-wide', f); } else { setFit(f); setPref('df-fit2', f); }
+  };
   const switchAuto = () => { const a = !autoNext; setAutoNext(a); setPref('df-autonext', a ? '1' : '0'); };
   const poster = ep?.thumbnail_url ?? season?.cover_url ?? drama?.cover_url ?? null;
 
@@ -284,7 +322,14 @@ export default function Watch() {
             poster={poster} fit={fit} onHalf={preview ? undefined : halfView} viewAfter={viewAfter} onView={preview ? undefined : countView} controls={ui} onTap={() => setUi(!ui)} onDoubleTap={likeOnce}
             onProgress={(s, c) => { if (preview) setPreviewLeft(Math.max(0, (preview.preview_seconds ?? 0) - s)); if (session) saveProgress(s, c); }}
             onEnded={() => { if (!preview) onEnded(); }}
-            limit={preview?.preview_seconds} onLimit={() => setPreviewEnd(true)} />
+            limit={preview?.preview_seconds} onLimit={() => { setLand(false); setPreviewEnd(true); }}
+            fitWide={land ? 'contain' : fitWide} onOrientation={setWide} />
+        )}
+        {state.kind === 'ready' && prerollDone && wide && !land && ui && !previewEnd && (
+          <button className="wide-fs" onClick={() => setLand(true)}>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            {t('Plein écran')}
+          </button>
         )}
         {preview && !previewEnd && (
           <div className="preview-badge" role="status">
@@ -325,7 +370,7 @@ export default function Watch() {
           <button className="back" onClick={goBack} aria-label={t('Retour')}>‹</button>
           <span className="clamp-1">{drama?.title}</span>
           <span className="feed-tools">
-            <button onClick={switchFit} aria-label={fit === 'cover' ? t('Ajuster') : t('Remplir')} title={fit === 'cover' ? t('Ajuster') : t('Remplir')}>{fit === 'cover' ? '⤡' : '⤢'}</button>
+            <button onClick={switchFit} aria-label={curFit === 'cover' ? t('Ajuster') : t('Remplir')} title={curFit === 'cover' ? t('Ajuster') : t('Remplir')}>{curFit === 'cover' ? '⤡' : '⤢'}</button>
             <button onClick={() => setLand(!land)} aria-label={land ? t('Vertical') : t('Paysage')} title={land ? t('Vertical') : t('Paysage')}>⟲</button>
             <button onClick={() => setSheet('more')} aria-label={t('Plus d’options')} title={t('Plus d’options')}>⋯</button>
           </span>
@@ -420,7 +465,7 @@ export default function Watch() {
                   {!isSubscriber && <em className="vip-pill">VIP</em>}
                 </button>
                 {!isSubscriber && <button className="btn-primary" onClick={() => nav('/abonnement')}>{t('S’abonner pour télécharger')}</button>}
-                <button onClick={() => { switchFit(); setSheet(null); }}><i>{fit === 'cover' ? '⤡' : '⤢'}</i><span><b>{fit === 'cover' ? t('Ajuster') : t('Remplir')}</b></span></button>
+                <button onClick={() => { switchFit(); setSheet(null); }}><i>{curFit === 'cover' ? '⤡' : '⤢'}</i><span><b>{curFit === 'cover' ? t('Ajuster') : t('Remplir')}</b></span></button>
                 <button onClick={() => { setLand(!land); setSheet(null); }}><i>⟲</i><span><b>{land ? t('Vertical') : t('Paysage')}</b></span></button>
                 <button onClick={() => { switchAuto(); }}><i>⏭</i><span><b>{t('Lecture automatique de l’épisode suivant')}</b><small>{autoNext ? t('Activée') : t('Désactivée')}</small></span></button>
               </div>

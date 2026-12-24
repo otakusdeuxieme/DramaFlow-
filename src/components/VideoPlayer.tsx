@@ -21,6 +21,9 @@ type Props = {
   /** Aperçu : lecture arrêtée à cette seconde (impossible d’aller au-delà), puis onLimit. */
   limit?: number;
   onLimit?: () => void;
+  /** Vidéo horizontale (film) : remplissage choisi par le membre (contain = entière, cover = remplit l’écran vertical). */
+  fitWide?: 'contain' | 'cover';
+  onOrientation?: (wide: boolean) => void;
 };
 
 const fmt = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
@@ -36,7 +39,7 @@ const claim = (v: HTMLVideoElement) => {
 };
 
 /** Lecteur plein cadre façon application de dramas : toucher = pause/lecture, barre de progression fine, sans plein écran du navigateur. */
-export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf, viewAfter, onView, controls = true, onTap, onDoubleTap, limit, onLimit }: Props) {
+export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain', onProgress, onEnded, onHalf, viewAfter, onView, controls = true, onTap, onDoubleTap, limit, onLimit, fitWide = 'contain', onOrientation }: Props) {
   const t = useT();
   const ref = useRef<HTMLVideoElement>(null);
   const lastSave = useRef(0);
@@ -162,12 +165,12 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
   };
 
   return (
-    <div className={`player fit-${landscapeVideo ? 'contain' : fit} ${landscapeVideo ? 'is-landscape' : ''}`}>
+    <div className={`player fit-${landscapeVideo ? fitWide : fit} ${landscapeVideo ? 'is-landscape' : ''}`}>
       {poster && <div className="player-bg" style={{ backgroundImage: `url(${poster})` }} aria-hidden="true" />}
       <video
         ref={ref} playsInline preload="auto" poster={poster ?? undefined} controlsList="nodownload nofullscreen" disablePictureInPicture
         onContextMenu={(e) => e.preventDefault()} onTimeUpdate={onTime} onClick={onVideoClick}
-        onLoadedMetadata={(e) => { setDur(e.currentTarget.duration); setLandscapeVideo(e.currentTarget.videoWidth > e.currentTarget.videoHeight); }}
+        onLoadedMetadata={(e) => { const w = e.currentTarget.videoWidth > e.currentTarget.videoHeight; setDur(e.currentTarget.duration); setLandscapeVideo(w); onOrientation?.(w); }}
         onPlay={(e) => { if (capped(e.currentTarget)) return; claim(e.currentTarget); setPaused(false); }}
         onSeeking={(e) => { capped(e.currentTarget); }}
         onPause={() => { setPaused(true); if (ref.current) onProgress(ref.current.currentTime, false); }}

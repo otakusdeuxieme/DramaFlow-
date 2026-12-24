@@ -42,6 +42,7 @@ export function NativeShell() {
       App.addListener('appUrlOpen', (e) => go(e.url)),
       App.addListener('backButton', ({ canGoBack }) => {
         if (document.fullscreenElement) { void document.exitFullscreen().catch(() => undefined); return; }
+        if (document.querySelector('.watch.feed.land')) { window.dispatchEvent(new Event('df-exit-land')); return; }   // quitte le plein écran horizontal
         // Retour Android : page précédente, sinon l’accueil, et on ne quitte que depuis l’accueil
         if (canGoBack) history.back();
         else if (location.pathname !== '/') nav('/', { replace: true });

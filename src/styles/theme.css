@@ -717,3 +717,12 @@ tr.unread td { font-weight: 600; }
 .preview-pill { display: inline-block; margin-bottom: 6px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
   letter-spacing: .06em; text-transform: uppercase; color: #2dd4bf; border: 1px solid #2dd4bf; background: rgba(45,212,191,.1); }
 .preview-end-veil { position: absolute; inset: 0; z-index: 4; background: rgba(0,0,0,.55); }
+
+/* Films horizontaux : bouton « Plein écran » (lecture horizontale plein écran) */
+.wide-fs { position: absolute; z-index: 5; right: 12px; bottom: calc(64px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font-size: 13px; font-weight: 600;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.wide-fs > * + * { margin-left: 0; }
+/* Plein écran horizontal : la vidéo occupe tout, la barre d’état n’est plus là */
+.watch.feed.land .stage, .watch.feed.land .player { background: #000; }
+@media (orientation: landscape) { .watch.feed.land .stage { position: fixed; inset: 0; max-width: none; margin: 0; } }
