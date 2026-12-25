@@ -72,7 +72,7 @@ adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 shot "$(printf '%02d' $i)-sans-internet" 15; i=$((i+1))
 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml out/ui-sans-internet.xml > /dev/null 2>&1
 if resumed | grep -q "$PKG" && grep -qiE "Drama|connexion|Accueil" out/ui-sans-internet.xml 2>/dev/null; then ok "sans internet : l’application s’ouvre et affiche ses écrans"; else ko "sans internet : écran vide ou fermé"; fi
-adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1; adb shell svc wifi enable; adb shell svc data enable; sleep 6
+adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1; adb shell svc wifi enable; adb shell svc data enable; sleep 15
 
 # 6c. Pont natif (DFAndroid) disponible dès le chargement : la page Paramètres affiche la version installée
 adb shell am start -a android.intent.action.VIEW -d "https://$HOST/parametres" > /dev/null 2>&1
