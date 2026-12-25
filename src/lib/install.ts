@@ -65,15 +65,18 @@ let apk: Promise<ApkInfo | null> | null = null;
 export const APK_URL = '/drama-flow.apk';
 export function apkInfo(): Promise<ApkInfo | null> {
   // Dans l’application, les écrans sont embarqués : la fiche de version est lue sur le site par le réseau natif
-  if (Capacitor.isNativePlatform()) {
-    apk ??= CapacitorHttp.get({ url: `https://dramaflowbf.cc/drama-flow-apk.json?t=${Date.now()}` })
-      .then((r) => (r.status === 200 ? (typeof r.data === 'string' ? JSON.parse(r.data) : r.data) as ApkInfo : null))
-      .catch(() => null);
-    return apk;
+  if (!apk) {
+    const p: Promise<ApkInfo | null> = Capacitor.isNativePlatform()
+      ? CapacitorHttp.get({ url: `https://dramaflowbf.cc/drama-flow-apk.json?t=${Date.now()}` })
+        .then((r) => (r.status === 200 ? (typeof r.data === 'string' ? JSON.parse(r.data) : r.data) as ApkInfo : null))
+        .catch(() => null)
+      : fetch('/drama-flow-apk.json', { cache: 'no-cache' })
+        .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() as Promise<ApkInfo> : null))
+        .catch(() => null);
+    apk = p;
+    // Échec (hors connexion, réseau lent) : on réessaiera au prochain appel au lieu de garder l’échec toute la session
+    void p.then((r) => { if (!r && apk === p) apk = null; });
   }
-  apk ??= fetch('/drama-flow-apk.json', { cache: 'no-cache' })
-    .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() as Promise<ApkInfo> : null))
-    .catch(() => null);
   return apk;
 }
 

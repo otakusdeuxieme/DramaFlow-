@@ -116,7 +116,13 @@ function AndroidApp() {
     try { return (window as unknown as { DFAndroid?: { version: () => string } }).DFAndroid?.version() ?? null; } catch { return null; }
   })();
   const inApp = installed !== null || isApk();
-  if (!info) return null;
+  // Dans l’application, la version installée s’affiche même si la vérification en ligne échoue (hors connexion)
+  if (!info) return inApp ? (
+    <section className="card android-app">
+      <h2>{t('Application Android')}</h2>
+      <p>{t('✓ Vous utilisez l’application Drama Flow')}{installed ? ` (${installed})` : ''}.</p>
+    </section>
+  ) : null;
   const newer = (a: string, b: string) => {
     const x = a.split('.').map(Number), y = b.split('.').map(Number);
     for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
