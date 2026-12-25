@@ -1,0 +1,33 @@
+Test application Android 2026-12-25T10:29:44Z · site dramaflowbf.cc · Android API 36
+      moteur WebView :  Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)
+Performing Streamed Install
+Success
+      ancienne version installée : versionName=3.0.10
+Performing Streamed Install
+Success
+OK    mise à jour par-dessus l’ancienne version (sans désinstaller)
+      versionCode=209 minSdk=24 targetSdk=36
+      versionName=3.1.9
+      activité de lancement : com.dramaflow.app/.MainActivity
+      premier plan :  topResumedActivity=ActivityRecord{212688809 u0 com.dramaflow.app/.MainActivity t7}
+OK    l’application s’ouvre elle-même (pas Chrome)
+      (Chrome tourne en arrière-plan, sans lien avec l’app)
+OK    notification du téléphone reçue (« Alertes activées »)
+OK    relève en arrière-plan programmée
+OK    relève lancée à la demande
+      baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.dramaflow.app/.MainActivity }
+      realActivity={com.dramaflow.app/com.dramaflow.app.MainActivity}
+OK    lien https://dramaflowbf.cc/ ouvert dans l’application
+OK    lien https://dramaflowbf.cc/recompenses ouvert dans l’application
+OK    lien https://dramaflowbf.cc/connexion ouvert dans l’application
+OK    lien https://dramaflowbf.cc/abonnement ouvert dans l’application
+OK    lien https://dramaflowbf.cc/pour-vous ouvert dans l’application
+OK    lien https://dramaflowbf.cc/faq ouvert dans l’application
+OK    bouton retour : reste dans l’application
+OK    écrans embarqués dans l’application (Capacitor)
+OK    sans internet : l’application s’ouvre et affiche ses écrans
+OK    pont natif actif : version 3.1.9 affichée dans Paramètres
+OK    aucun plantage
+INFO  11 message(s) d’erreur JavaScript (voir erreurs-js.txt)
+OK    l’application tourne toujours à la fin du test
+FIN
