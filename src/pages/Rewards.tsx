@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { errorText, rpc, supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useAds } from '../components/AdProvider';
@@ -30,6 +30,7 @@ type State = {
 
 export default function Rewards() {
   const { session, refresh } = useAuth();
+  const nav = useNavigate();
   const { playAd } = useAds();
   const { lang, t } = useLang();
   const config = useConfig();
@@ -70,7 +71,8 @@ export default function Rewards() {
     } else if (q.kind === 'share') {
       void shareInvite(s.referral_code).then((m) => { if (m) setMsg(m); return supabase.rpc('track_quest', { p_code: q.code }); })
         .then(() => load()).catch(() => undefined);
-    } else location.assign(q.action_url ?? '/');
+    } else if ((q.action_url ?? '/').startsWith('/')) nav(q.action_url ?? '/');
+    else location.assign(q.action_url ?? '/');
   };
   const ar = s.ad_rewards;
   const adsLeft = Math.max(0, ar.limit - ar.used);

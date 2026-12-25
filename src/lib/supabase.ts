@@ -68,6 +68,7 @@ const ERRORS: Record<string, string> = {
   gift_invalid: 'Code cadeau invalide ou déjà utilisé.',
   already_owned: 'Vous possédez déjà cette option.',
   auth_required: 'Connectez-vous pour continuer.',
+  'permission denied for function': 'Connectez-vous pour continuer.',
   account_suspended: 'Votre compte est suspendu. Contactez le service client.',
   quest_not_completed: 'Terminez d’abord la quête.',
   tier_not_reached: 'Palier pas encore atteint.',

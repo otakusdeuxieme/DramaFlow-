@@ -56,6 +56,11 @@ function Player({ v, session, onClose, onDone, onError }: { v: Video; session: s
   const far = useRef(0);                                   // plus loin regardé : on ne peut pas avancer
   const [left, setLeft] = useState(v.duration);
   const [state, setState] = useState<'play' | 'claim' | 'done'>('play');
+  const [paused, setPaused] = useState(true);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    el.play().catch(() => { el.muted = true; return el.play(); }).catch(() => setPaused(true));
+  }, []);
 
   const claim = async (tries = 0): Promise<void> => {
     setState('claim');
@@ -69,15 +74,19 @@ function Player({ v, session, onClose, onDone, onError }: { v: Video; session: s
 
   return (
     <div className="rv-overlay" role="dialog" aria-label={v.title}>
-      <video ref={ref} src={v.video_url} autoPlay playsInline controls={false}
+      <video ref={ref} src={v.video_url} playsInline controls={false}
+        onPlay={() => setPaused(false)} onPause={() => setPaused(true)}
         onTimeUpdate={(e) => {
           const el = e.currentTarget;
           if (el.currentTime > far.current + 1.5) el.currentTime = far.current;   // pas d’avance rapide
           else far.current = Math.max(far.current, el.currentTime);
           setLeft(Math.max(0, Math.ceil((el.duration || v.duration) - el.currentTime)));
         }}
-        onClick={(e) => { const el = e.currentTarget; if (el.paused) void el.play(); else el.pause(); }}
+        onClick={(e) => { const el = e.currentTarget; el.muted = false; if (el.paused) void el.play(); else el.pause(); }}
         onEnded={() => void claim()} />
+      {paused && state === 'play' && (
+        <button className="rv-resume" onClick={() => { const el = ref.current; if (el) { el.muted = false; void el.play(); } }} aria-label={t('Lecture')}>▶</button>
+      )}
       <div className="rv-top">
         <button className="rv-close" onClick={onClose} aria-label={t('Fermer')}>✕</button>
         <span className="rv-count">{state === 'play' ? t('{s} s pour gagner +{n} ●', { s: left, n: v.reward })

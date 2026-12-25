@@ -6,7 +6,7 @@ import { useT } from '../lib/i18n';
 
 const KEY = 'df-pay-lock';
 const MAX_AGE = 2 * 3600_000;          // au-delà, le verrou est oublié (le rattrapage serveur continue)
-const PATIENCE = 3 * 60_000;           // après 3 min sans réponse, on propose des options
+const PATIENCE = 60_000;               // après 1 min sans réponse, on propose des options
 
 type Lock = { id: string; at: number };
 

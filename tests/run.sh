@@ -36,4 +36,5 @@ $Q -f ../supabase/migrations/0030_frais_paiement.sql >/dev/null
 $Q -f ../supabase/migrations/0031_films_payants.sql >/dev/null
 $Q -f ../supabase/migrations/0032_vues_commentaires_demandes.sql >/dev/null
 $Q -f ../supabase/migrations/0037_apercu_films.sql >/dev/null
+$Q -f ../supabase/migrations/0038_audit_securite.sql
 $Q -t -f tests.sql 2>&1 | grep -E "ok -|FAILED|ERROR|TOUS"

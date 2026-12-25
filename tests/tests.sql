@@ -224,7 +224,7 @@ reset role;
 select t.ok((activate_order(:'order_awa', 'MK-1') ->> 'ok')::boolean, 'webhook : activation');
 select t.ok((activate_order(:'order_awa', 'MK-1') ->> 'already')::boolean, 'webhook reçu deux fois : ignoré');
 set role authenticated;
-select t.ok(has_active_sub(auth.uid()), 'abonnement actif');
+select t.ok(exists (select 1 from subscriptions where user_id = auth.uid() and status = 'active' and current_period_end > now()), 'abonnement actif');
 reset role;
 select t.ok((can_watch(auth.uid(), (select id from s1 where number = 8)) ->> 'max_quality')::int = 1080
             and not (can_watch(auth.uid(), (select id from s1 where number = 8)) ->> 'show_ads')::boolean,
@@ -273,7 +273,7 @@ select code as gift from gift_codes limit 1 \gset
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1"}', false);
 select redeem_gift(lower(:'gift'));
-select t.ok(has_active_sub(auth.uid()), 'carte cadeau activée');
+select t.ok(exists (select 1 from subscriptions where user_id = auth.uid() and status = 'active' and current_period_end > now()), 'carte cadeau activée');
 select t.expect_error(format('select redeem_gift(%L)', :'gift'), 'gift_invalid');
 
 -- ---------------------------------------------------------------- tableau de bord admin
@@ -319,13 +319,14 @@ select t.ok((select count(*) from audit_log where action in ('suspend_user', 'un
 
 -- ---------------------------------------------------------------- 0007 : saisons, offres, notifications, pubs, journal
 update episodes set duration_seconds = 100;
-set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1"}', false);
 do $$ declare e record; begin
   for e in select id, number from s1 order by number loop
+    update watch_clock set cursor_at = now() - interval '1 hour' where user_id = auth.uid();   -- une heure s’écoule
     perform save_progress(e.id, case when e.number = 4 then 30 else 60 end, false);
   end loop;
 end $$;
+set role authenticated;
 select t.ok((my_season_progress() ->> 'completed')::int = 0, 'saison non validée : épisode 4 vu à moins de la moitié');
 select t.ok((my_season_progress() -> 'incomplete' -> 0 -> 'missing' ->> 0)::int = 4, 'message : épisode 4 manquant');
 select save_progress((select id from s1 where number = 4), 55, false);
@@ -414,7 +415,7 @@ select record_banner_event(:'ban', 'view', 'mylist', 'visiteur-anonyme-001');
 select record_banner_event(:'ban', 'click', 'mylist', 'visiteur-anonyme-001');
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1"}', false);
-select t.ok(case when has_active_sub(auth.uid()) then banner_for('mylist') is null else true end, 'pas de bandeau pour un abonné');
+select t.ok(case when exists (select 1 from subscriptions where user_id = auth.uid() and status = 'active' and current_period_end > now()) then banner_for('mylist') is null else true end, 'pas de bandeau pour un abonné');
 update profiles set locale = 'en' where id = auth.uid();
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false);
 select t.ok((admin_banner_stats() -> 0 ->> 'period_views')::int = 1 and (admin_banner_stats() -> 0 ->> 'period_revenue_fcfa')::int = 25,
@@ -612,6 +613,61 @@ update content_requests set download_started_at = now() - interval '73 hours' wh
 select t.ok(json_array_length(requests_to_purge()) = 1, 'fichier à supprimer 72 h après le téléchargement');
 select t.ok((request_file_removed(null, :'req') ->> 'video_id') = 'guid-test', 'suppression du fichier');
 select t.ok((select status from content_requests where id = :'req') = 'delivered', 'demande livrée');
+
+-- ---------------------------------------------------------------- 0038 : temps de visionnage réel, vues, commentaires
+reset role;
+insert into dramas (id, slug, title, status, format) values ('d0380000-0000-0000-0000-000000000001', 'audit-38', 'Audit 38', 'published', 'drama');
+insert into seasons (id, drama_id, number, title, status, free_episodes, planned_episodes)
+values ('50380000-0000-0000-0000-000000000001', 'd0380000-0000-0000-0000-000000000001', 1, 'Saison 1', 'published', 6, 6);
+insert into episodes (season_id, drama_id, number, title, video_id, video_status, publish_at, duration_seconds)
+select '50380000-0000-0000-0000-000000000001', 'd0380000-0000-0000-0000-000000000001', n, 'Épisode ' || n, 'vid-38-' || n, 'ready',
+       now() - interval '1 hour', 100 from generate_series(1, 6) n;
+create temp table w8 as select id, number from episodes where drama_id = 'd0380000-0000-0000-0000-000000000001';
+grant select on w8 to authenticated, anon;
+delete from watch_progress where user_id = :'fat';
+delete from watch_clock where user_id = :'fat';
+delete from episode_unlocks where user_id = :'fat';
+select t.ok(has_active_sub(:'fat'), 'membre VIP pour les tests de visionnage');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
+do $$ declare e record; begin
+  for e in select id from w8 loop perform save_progress(e.id, 0, true); perform record_half_view(e.id, 100); end loop;
+end $$;
+reset role;
+select t.ok((select count(*) from watch_progress where user_id = :'fat' and completed) <= 3, 'script : impossible de déclarer tous les épisodes terminés d’un coup');
+select t.ok((select sum(max_position_seconds) from watch_progress where user_id = :'fat') <= 300, 'progression plafonnée au temps réel (réserve de 5 min)');
+select t.ok((select count(*) from episode_unlocks where user_id = :'fat' and method = 'vip') <= 3, 'VIP : pas d’acquisition du catalogue sans regarder');
+select t.ok((select count(*) from w8) = 6, 'catalogue de test : 6 épisodes');
+update watch_clock set cursor_at = now() - interval '1 hour' where user_id = :'fat';
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
+select save_progress((select id from w8 order by number desc limit 1), 100, true);
+select record_half_view((select id from w8 order by number desc limit 1), 100);
+reset role;
+select t.ok((select completed from watch_progress where user_id = :'fat' and episode_id = (select id from w8 order by number desc limit 1)), 'épisode terminé après un vrai visionnage');
+select t.ok(exists (select 1 from episode_unlocks where user_id = :'fat' and method = 'vip' and episode_id = (select id from w8 order by number desc limit 1)), 'VIP : épisode regardé acquis');
+-- Vues des visiteurs : plafond par connexion
+create temp table gv as select id, views_count v0 from episodes where publish_at <= now() order by created_at limit 1;
+grant select on gv to anon;
+set role anon;
+select set_config('request.jwt.claims', '', false);
+select set_config('request.headers', '{"x-forwarded-for":"41.202.1.1, 10.0.0.1"}', false);
+do $$ begin for i in 1..15 loop perform count_view((select id from gv)); end loop; end $$;
+select set_config('request.headers', '{"x-forwarded-for":"41.202.9.9"}', false);
+select count_view((select id from gv));
+select set_config('request.headers', '', false);
+reset role;
+select t.ok((select views_count from episodes where id = (select id from gv)) = (select v0 from gv) + 11, 'visiteurs : 10 vues max par connexion et par épisode / 24 h');
+select t.ok((select count(*) from episode_views where viewer_key is not null and viewer_key !~ '41\.') > 0, 'adresse IP jamais stockée en clair');
+-- Commentaires : date et état imposés par le serveur
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1"}', false);
+select t.expect_error($q$insert into comments (episode_id, user_id, body, created_at) values
+  ((select id from w8 where number = 1), auth.uid(), 'En tête pour toujours', now() + interval '10 years')$q$, 'permission denied');
+select t.expect_error($q$update notifications set title = 'x' where user_id = auth.uid()$q$, 'permission denied');
+reset role;
+select t.ok(not has_function_privilege('anon', 'admin_overview()', 'execute'), 'fonctions admin fermées aux visiteurs');
+select t.ok(not has_function_privilege('authenticated', 'has_active_sub(uuid)', 'execute'), 'statut VIP d’un autre membre illisible');
 
 \echo
 \echo TOUS LES TESTS SONT PASSÉS

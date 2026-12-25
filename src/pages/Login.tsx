@@ -98,7 +98,7 @@ export default function Login() {
     void finish();
     const { data: sub } = supabase.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN') void finish(); });
     return () => sub.subscription.unsubscribe();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- une seule fois au retour de Google
 
   /** Inscription / connexion avec Google. Dans l’application Android, Google s’ouvre dans le navigateur
    *  (Google refuse les écrans de connexion intégrés), puis revient dans l’application. */

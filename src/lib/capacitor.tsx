@@ -20,7 +20,11 @@ function target(url: string): { to: string; reload?: boolean } | null {
       const q = u.search ? `&${u.search.slice(1)}` : '';
       return { to: `/connexion?oauth=1${q}${u.hash}`, reload: true };
     }
-    if (u.hostname === APP_HOST) return { to: `${u.pathname}${u.search}${u.hash}` || '/' };
+    if (u.hostname === APP_HOST) {
+      // Lien d’e-mail (confirmation, nouveau mot de passe) : jetons dans l’adresse, lus par Supabase au chargement
+      const auth = /(^|[#&?])(access_token|refresh_token|code|token_hash|error_description)=/.test(`${u.search}${u.hash}`);
+      return { to: `${u.pathname}${u.search}${u.hash}` || '/', reload: auth };
+    }
   } catch { /* adresse illisible */ }
   return null;
 }

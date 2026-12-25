@@ -726,3 +726,7 @@ tr.unread td { font-weight: 600; }
 /* Plein écran horizontal : la vidéo occupe tout, la barre d’état n’est plus là */
 .watch.feed.land .stage, .watch.feed.land .player { background: #000; }
 @media (orientation: landscape) { .watch.feed.land .stage { position: fixed; inset: 0; max-width: none; margin: 0; } }
+
+/* Vidéos à récompense : bouton lecture quand la vidéo est en pause */
+.rv-resume { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; width: 84px; height: 84px; border: 0;
+  border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 34px; display: grid; place-items: center; }

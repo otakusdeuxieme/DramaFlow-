@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { shrinkImage } from '../lib/image';
 import { callFn, errorText, supabase } from '../lib/supabase';
 import { uploadImage } from '../lib/upload';
 import { useAuth } from '../hooks/useAuth';
@@ -35,7 +36,11 @@ export default function Settings() {
   };
   const avatar = async (f: File | undefined) => {
     if (!f || !session) return;
-    try { await save({ avatar_url: await uploadImage('avatars', session.user.id, f) }); } catch (e) { setMsg(errorText(e)); }
+    try {
+      const small = await shrinkImage(f, 512);
+      const file = new File([small], 'avatar.jpg', { type: 'image/jpeg' });
+      await save({ avatar_url: await uploadImage('avatars', session.user.id, file) });
+    } catch (e) { setMsg(errorText(e)); }
   };
   const deleteAccount = async () => {
     if (!confirm(t('Supprimer définitivement votre compte, vos pièces et votre historique ?'))) return;

@@ -239,7 +239,12 @@ export default function Watch() {
     });
   };
   /** Mi-parcours : durée de la vidéo et épisode acquis pour les VIP. */
-  const halfView = (duration: number) => { void supabase.rpc('record_half_view', { p_episode: episodeId, p_duration: duration }); };
+  const halfView = (duration: number) => {
+    // Position enregistrée d’abord : le serveur n’accorde l’épisode (VIP) que s’il a vraiment été regardé
+    const v = document.querySelector<HTMLVideoElement>('.watch.feed video');
+    const save = session && v ? supabase.rpc('save_progress', { p_episode: episodeId, p_position: Math.floor(v.currentTime), p_completed: false }) : Promise.resolve();
+    void Promise.resolve(save).then(() => supabase.rpc('record_half_view', { p_episode: episodeId, p_duration: duration }));
+  };
   const onEnded = () => { if (autoNext && next) go(next, 'up'); };
   const toggleSave = async () => {
     if (!session) { nav(`/connexion?next=/regarder/${episodeId}`); return; }
@@ -319,7 +324,7 @@ export default function Watch() {
         {state.kind === 'ready' && !prerollDone && <div className="player placeholder" style={poster ? { backgroundImage: `url(${poster})` } : undefined} />}
         {state.kind === 'ready' && prerollDone && state.play.url && (
           <VideoPlayer key={episodeId} src={state.play.url} maxQuality={state.play.max_quality} startAt={state.play.resume_at}
-            poster={poster} fit={fit} onHalf={preview ? undefined : halfView} viewAfter={viewAfter} onView={preview ? undefined : countView} controls={ui} onTap={() => setUi(!ui)} onDoubleTap={likeOnce}
+            poster={poster} fit={land ? 'contain' : fit} onHalf={preview ? undefined : halfView} viewAfter={viewAfter} onView={preview ? undefined : countView} controls={ui} onTap={() => setUi(!ui)} onDoubleTap={likeOnce}
             onProgress={(s, c) => { if (preview) setPreviewLeft(Math.max(0, (preview.preview_seconds ?? 0) - s)); if (session) saveProgress(s, c); }}
             onEnded={() => { if (!preview) onEnded(); }}
             limit={preview?.preview_seconds} onLimit={() => { setLand(false); setPreviewEnd(true); }}

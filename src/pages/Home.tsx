@@ -40,7 +40,7 @@ export default function Home() {
   }, [session]);
 
   const list = useMemo(() => {
-    let l = dramas.filter((d) => (d.format ?? 'drama') === format && (tab === 'bientot' ? d.status === 'upcoming' : d.status === 'published'));
+    const l = dramas.filter((d) => (d.format ?? 'drama') === format && (tab === 'bientot' ? d.status === 'upcoming' : d.status === 'published'));
     const sorters: Record<Tab, (a: Drama, b: Drama) => number> = {
       populaire: (a, b) => b.views_count - a.views_count,
       nouveautes: (a, b) => b.created_at.localeCompare(a.created_at),

@@ -74,6 +74,14 @@ adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.
 if resumed | grep -q "$PKG" && grep -qiE "Drama|connexion|Accueil" out/ui-sans-internet.xml 2>/dev/null; then ok "sans internet : l’application s’ouvre et affiche ses écrans"; else ko "sans internet : écran vide ou fermé"; fi
 adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1; adb shell svc wifi enable; adb shell svc data enable; sleep 6
 
+# 6c. Pont natif (DFAndroid) disponible dès le chargement : la page Paramètres affiche la version installée
+adb shell am start -a android.intent.action.VIEW -d "https://$HOST/parametres" > /dev/null 2>&1
+shot "$(printf '%02d' $i)-parametres" 12; i=$((i+1))
+adb shell uiautomator dump /sdcard/ui2.xml > /dev/null 2>&1; adb pull /sdcard/ui2.xml out/ui-parametres.xml > /dev/null 2>&1
+VER=$(adb shell dumpsys package $PKG | grep -m1 versionName | sed 's/.*versionName=//' | tr -d '\r ')
+if grep -q "($VER)" out/ui-parametres.xml 2>/dev/null; then ok "pont natif actif : version $VER affichée dans Paramètres"
+else ko "pont natif absent : la version $VER n’apparaît pas dans Paramètres"; fi
+
 # 7. Plantages et erreurs JavaScript
 adb logcat -d > out/logcat.txt
 if grep -q "FATAL EXCEPTION" out/logcat.txt; then ko "plantage détecté (voir logcat.txt)"; grep -A20 "FATAL EXCEPTION" out/logcat.txt | head -40 >> "$R"; else ok "aucun plantage"; fi

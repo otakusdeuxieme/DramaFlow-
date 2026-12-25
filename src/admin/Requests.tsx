@@ -66,7 +66,7 @@ function Detail({ id }: { id: string }) {
     try { const x = await rpc<AdminRequest>('open_request', { p_request: id }); setR(x); setPrice(x.price_fcfa ? String(x.price_fcfa) : ''); }
     catch (e) { setMsg(errorText(e)); }
   };
-  useEffect(() => { void load(); }, [id]);
+  useEffect(() => { void load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void callFn<{ enabled?: boolean }>('bunny-video', { action: 'config' }).then((x) => setBunnyOn(x.data.enabled === true)); }, []);
   // État de l’encodage chez Bunny (le téléchargement n’est possible qu’une fois la vidéo prête)
   useEffect(() => {

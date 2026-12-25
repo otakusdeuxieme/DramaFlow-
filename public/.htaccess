@@ -3,3 +3,25 @@ RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.html [L]
+
+# Sécurité : pas d’affichage du site dans un cadre d’un autre site (vol de clics), pas de détection de type,
+# connexion HTTPS obligatoire, adresse d’origine limitée lors des liens sortants.
+<IfModule mod_headers.c>
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Content-Security-Policy "frame-ancestors 'self'"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# Mise en cache : images, scripts et styles gardés 7 jours (noms uniques à chaque version) ; page d’accueil, service worker et
+# fichier de l’application toujours vérifiés (mises à jour visibles tout de suite).
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|woff2?|png|jpg|jpeg|webp|svg|ico)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  <FilesMatch "^(index\.html|sw\.js|drama-flow-apk\.json|drama-flow\.apk|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

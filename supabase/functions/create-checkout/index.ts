@@ -42,6 +42,7 @@ Deno.serve(async (req) => {
     return json({ orderId: order.id, checkoutUrl: pay.checkoutUrl, amount: order.amount_fcfa });
   } catch (e) {
     await db.from('orders').update({ status: 'failed' }).eq('id', order.id);
-    return json({ error: 'payment_provider_error', detail: String(e) }, 502);
+    console.error('create-checkout: Maketou', String(e).slice(0, 300));
+    return json({ error: 'payment_provider_error' }, 502);
   }
 });

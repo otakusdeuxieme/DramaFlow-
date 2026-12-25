@@ -54,6 +54,8 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
   const [cur, setCur] = useState(0);
   const [dur, setDur] = useState(0);
   const [landscapeVideo, setLandscapeVideo] = useState(false);
+  const progressRef = useRef(onProgress);
+  progressRef.current = onProgress;
 
   useEffect(() => {
     const video = ref.current;
@@ -85,6 +87,14 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
       hls = new Hls({ capLevelToPlayerSize: false, maxBufferLength: 20, abrEwmaDefaultEstimate: 3_000_000 });
       hls.loadSource(src);
       hls.attachMedia(video);
+      // Réseau faible : on relance le chargement plutôt que de rester bloqué (quelques essais)
+      let netTries = 0, mediaTries = 0;
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (!data.fatal || dead || !hls) return;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && netTries < 6) { netTries++; window.setTimeout(() => { if (!dead) hls?.startLoad(); }, 1500 * netTries); }
+        else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaTries < 2) { mediaTries++; hls.recoverMediaError(); }
+        else setPaused(true);
+      });
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         const side = (l: { width: number; height: number }) => Math.min(l.width || l.height, l.height || l.width);
         const allowed = hls!.levels.map((l, i) => ({ q: side(l), i })).filter((l) => l.q <= maxQuality + 8);
@@ -103,6 +113,7 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
     return () => {
       // Arrêt net de l’épisode quitté : aucun son ne doit continuer derrière le suivant
       dead = true;
+      if (video.currentTime > 1 && !video.ended) progressRef.current(video.currentTime, false);   // position gardée en quittant
       document.removeEventListener('pointerdown', unmute, { capture: true });
       video.pause(); video.muted = true;
       hls?.destroy();
