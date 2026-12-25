@@ -39,7 +39,7 @@ jobs:
                        'no-empty': ['warn', { allowEmptyCatch: true }] } });
           JS
           sed -i 's/^          //' /tmp/eslint.config.mjs; cp /tmp/eslint.config.mjs ./eslint.config.mjs
-          { echo "== ESLINT =="; npx eslint 'src/**/*.{ts,tsx}' -f unix 2>&1 | tail -400; echo "== NPM AUDIT (production) =="; npm audit --omit=dev 2>&1 | tail -40; } > /tmp/lint.txt
+          { echo "== ESLINT =="; npx eslint 'src/**/*.{ts,tsx}' 2>&1 | tail -500; echo "== NPM AUDIT (production) =="; npm audit --omit=dev 2>&1 | tail -40; } > /tmp/lint.txt
           rm -f eslint.config.mjs
 
       - name: Edge Functions (deno check)
