@@ -21,6 +21,27 @@ jobs:
         run: |
           npm install --no-audit --no-fund > /tmp/npm.txt 2>&1 || true
           { echo "== SITE : npm run build =="; NO_COLOR=1 FORCE_COLOR=0 npm run build 2>&1 | grep -v "dist/" ; echo "code: ${PIPESTATUS[0]}"; } > /tmp/site.txt
+      - name: Qualité du code (ESLint + règles React) et paquets vulnérables
+        run: |
+          npm install --no-save --no-audit --no-fund eslint@9 typescript-eslint eslint-plugin-react-hooks@5 globals > /dev/null 2>&1 || true
+          cat > /tmp/eslint.config.mjs <<'JS'
+          import tseslint from 'typescript-eslint';
+          import hooks from 'eslint-plugin-react-hooks';
+          import globals from 'globals';
+          export default tseslint.config(
+            { ignores: ['dist/**', 'node_modules/**', 'android/**', 'supabase/**'] },
+            ...tseslint.configs.recommended,
+            { files: ['src/**/*.{ts,tsx}'],
+              languageOptions: { globals: globals.browser },
+              plugins: { 'react-hooks': hooks },
+              rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'warn',
+                       '@typescript-eslint/no-explicit-any': 'warn', '@typescript-eslint/no-unused-vars': 'warn',
+                       'no-empty': ['warn', { allowEmptyCatch: true }] } });
+          JS
+          sed -i 's/^          //' /tmp/eslint.config.mjs; cp /tmp/eslint.config.mjs ./eslint.config.mjs
+          { echo "== ESLINT =="; npx eslint 'src/**/*.{ts,tsx}' -f unix 2>&1 | tail -400; echo "== NPM AUDIT (production) =="; npm audit --omit=dev 2>&1 | tail -40; } > /tmp/lint.txt
+          rm -f eslint.config.mjs
+
       - name: Edge Functions (deno check)
         run: |
           : > /tmp/fn.txt
@@ -29,7 +50,7 @@ jobs:
           done
       - name: Publier le rapport
         run: |
-          { echo "Commit : $GITHUB_SHA"; date -u; echo; cat /tmp/site.txt; echo; echo "== EDGE FUNCTIONS =="; cat /tmp/fn.txt; } > /tmp/rapport.txt
+          { echo "Commit : $GITHUB_SHA"; date -u; echo; cat /tmp/site.txt; echo; echo "== EDGE FUNCTIONS =="; cat /tmp/fn.txt; echo; cat /tmp/lint.txt; } > /tmp/rapport.txt
           cat /tmp/rapport.txt
           git config user.name "Drama Flow"; git config user.email "dev@dramaflow.local"
           git checkout --orphan verification
