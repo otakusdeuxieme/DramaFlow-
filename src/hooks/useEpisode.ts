@@ -53,9 +53,13 @@ export function useEpisode(episodeId: string | undefined) {
     return false;
   }, [episodeId, load]);
 
-  const saveProgress = useCallback((position: number, completed = false) => {
-    if (!episodeId) return;
-    void supabase.rpc('save_progress', { p_episode: episodeId, p_position: Math.floor(position), p_completed: completed }).then();
+  /** Enregistre la position et les passages lus. Vrai si l’épisode (ou le film) vient d’être acquis : regardé en entier pendant le VIP. */
+  const saveProgress = useCallback(async (position: number, completed = false, watched: number[] = []): Promise<boolean> => {
+    if (!episodeId) return false;
+    const { data } = await supabase.rpc('save_progress', {
+      p_episode: episodeId, p_position: Math.floor(position), p_completed: completed, p_watched: watched,
+    });
+    return !!(data as { kept?: boolean } | null)?.kept;
   }, [episodeId]);
 
   return { state, reload: load, unlockWithCoins, unlockWithAd, saveProgress };

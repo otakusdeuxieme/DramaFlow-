@@ -7,6 +7,8 @@ import { App } from '@capacitor/app';
 import { Network } from '@capacitor/network';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { useAuth } from '../hooks/useAuth';
+import { syncAppAlerts } from './push';
 
 export const isCapacitor = () => Capacitor.isNativePlatform();
 export const APP_HOST = 'dramaflowbf.cc';
@@ -56,5 +58,14 @@ export function NativeShell() {
     ];
     return () => { subs.forEach((p) => void p.then((h) => h.remove())); };
   }, [nav]);
+
+  // Notifications du téléphone : à l’ouverture puis à chaque connexion ou déconnexion
+  const { session, loading } = useAuth();
+  const user = session?.user.id ?? null;
+  useEffect(() => {
+    if (!isCapacitor() || loading) return;
+    const id = setTimeout(() => void syncAppAlerts(), 4000);
+    return () => clearTimeout(id);
+  }, [user, loading]);
   return null;
 }

@@ -28,12 +28,23 @@ adb shell dumpsys package $PKG | grep -m3 -E 'versionName|versionCode|targetSdk'
 LABEL=$(adb shell cmd package resolve-activity --brief $PKG 2>/dev/null | tail -1)
 echo "      activité de lancement : $LABEL" >> "$R"
 
+# Notifications autorisées d’avance (Android 13 et plus), comme si le membre avait touché « Autoriser »
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
+
 # 2. Lancement : l’activité au premier plan doit être celle de Drama Flow (pas Chrome)
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 shot 01-lancement 25
 TOP=$(resumed); echo "      premier plan : $TOP" >> "$R"
 if echo "$TOP" | grep -q "$PKG/.MainActivity"; then ok "l’application s’ouvre elle-même (pas Chrome)"; else ko "premier plan inattendu"; fi
 if adb shell pidof com.android.chrome > /dev/null 2>&1; then echo "      (Chrome tourne en arrière-plan, sans lien avec l’app)" >> "$R"; fi
+
+# 2b. Notifications : activées au premier lancement (message de bienvenue), relève programmée en arrière-plan
+sleep 5
+adb shell dumpsys notification --noredact > out/notifications.txt 2>/dev/null
+if grep -A60 "pkg=$PKG" out/notifications.txt | grep -q "Alertes activées"; then ok "notification du téléphone reçue (« Alertes activées »)"; else ko "aucune notification reçue"; fi
+adb shell cmd statusbar expand-notifications; shot 01b-notification 3; adb shell cmd statusbar collapse
+if adb shell dumpsys jobscheduler | grep -q "$PKG/.NotifyJob"; then ok "relève en arrière-plan programmée"; else ko "relève non programmée"; fi
+if adb shell cmd jobscheduler run -f $PKG 7301 2>&1 | grep -q "Running job"; then ok "relève lancée à la demande"; else ko "relève impossible à lancer"; fi
 
 # 3. Écran des applications récentes : nom affiché
 adb shell input keyevent KEYCODE_APP_SWITCH

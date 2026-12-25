@@ -505,7 +505,6 @@ export const JA: Record<string, string> = {
   "Titre (ex. Titanic)": "タイトル（例：Titanic）",
   "Tous les films": "すべての映画",
   "Télécharger {n}": "{n}をダウンロード",
-  "Un film débloqué reste à vous : vous pouvez le revoir quand vous voulez.": "解除した映画はずっとあなたのもの。いつでも見直せます。",
   "Utiliser 1 de vos {n} films au choix pour « {title} » ?": "選べる映画{n}本のうち1本を「{title}」に使いますか？",
   "Votre fichier est prêt. Téléchargez-le sur votre téléphone : il sera supprimé de nos serveurs 72 h après le premier téléchargement.": "ファイルの準備ができました。スマホにダウンロードしてください。初回ダウンロードから72時間後にサーバーから削除されます。",
   "Votre message…": "メッセージ…",
@@ -567,4 +566,10 @@ export const JA: Record<string, string> = {
   "Fin de l’aperçu": "プレビュー終了",
   "Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.": "続きを見るには、無料アカウントを作成するかログインして、映画をアンロックしてください。",
   "Vous avez vu le début. Débloquez le film pour voir la suite.": "冒頭をご覧いただきました。続きは映画をアンロックしてご覧ください。",
+  "Acheté avec des pièces ou en francs, le film reste à vous pour toujours. Choisi avec votre abonnement, il le reste si vous le regardez en entier avant la fin du VIP.": "コインまたはフランで購入した映画はずっとあなたのものです。サブスクで選んだ映画は、VIP終了前に最後まで視聴すればずっと見られます。",
+  "Épisodes et films regardés en entier : débloqués pour toujours": "最後まで見たエピソードと映画：ずっと視聴可能",
+  "✓ Regardé en entier : il reste débloqué, même après votre VIP.": "✓ 最後まで視聴しました：VIP終了後も見られます。",
+  "Alertes bloquées dans les réglages du téléphone": "スマホの設定で通知がブロックされています",
+  "Ouvrir les réglages": "設定を開く",
+  "Autorisez les notifications de Drama Flow dans les réglages du téléphone.": "スマホの設定で Drama Flow の通知を許可してください。",
 };

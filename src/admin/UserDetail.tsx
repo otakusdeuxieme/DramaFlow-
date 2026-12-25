@@ -143,7 +143,8 @@ export default function UserDetail() {
           <label>Lien (facultatif)<input value={form.link ?? ''} onChange={set('link')} /></label>
           <button className="btn-primary" disabled={!form.title?.trim()} onClick={act(async () => {
             const r = await sendNotification({ audience: 'user', user: id, title: form.title, body: form.body ?? '', link: form.link });
-            if (r.pushed === 0) setMsg('Notification envoyée dans l’application (pas d’alerte téléphone activée sur ce compte).');
+            if (r.apps > 0) setMsg('Notification envoyée : elle arrive sur le téléphone sous 15 min environ.');
+            else if (!r.pushed) setMsg('Notification envoyée dans l’application (pas d’alerte téléphone activée sur ce compte).');
           }, 'Notification envoyée')}>Envoyer</button>
         </Modal>
       )}

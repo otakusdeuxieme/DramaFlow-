@@ -38,7 +38,7 @@ export function FilmUnlock({ info, onUnlocked, ended }: Props) {
         {ended && <span className="preview-pill">{t('Fin de l’aperçu')}</span>}
         <h3>{f.title}</h3>
         {ended && <p className="small">{t('Vous avez vu le début. Débloquez le film pour voir la suite.')}</p>}
-        <p className="muted small">{t('Un film débloqué reste à vous : vous pouvez le revoir quand vous voulez.')}</p>
+        <p className="muted small">{t('Acheté avec des pièces ou en francs, le film reste à vous pour toujours. Choisi avec votre abonnement, il le reste si vous le regardez en entier avant la fin du VIP.')}</p>
       </div>
 
       {f.credits > 0 && (

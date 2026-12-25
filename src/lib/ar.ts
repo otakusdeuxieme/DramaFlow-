@@ -505,7 +505,6 @@ export const AR: Record<string, string> = {
   "Titre (ex. Titanic)": "العنوان (مثال: Titanic)",
   "Tous les films": "كل الأفلام",
   "Télécharger {n}": "تنزيل {n}",
-  "Un film débloqué reste à vous : vous pouvez le revoir quand vous voulez.": "الفيلم المفتوح يبقى لك: شاهده مجددًا متى شئت.",
   "Utiliser 1 de vos {n} films au choix pour « {title} » ?": "استخدام 1 من أفلامك الـ{n} المختارة لـ«{title}»؟",
   "Votre fichier est prêt. Téléchargez-le sur votre téléphone : il sera supprimé de nos serveurs 72 h après le premier téléchargement.": "ملفك جاهز. نزّله على هاتفك: سيُحذف من خوادمنا بعد 72 ساعة من أول تنزيل.",
   "Votre message…": "رسالتك…",
@@ -567,4 +566,10 @@ export const AR: Record<string, string> = {
   "Fin de l’aperçu": "نهاية المعاينة",
   "Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.": "لمشاهدة بقية الفيلم، أنشئ حسابك المجاني أو سجّل الدخول، ثم افتح الفيلم.",
   "Vous avez vu le début. Débloquez le film pour voir la suite.": "شاهدت البداية. افتح الفيلم لمشاهدة البقية.",
+  "Acheté avec des pièces ou en francs, le film reste à vous pour toujours. Choisi avec votre abonnement, il le reste si vous le regardez en entier avant la fin du VIP.": "إذا اشتريت الفيلم بالعملات أو بالفرنك يبقى لك دائمًا. وإذا اخترته باشتراكك يبقى لك إن شاهدته كاملًا قبل انتهاء VIP.",
+  "Épisodes et films regardés en entier : débloqués pour toujours": "الحلقات والأفلام المشاهَدة كاملةً: مفتوحة دائمًا",
+  "✓ Regardé en entier : il reste débloqué, même après votre VIP.": "✓ شاهدته كاملًا: يبقى مفتوحًا حتى بعد انتهاء VIP.",
+  "Alertes bloquées dans les réglages du téléphone": "التنبيهات محظورة في إعدادات الهاتف",
+  "Ouvrir les réglages": "فتح الإعدادات",
+  "Autorisez les notifications de Drama Flow dans les réglages du téléphone.": "اسمح بإشعارات Drama Flow في إعدادات الهاتف.",
 };

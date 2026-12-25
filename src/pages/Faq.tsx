@@ -50,7 +50,7 @@ export default function Faq() {
     ] },
     { title: 'Devenir VIP', items: [
       { q: 'Que comprend l’abonnement VIP ?', a: ['Tous les épisodes publiés, sans publicité, les séries réservées aux VIP, les avant-premières, le téléchargement des épisodes dans votre galerie, des films au choix (1 par semaine, 3 par mois, tous avec l’annuel) et la possibilité de demander un film ou une série précis. Les commentaires sont ouverts à tous les membres.'] },
-      { q: 'Que se passe-t-il à la fin du VIP ?', a: ['Vous n’avez plus accès à tout le catalogue, mais vous gardez les épisodes regardés (au moins à moitié) pendant votre abonnement. Les épisodes débloqués avec des pièces ou des pubs le restent pour toujours.'] },
+      { q: 'Que se passe-t-il à la fin du VIP ?', a: ['Vous n’avez plus accès à tout le catalogue. Les épisodes et les films regardés en entier pendant votre abonnement restent débloqués pour toujours ; ceux que vous n’avez pas terminés se verrouillent à nouveau.', 'Les épisodes débloqués avec des pièces ou des publicités et les films achetés restent à vous, même sans les avoir terminés.'] },
       { q: 'Comment télécharger un épisode ?', a: ['Réservé aux VIP : pendant la lecture, touchez « ⋯ » puis « Télécharger l’épisode ». La vidéo arrive dans votre galerie (dossier Téléchargements), avec le filigrane « Regardez sur Drama Flow ». Sans abonnement VIP, le bouton ouvre la page d’abonnement.'] },
       { q: 'Quels sont les prix ?', a: [`VIP 24 h : ${price('sub_daily')} · VIP hebdo : ${price('sub_weekly')} · VIP mensuel : ${price('sub_monthly')} · VIP annuel : ${price('sub_yearly')}.`, 'Les tarifs hebdo et mensuel actuels sont une promo de fin d’année, valable jusqu’au 9 janvier.'] },
       { q: 'Comment payer ?', a: ['Choisissez une formule dans « Devenir VIP » puis payez par mobile money ou carte. L’accès s’active dès la confirmation du paiement.'] },
@@ -87,7 +87,7 @@ export default function Faq() {
     ] },
     { title: 'Becoming VIP', items: [
       { q: 'What does VIP include?', a: ['Every published episode, no ads, VIP-only series, early releases, writing comments and downloading episodes straight to your gallery.'] },
-      { q: 'What happens when VIP ends?', a: ['The whole catalogue is no longer open, but you keep every episode you watched (at least halfway) while you were VIP. Episodes unlocked with coins or ads stay unlocked for good.'] },
+      { q: 'What happens when VIP ends?', a: ['The whole catalogue is no longer open. Episodes and films you watched all the way through while you were VIP stay unlocked for good; the ones you did not finish lock again.', 'Episodes unlocked with coins or ads and films you bought stay yours, even if you have not finished them.'] },
       { q: 'How do I download an episode?', a: ['VIP only: while watching, tap “⋯” then “Download episode”. The video goes to your gallery (Downloads folder) with the “Watch on Drama Flow” watermark. Without VIP, the button opens the subscription page.'] },
       { q: 'What are the prices?', a: [`VIP 24 h: ${price('sub_daily')} · Weekly VIP: ${price('sub_weekly')} · Monthly VIP: ${price('sub_monthly')} · Yearly VIP: ${price('sub_yearly')}.`, 'Current weekly and monthly prices are an end-of-year offer, valid until 9 January.'] },
       { q: 'How do I pay?', a: ['Pick a plan in “Become VIP” and pay by mobile money or card. Access starts as soon as the payment is confirmed.'] },
@@ -124,7 +124,7 @@ export default function Faq() {
     ] },
     { title: 'الاشتراك في VIP', items: [
       { q: 'ماذا يتضمن VIP؟', a: ['كل الحلقات المنشورة، بدون إعلانات، مسلسلات VIP، العروض الأولى، كتابة التعليقات وتنزيل الحلقات مباشرة إلى معرض الصور.'] },
-      { q: 'ماذا يحدث عند انتهاء VIP؟', a: ['لا يعود الكتالوج كله مفتوحًا، لكنك تحتفظ بالحلقات التي شاهدتها (إلى نصفها على الأقل) أثناء اشتراكك. والحلقات المفتوحة بالعملات أو الإعلانات تبقى مفتوحة دائمًا.'] },
+      { q: 'ماذا يحدث عند انتهاء VIP؟', a: ['لا يعود الكتالوج كله مفتوحًا. الحلقات والأفلام التي شاهدتها كاملةً أثناء اشتراكك تبقى مفتوحة دائمًا، أما التي لم تكملها فتُقفل من جديد.', 'الحلقات المفتوحة بالعملات أو الإعلانات والأفلام المشتراة تبقى لك حتى لو لم تكملها.'] },
       { q: 'كيف أنزّل حلقة؟', a: ['لأعضاء VIP فقط: أثناء المشاهدة، المس «⋯» ثم «تنزيل الحلقة». يصل الفيديو إلى معرض الصور مع علامة «Regardez sur Drama Flow». بدون VIP، يفتح الزر صفحة الاشتراك.'] },
       { q: 'ما هي الأسعار؟', a: [`VIP لمدة 24 ساعة: ${price('sub_daily')} · VIP أسبوعي: ${price('sub_weekly')} · VIP شهري: ${price('sub_monthly')} · VIP سنوي: ${price('sub_yearly')}.`, 'تُعرض الأسعار بعملة بلدك؛ يتم الدفع بالفرنك CFA ويحوّل بنكك عند الحاجة.'] },
       { q: 'كيف أدفع؟', a: ['اختر خطة في «اشترك في VIP» وادفع عبر المحفظة الإلكترونية أو البطاقة. يبدأ الوصول فور تأكيد الدفع.'] },
@@ -161,7 +161,7 @@ export default function Faq() {
     ] },
     { title: 'VIPに登録', items: [
       { q: 'VIPの内容は？', a: ['公開中の全エピソード、広告なし、VIP限定シリーズ、先行公開、コメントの書き込み、ギャラリーへの直接ダウンロード。'] },
-      { q: 'VIPが終わったら？', a: ['全話見放題ではなくなりますが、VIP中に（半分以上）視聴したエピソードはずっと見られます。コインや広告で解放したエピソードも永久に見られます。'] },
+      { q: 'VIPが終わったら？', a: ['全話見放題ではなくなります。VIP中に最後まで視聴したエピソードと映画はずっと見られますが、途中までのものは再びロックされます。', 'コインや広告で解放したエピソードと購入した映画は、見終わっていなくてもずっと見られます。'] },
       { q: 'エピソードをダウンロードするには？', a: ['VIP限定：視聴中に「⋯」→「エピソードをダウンロード」をタップ。動画は「Regardez sur Drama Flow」の透かし入りでギャラリーに保存されます。VIPでない場合は登録ページが開きます。'] },
       { q: '料金は？', a: [`VIP 24時間：${price('sub_daily')} · 週間VIP：${price('sub_weekly')} · 月間VIP：${price('sub_monthly')} · 年間VIP：${price('sub_yearly')}。`, '価格はお住まいの国の通貨で表示されます。お支払いはFCFAで行われ、必要に応じて銀行が換算します。'] },
       { q: '支払い方法は？', a: ['「VIPに登録」でプランを選び、モバイルマネーまたはカードでお支払いください。支払いが確認され次第すぐに利用できます。'] },
@@ -199,7 +199,7 @@ export default function Faq() {
     ] },
     { title: 'Suscripción VIP', items: [
       { q: '¿Qué incluye el VIP?', a: ['Todos los episodios publicados, sin anuncios, series VIP, estrenos anticipados, escribir comentarios y descargar los episodios directamente en tu galería.'] },
-      { q: '¿Qué pasa cuando termina el VIP?', a: ['Ya no tienes todo el catálogo, pero conservas los episodios que viste (al menos hasta la mitad) durante tu suscripción. Los episodios desbloqueados con monedas o anuncios lo siguen estando para siempre.'] },
+      { q: '¿Qué pasa cuando termina el VIP?', a: ['Ya no tienes todo el catálogo. Los episodios y películas que viste completos durante tu suscripción quedan desbloqueados para siempre; los que no terminaste se bloquean de nuevo.', 'Los episodios desbloqueados con monedas o anuncios y las películas compradas siguen siendo tuyos, aunque no los hayas terminado.'] },
       { q: '¿Cómo descargo un episodio?', a: ['Solo VIP: durante la reproducción, toca «⋯» y luego «Descargar el episodio». El vídeo llega a tu galería con la marca de agua de Drama Flow. Sin VIP, el botón abre la página de suscripción.'] },
       { q: '¿Cuáles son los precios?', a: [`VIP 24 h: ${price('sub_daily')} · VIP semanal: ${price('sub_weekly')} · VIP mensual: ${price('sub_monthly')} · VIP anual: ${price('sub_yearly')}.`, 'Los precios se muestran en la moneda de tu país; el pago se hace en FCFA y tu banco convierte si hace falta.'] },
       { q: '¿Cómo pago?', a: ['Elige un plan en «Hazte VIP» y paga con monedero móvil o tarjeta. El acceso empieza en cuanto se confirma el pago.'] },
@@ -236,7 +236,7 @@ export default function Faq() {
     ] },
     { title: '开通 VIP', items: [
       { q: 'VIP 包含什么？', a: ['全部已上线剧集、无广告、VIP 剧集、抢先看、发表评论，以及将剧集直接下载到相册。'] },
-      { q: 'VIP 到期后会怎样？', a: ['不能再畅看全部剧集，但订阅期间看过（至少一半）的剧集会一直保留。用金币或广告解锁的剧集也永久有效。'] },
+      { q: 'VIP 到期后会怎样？', a: ['不能再畅看全部剧集。订阅期间完整看完的剧集和电影会永久解锁，没有看完的会重新锁定。', '用金币或广告解锁的剧集以及购买的电影，即使没看完也永久属于您。'] },
       { q: '如何下载剧集？', a: ['仅限 VIP：播放时点击“⋯”，再点“下载本集”。视频会带 Drama Flow 水印保存到相册。非 VIP 会打开订阅页面。'] },
       { q: '价格是多少？', a: [`VIP 24 小时：${price('sub_daily')} · VIP 周卡：${price('sub_weekly')} · VIP 月卡：${price('sub_monthly')} · VIP 年卡：${price('sub_yearly')}。`, '价格以你所在国家的货币显示；以 FCFA 付款，必要时由银行换算。'] },
       { q: '如何付款？', a: ['在“开通 VIP”中选择套餐，用手机钱包或银行卡付款。付款确认后立即生效。'] },
@@ -273,7 +273,7 @@ export default function Faq() {
     ] },
     { title: 'VIP 구독', items: [
       { q: 'VIP에는 무엇이 포함되나요?', a: ['공개된 모든 에피소드, 광고 없음, VIP 시리즈, 선공개, 댓글 쓰기, 에피소드를 갤러리에 바로 다운로드.'] },
-      { q: 'VIP가 끝나면 어떻게 되나요?', a: ['전체 카탈로그는 더 이상 볼 수 없지만, 구독 중에 (절반 이상) 본 에피소드는 계속 볼 수 있어요. 코인이나 광고로 잠금 해제한 에피소드도 계속 유지돼요.'] },
+      { q: 'VIP가 끝나면 어떻게 되나요?', a: ['전체 카탈로그는 더 이상 볼 수 없어요. 구독 중에 끝까지 본 에피소드와 영화는 계속 볼 수 있지만, 끝까지 보지 않은 것은 다시 잠겨요.', '코인이나 광고로 잠금 해제한 에피소드와 구매한 영화는 끝까지 보지 않아도 계속 볼 수 있어요.'] },
       { q: '에피소드는 어떻게 다운로드하나요?', a: ['VIP 전용: 시청 중 “⋯”를 누르고 “에피소드 다운로드”를 선택하세요. 영상이 Drama Flow 워터마크와 함께 갤러리에 저장돼요. VIP가 아니면 구독 페이지가 열려요.'] },
       { q: '가격은 얼마인가요?', a: [`VIP 24시간: ${price('sub_daily')} · 주간 VIP: ${price('sub_weekly')} · 월간 VIP: ${price('sub_monthly')} · 연간 VIP: ${price('sub_yearly')}.`, '가격은 거주 국가의 통화로 표시돼요. 결제는 FCFA로 이루어지며 필요하면 은행이 환전해요.'] },
       { q: '결제는 어떻게 하나요?', a: ['“VIP 되기”에서 요금제를 고르고 모바일 머니나 카드로 결제하세요. 결제가 확인되면 바로 이용할 수 있어요.'] },

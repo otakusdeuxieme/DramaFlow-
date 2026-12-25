@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -40,6 +41,7 @@ import java.util.Set;
  */
 public class MainActivity extends BridgeActivity {
     private static final int STORAGE_REQUEST = 42;
+    private static final int NOTIFY_REQUEST = 43;
     /** Liens qui s’ouvrent dans l’application concernée (WhatsApp, TikTok…) plutôt que dans Dramaflow. */
     private static final Set<String> EXTERNAL_HOSTS = new HashSet<>(Arrays.asList(
             "wa.me", "api.whatsapp.com", "chat.whatsapp.com", "web.whatsapp.com",
@@ -122,6 +124,9 @@ public class MainActivity extends BridgeActivity {
             if (name.toLowerCase().endsWith(".apk")) r.setMimeType("application/vnd.android.package-archive");
             String cookies = CookieManager.getInstance().getCookie(url);
             if (cookies != null) r.addRequestHeader("Cookie", cookies);
+            // Bunny refuse les téléchargements sans site d’origine
+            String host = Uri.parse(url).getHost();
+            if (host != null && host.endsWith(".b-cdn.net")) r.addRequestHeader("Referer", "https://" + getString(R.string.app_host) + "/");
             r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             r.setDestinationInExternalPublicDir(video ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_DOWNLOADS,
                     (video ? "Drama Flow/" : "") + name);
@@ -147,6 +152,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == NOTIFY_REQUEST) { NotifyJob.asked(this); notifyAnswer(); return; }
         if (requestCode == STORAGE_REQUEST && pendingDownload != null) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) enqueue(pendingDownload);
             else Toast.makeText(this, "Autorisez le stockage pour enregistrer les vidéos", Toast.LENGTH_LONG).show();
@@ -154,8 +160,44 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    /** Prévient les écrans que le membre a répondu à la demande d’autorisation. */
+    private void notifyAnswer() {
+        getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('df-notify'))", null);
+    }
+
     // ------------------------------------------------------------------ pont avec les écrans
     private class NativeBridge {
+        // Notifications du téléphone (voir NotifyJob)
+        @JavascriptInterface
+        public String notifyStatus() { return NotifyJob.status(MainActivity.this); }
+
+        @JavascriptInterface
+        public String notifyToken() { return NotifyJob.token(MainActivity.this); }
+
+        /** Demande l’autorisation Android si nécessaire ; la réponse arrive par l’évènement « df-notify ». */
+        @JavascriptInterface
+        public void requestNotify() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY_REQUEST);
+                else notifyAnswer();
+            });
+        }
+
+        @JavascriptInterface
+        public void enableNotify() { NotifyJob.enable(MainActivity.this); }
+
+        @JavascriptInterface
+        public void disableNotify() { NotifyJob.disable(MainActivity.this); }
+
+        @JavascriptInterface
+        public void openNotifySettings() {
+            Intent i = Build.VERSION.SDK_INT >= 26
+                    ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
+                    : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null));
+            runOnUiThread(() -> { try { startActivity(i); } catch (ActivityNotFoundException ignored) { } });
+        }
+
         @JavascriptInterface
         public String version() { return BuildConfigVersion.name(MainActivity.this); }
 

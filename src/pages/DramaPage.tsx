@@ -26,7 +26,13 @@ export default function DramaPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.from('dramas').select('*').eq('slug', slug!).maybeSingle().then(({ data }) => setDrama((data as Drama) ?? null));
+    void (async () => {
+      let { data } = await supabase.from('dramas').select('*').eq('slug', slug!).maybeSingle();
+      // Titre corrigé depuis : les anciens liens partagés restent valables (même code à 4 caractères à la fin)
+      const code = /-([a-z0-9]{4})$/.exec(slug ?? '')?.[1];
+      if (!data && code) ({ data } = await supabase.from('dramas').select('*').like('slug', `%-${code}`).limit(1).maybeSingle());
+      setDrama((data as Drama) ?? null);
+    })();
   }, [slug]);
 
   useEffect(() => {

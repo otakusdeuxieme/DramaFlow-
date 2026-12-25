@@ -1,17 +1,7 @@
 // Lecture : vérifie les droits (visiteur sans compte compris) et renvoie une URL de lecture temporaire.
-// La vue est comptée par le lecteur quand la moitié de l’épisode a été regardée (record_half_view).
-import { admin, asUser, json, preflight, sha256B64Url } from '../_shared/utils.ts';
-
-/** Bunny CDN Token Authentication avec token_path : la signature couvre tout le dossier HLS de la vidéo. */
-async function signedHlsUrl(videoId: string, file = 'playlist.m3u8', ttl = 6 * 3600) {
-  const host = Deno.env.get('VIDEO_CDN_HOST')!;
-  const key = Deno.env.get('VIDEO_TOKEN_KEY') ?? '';
-  const expires = Math.floor(Date.now() / 1000) + ttl;                // 6 h par défaut : assez pour un long film
-  const dir = `/${videoId}/`;
-  if (!key) return `https://${host}${dir}${file}`;                  // jeton désactivé chez Bunny
-  const token = await sha256B64Url(`${key}${dir}${expires}token_path=${dir}`);
-  return `https://${host}${dir}${file}?token=${token}&token_path=${encodeURIComponent(dir)}&expires=${expires}`;
-}
+// La vue est comptée par le lecteur (count_view) ; un épisode vu en entier pendant le VIP reste acquis (save_progress).
+import { admin, asUser, json, preflight } from '../_shared/utils.ts';
+import { cdnUrl } from '../_shared/bunny.ts';
 
 Deno.serve(async (req) => {
   const pre = preflight(req); if (pre) return pre;
@@ -46,7 +36,7 @@ Deno.serve(async (req) => {
       if (d?.signedUrl) return json({ download_url: d.signedUrl, name });
     }
     // Bunny Stream : copie MP4 (option « MP4 fallback » de la bibliothèque), filigranée sur l’appareil
-    if (!vid.startsWith('sb:')) return json({ url: await signedHlsUrl(vid, 'play_720p.mp4'), name, prepare: true });
+    if (!vid.startsWith('sb:')) return json({ url: await cdnUrl(vid, 'play_720p.mp4'), name, prepare: true });
     const { data: s2 } = await db.storage.from('videos').createSignedUrl(vid.slice(3), 7200);
     return json({ url: s2?.signedUrl, name, prepare: true });
   }
@@ -58,7 +48,7 @@ Deno.serve(async (req) => {
     if (e || !data) return json({ error: 'video_unavailable' }, 500);
     url = data.signedUrl;
   } else {
-    url = await signedHlsUrl(vid, 'playlist.m3u8', preview ? ttl : 6 * 3600);
+    url = await cdnUrl(vid, 'playlist.m3u8', preview ? ttl : 6 * 3600);
   }
   return json({ ...info, url, preview });
 });

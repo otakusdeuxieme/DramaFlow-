@@ -5,6 +5,7 @@ import { dateTimeFr } from '../lib/format';
 import { useAuth } from '../hooks/useAuth';
 import { useConfig } from '../hooks/useConfig';
 import { disablePush, enablePush, pushStatus } from '../lib/push';
+import { appAlerts, openAlertSettings } from '../lib/native';
 import { useT } from '../lib/i18n';
 import { Toast } from '../components/Toast';
 
@@ -20,7 +21,13 @@ export default function Notifications() {
   const [push, setPush] = useState<'on' | 'off' | 'denied' | 'unsupported'>('off');
   const [msg, setMsg] = useState<string | null>(null);
 
-  useEffect(() => { void pushStatus().then(setPush); }, []);
+  const inApp = appAlerts() !== null;
+  useEffect(() => {
+    const read = () => { if (document.visibilityState === 'visible') void pushStatus().then(setPush); };
+    read();
+    document.addEventListener('visibilitychange', read);                 // retour des réglages du téléphone
+    return () => document.removeEventListener('visibilitychange', read);
+  }, []);
   useEffect(() => {
     if (loading) return;
     supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(100).then(({ data }) => {
@@ -43,7 +50,8 @@ export default function Notifications() {
       {push !== 'unsupported' && (
         <section className="card push-card">
           <span>{push === 'on' ? t('Alertes activées sur cet appareil') : push === 'denied'
-            ? t('Alertes bloquées dans les réglages du navigateur') : t('Recevez les nouveaux épisodes et les promos sur votre téléphone')}</span>
+            ? t(inApp ? 'Alertes bloquées dans les réglages du téléphone' : 'Alertes bloquées dans les réglages du navigateur') : t('Recevez les nouveaux épisodes et les promos sur votre téléphone')}</span>
+          {push === 'denied' && inApp && <button className="btn-small" onClick={openAlertSettings}>{t('Ouvrir les réglages')}</button>}
           {push !== 'denied' && <button className="btn-small" onClick={() => void toggle()}>{push === 'on' ? t('Désactiver') : t('Activer')}</button>}
         </section>
       )}

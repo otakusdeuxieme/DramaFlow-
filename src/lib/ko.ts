@@ -505,7 +505,6 @@ export const KO: Record<string, string> = {
   "Titre (ex. Titanic)": "제목 (예: Titanic)",
   "Tous les films": "모든 영화",
   "Télécharger {n}": "{n} 다운로드",
-  "Un film débloqué reste à vous : vous pouvez le revoir quand vous voulez.": "잠금 해제한 영화는 계속 회원님의 것입니다. 언제든 다시 보세요.",
   "Utiliser 1 de vos {n} films au choix pour « {title} » ?": "선택 가능한 영화 {n}편 중 1편을 「{title}」에 사용할까요?",
   "Votre fichier est prêt. Téléchargez-le sur votre téléphone : il sera supprimé de nos serveurs 72 h après le premier téléchargement.": "파일이 준비되었습니다. 휴대폰에 다운로드하세요. 첫 다운로드 72시간 후 서버에서 삭제됩니다.",
   "Votre message…": "메시지…",
@@ -567,4 +566,10 @@ export const KO: Record<string, string> = {
   "Fin de l’aperçu": "미리보기 종료",
   "Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.": "영화의 나머지를 보려면 무료 계정을 만들거나 로그인한 뒤 영화를 잠금 해제하세요.",
   "Vous avez vu le début. Débloquez le film pour voir la suite.": "시작 부분을 보셨습니다. 영화를 잠금 해제하고 나머지를 보세요.",
+  "Acheté avec des pièces ou en francs, le film reste à vous pour toujours. Choisi avec votre abonnement, il le reste si vous le regardez en entier avant la fin du VIP.": "코인이나 프랑으로 구매한 영화는 영원히 회원님의 것입니다. 구독으로 고른 영화는 VIP가 끝나기 전에 끝까지 보면 계속 볼 수 있어요.",
+  "Épisodes et films regardés en entier : débloqués pour toujours": "끝까지 본 에피소드와 영화: 영구 잠금 해제",
+  "✓ Regardé en entier : il reste débloqué, même après votre VIP.": "✓ 끝까지 봤어요: VIP가 끝나도 계속 볼 수 있어요.",
+  "Alertes bloquées dans les réglages du téléphone": "휴대폰 설정에서 알림이 차단되어 있어요",
+  "Ouvrir les réglages": "설정 열기",
+  "Autorisez les notifications de Drama Flow dans les réglages du téléphone.": "휴대폰 설정에서 Drama Flow 알림을 허용하세요.",
 };

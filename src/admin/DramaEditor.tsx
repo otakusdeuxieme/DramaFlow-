@@ -362,7 +362,7 @@ function FilmPrices({ drama, onChange }: { drama: Partial<Drama>; onChange: (p: 
     <div className="film-prices">
       <h3>Prix du film</h3>
       <p className="muted small">Laissez une case vide pour refuser ce mode de paiement. Les deux vides : le film suit les règles
-        des séries (épisodes gratuits, VIP). Les abonnés hebdo/mensuel peuvent aussi le choisir avec leurs « films au choix »,
+        des séries (épisodes gratuits, VIP). Les abonnés hebdo/mensuel peuvent aussi le choisir avec leurs « films au choix » (gardé après le VIP seulement s’il a été regardé en entier),
         l’annuel l’a d’office (réglages <code>film_quota_*</code> dans Paramètres).</p>
       <div className="form-grid">
         <label>Prix en francs (FCFA)<input type="number" min={100} step={50} inputMode="numeric" value={fcfa ?? ''}

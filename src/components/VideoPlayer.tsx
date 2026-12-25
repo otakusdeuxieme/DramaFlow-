@@ -6,7 +6,8 @@ type Props = {
   src: string; maxQuality: number; startAt: number; poster?: string | null;
   /** contain : vidéo entière ; cover : remplit l’écran (recadre une vidéo horizontale en vertical). */
   fit?: 'contain' | 'cover';
-  onProgress: (seconds: number, completed: boolean) => void; onEnded: () => void;
+  /** watched : passages réellement lus [début, fin, début, fin…] en secondes (un saut ne compte pas). */
+  onProgress: (seconds: number, completed: boolean, watched: number[]) => void; onEnded: () => void;
   /** Appelé une seule fois quand la moitié de la vidéo a été lue (compte la vue). */
   onHalf?: (duration: number) => void;
   /** Secondes de visionnage réel avant de compter une vue (film 300, drama 3, one-shot 1). */
@@ -27,6 +28,21 @@ type Props = {
 };
 
 const fmt = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
+
+/** Ajoute les passages lus par la vidéo à ceux déjà connus, sans compter deux fois le même. */
+const addPlayed = (known: number[], v: HTMLVideoElement): number[] => {
+  const pairs: [number, number][] = [];
+  for (let i = 0; i + 1 < known.length; i += 2) pairs.push([known[i], known[i + 1]]);
+  for (let i = 0; i < v.played.length; i++) pairs.push([Math.round(v.played.start(i)), Math.round(v.played.end(i))]);
+  pairs.sort((a, b) => a[0] - b[0]);
+  const out: number[] = [];
+  for (const [a, b] of pairs) {
+    if (b <= a) continue;
+    if (out.length && a <= out[out.length - 1]) out[out.length - 1] = Math.max(out[out.length - 1], b);
+    else out.push(a, b);
+  }
+  return out.slice(0, 400);
+};
 
 /** Vrai dès que l’utilisateur a touché l’écran : le son peut alors être joué sans restriction. */
 let soundOk = false;
@@ -54,13 +70,14 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
   const [cur, setCur] = useState(0);
   const [dur, setDur] = useState(0);
   const [landscapeVideo, setLandscapeVideo] = useState(false);
+  const played = useRef<number[]>([]);
   const progressRef = useRef(onProgress);
   progressRef.current = onProgress;
 
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
-    halfSent.current = false; viewSent.current = false; watched.current = 0; lastT.current = startAt;
+    halfSent.current = false; viewSent.current = false; watched.current = 0; played.current = []; lastT.current = startAt;
     let hls: Hls | null = null;
     const start = () => { if (startAt > 0 && startAt < (video.duration || Infinity) - 5) video.currentTime = startAt; };
     // Le son suit le volume du téléphone. Si le navigateur refuse le son avant tout geste,
@@ -113,7 +130,8 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
     return () => {
       // Arrêt net de l’épisode quitté : aucun son ne doit continuer derrière le suivant
       dead = true;
-      if (video.currentTime > 1 && !video.ended) progressRef.current(video.currentTime, false);   // position gardée en quittant
+      played.current = addPlayed(played.current, video);
+      if (video.currentTime > 1 && !video.ended) progressRef.current(video.currentTime, false, played.current);   // position gardée en quittant
       document.removeEventListener('pointerdown', unmute, { capture: true });
       video.pause(); video.muted = true;
       hls?.destroy();
@@ -145,9 +163,10 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
       halfSent.current = true;
       onHalf?.(Math.round(v.duration));
     }
+    played.current = addPlayed(played.current, v);
     if (Math.abs(v.currentTime - lastSave.current) >= 10) {
       lastSave.current = v.currentTime;
-      onProgress(v.currentTime, false);
+      onProgress(v.currentTime, false, played.current);
     }
   };
   const toggle = () => {
@@ -184,8 +203,8 @@ export function VideoPlayer({ src, maxQuality, startAt, poster, fit = 'contain',
         onLoadedMetadata={(e) => { const w = e.currentTarget.videoWidth > e.currentTarget.videoHeight; setDur(e.currentTarget.duration); setLandscapeVideo(w); onOrientation?.(w); }}
         onPlay={(e) => { if (capped(e.currentTarget)) return; claim(e.currentTarget); setPaused(false); }}
         onSeeking={(e) => { capped(e.currentTarget); }}
-        onPause={() => { setPaused(true); if (ref.current) onProgress(ref.current.currentTime, false); }}
-        onEnded={() => { onProgress(0, true); onEnded(); }}
+        onPause={(e) => { setPaused(true); played.current = addPlayed(played.current, e.currentTarget); if (!e.currentTarget.ended) onProgress(e.currentTarget.currentTime, false, played.current); }}
+        onEnded={(e) => { played.current = addPlayed(played.current, e.currentTarget); onProgress(0, true, played.current); onEnded(); }}
       />
       {(paused || (controls && onTap)) && <button className={`player-big ${paused ? '' : 'is-playing'}`} onClick={toggle} aria-label={paused ? t('Lecture') : t('Pause')}>
         {paused

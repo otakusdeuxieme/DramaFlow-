@@ -505,7 +505,6 @@ export const EN: Record<string, string> = {
   "Titre (ex. Titanic)": "Title (e.g. Titanic)",
   "Tous les films": "Every film",
   "Télécharger {n}": "Download {n}",
-  "Un film débloqué reste à vous : vous pouvez le revoir quand vous voulez.": "An unlocked film stays yours: watch it again whenever you like.",
   "Utiliser 1 de vos {n} films au choix pour « {title} » ?": "Use 1 of your {n} films of choice for “{title}”?",
   "Votre fichier est prêt. Téléchargez-le sur votre téléphone : il sera supprimé de nos serveurs 72 h après le premier téléchargement.": "Your file is ready. Download it to your phone: it will be deleted from our servers 72 h after the first download.",
   "Votre message…": "Your message…",
@@ -567,4 +566,10 @@ export const EN: Record<string, string> = {
   "Fin de l’aperçu": "End of preview",
   "Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.": "To see the rest of the film, create your free account or sign in, then unlock the film.",
   "Vous avez vu le début. Débloquez le film pour voir la suite.": "You've seen the beginning. Unlock the film to see the rest.",
+  "Acheté avec des pièces ou en francs, le film reste à vous pour toujours. Choisi avec votre abonnement, il le reste si vous le regardez en entier avant la fin du VIP.": "Bought with coins or in francs, the film is yours for good. Chosen with your subscription, it stays yours if you watch it all the way through before your VIP ends.",
+  "Épisodes et films regardés en entier : débloqués pour toujours": "Episodes and films watched all the way through: unlocked for good",
+  "✓ Regardé en entier : il reste débloqué, même après votre VIP.": "✓ Watched all the way through: it stays unlocked, even after your VIP.",
+  "Alertes bloquées dans les réglages du téléphone": "Alerts are blocked in your phone settings",
+  "Ouvrir les réglages": "Open settings",
+  "Autorisez les notifications de Drama Flow dans les réglages du téléphone.": "Allow Drama Flow notifications in your phone settings.",
 };

@@ -5,4 +5,7 @@
     <string name="package_name">com.dramaflow.app</string>
     <string name="custom_url_scheme">com.dramaflow.app</string>
     <string name="app_host">dramaflowbf.cc</string>
+    <!-- Adresse et clé PUBLIQUES de Supabase (les mêmes que sur le site), pour relever les notifications -->
+    <string name="supabase_url" translatable="false">https://dleenfaqmjylxtepqdfg.supabase.co</string>
+    <string name="supabase_public_key" translatable="false">sb_publishable_rOUXM4vyBUhHBpmP5BmGiQ_mYn0-AeB</string>
 </resources>

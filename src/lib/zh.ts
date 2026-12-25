@@ -505,7 +505,6 @@ export const ZH: Record<string, string> = {
   "Titre (ex. Titanic)": "片名（例如：Titanic）",
   "Tous les films": "全部电影",
   "Télécharger {n}": "下载 {n}",
-  "Un film débloqué reste à vous : vous pouvez le revoir quand vous voulez.": "已解锁的电影永久属于你，可随时重看。",
   "Utiliser 1 de vos {n} films au choix pour « {title} » ?": "使用 {n} 次自选中的 1 次来解锁《{title}》？",
   "Votre fichier est prêt. Téléchargez-le sur votre téléphone : il sera supprimé de nos serveurs 72 h après le premier téléchargement.": "你的文件已准备好。请下载到手机：首次下载 72 小时后将从我们的服务器删除。",
   "Votre message…": "你的留言……",
@@ -567,4 +566,10 @@ export const ZH: Record<string, string> = {
   "Fin de l’aperçu": "试看结束",
   "Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.": "要观看影片的其余部分，请创建免费账户或登录，然后解锁影片。",
   "Vous avez vu le début. Débloquez le film pour voir la suite.": "您已看过开头。解锁影片即可观看后续。",
+  "Acheté avec des pièces ou en francs, le film reste à vous pour toujours. Choisi avec votre abonnement, il le reste si vous le regardez en entier avant la fin du VIP.": "用金币或法郎购买的电影永久属于您。用订阅选择的电影，在 VIP 到期前完整看完即可永久保留。",
+  "Épisodes et films regardés en entier : débloqués pour toujours": "完整看完的剧集和电影：永久解锁",
+  "✓ Regardé en entier : il reste débloqué, même après votre VIP.": "✓ 已完整看完：VIP 到期后仍可观看。",
+  "Alertes bloquées dans les réglages du téléphone": "手机设置中已屏蔽通知",
+  "Ouvrir les réglages": "打开设置",
+  "Autorisez les notifications de Drama Flow dans les réglages du téléphone.": "请在手机设置中允许 Drama Flow 通知。",
 };

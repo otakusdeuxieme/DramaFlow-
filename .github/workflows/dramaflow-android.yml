@@ -28,6 +28,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -122,7 +123,7 @@ jobs:
         with:
           name: dramaflow-v${{ env.DF_CODE }}
           path: out/*
-          retention-days: 90
+          retention-days: 3      # stockage GitHub limité (500 Mo) ; les fichiers restent dans la Release
 
       - name: Release GitHub (APK + AAB)
         env:

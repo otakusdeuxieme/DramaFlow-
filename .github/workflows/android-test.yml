@@ -1,12 +1,16 @@
-# Teste l’application Android sur un téléphone virtuel (Android 11) : installation, lancement,
+# Teste l’application Android sur un téléphone virtuel : installation, lancement,
 # écran des applications récentes, liens profonds, pages clés, erreurs JavaScript.
 # Résultat (captures + rapport) publié sur la branche « verification-android ».
 name: Test application Android
+# Déclenchement manuel uniquement, sur un seul Android par défaut : le dépôt est privé et les minutes GitHub sont comptées.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['public/drama-flow.apk', '.github/workflows/android-test.yml']
+    inputs:
+      androids:
+        description: 'Versions d’Android à tester'
+        type: choice
+        options: ['[34]', '[30, 34, 36]', '[30]', '[36]']
+        default: '[34]'
 
 permissions:
   contents: write
@@ -15,11 +19,11 @@ permissions:
 jobs:
   emulateur:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 34, 36]      # Android 11 (vieux moteur WebView), Android 14, Android 16 (version visée)
+        api: ${{ fromJSON(inputs.androids) }}      # 30 = Android 11 (vieux moteur WebView), 34 = Android 14, 36 = Android 16 (version visée)
     steps:
       - uses: actions/checkout@v4
 

@@ -560,7 +560,7 @@ select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-c')) ->> 'a
 select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'allowed')::boolean, 'film A ouvert');
 select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-b')) ->> 'allowed')::boolean, 'film B ouvert');
 update subscriptions set current_period_end = now() - interval '1 minute' where user_id = :'fat';
-select t.ok((can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'allowed')::boolean, 'film choisi reste acquis après l’abonnement');
+select t.ok(not (can_watch(:'fat', (select id from fe where slug = 'film-a')) ->> 'allowed')::boolean, 'film choisi mais pas regardé en entier : refermé après l’abonnement');
 select extend_subscription(:'fat', 'monthly', 30);
 select t.ok((select film_credits from subscriptions where user_id = :'fat') = 3, 'nouvel abonnement mensuel : 3 crédits (anciens remis à zéro)');
 select extend_subscription(:'eli', 'yearly', 365);
@@ -641,7 +641,7 @@ select t.ok((select count(*) from w8) = 6, 'catalogue de test : 6 épisodes');
 update watch_clock set cursor_at = now() - interval '1 hour' where user_id = :'fat';
 set role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
-select save_progress((select id from w8 order by number desc limit 1), 100, true);
+select save_progress((select id from w8 order by number desc limit 1), 100, true, array[0, 100]);
 select record_half_view((select id from w8 order by number desc limit 1), 100);
 reset role;
 select t.ok((select completed from watch_progress where user_id = :'fat' and episode_id = (select id from w8 order by number desc limit 1)), 'épisode terminé après un vrai visionnage');
@@ -668,6 +668,85 @@ select t.expect_error($q$update notifications set title = 'x' where user_id = au
 reset role;
 select t.ok(not has_function_privilege('anon', 'admin_overview()', 'execute'), 'fonctions admin fermées aux visiteurs');
 select t.ok(not has_function_privilege('authenticated', 'has_active_sub(uuid)', 'execute'), 'statut VIP d’un autre membre illisible');
+
+-- ---------------------------------------------------------------- 0039 : VIP « regardé en entier » + notifications de l’application
+reset role;
+delete from watch_progress where user_id = :'fat'; delete from watch_clock where user_id = :'fat';
+delete from episode_unlocks where user_id = :'fat';
+create temp table f9 (slug text, id uuid); grant select on f9 to authenticated;
+insert into dramas (id, slug, title, status, format, film_price_fcfa, film_price_coins) values
+  ('d0390000-0000-0000-0000-000000000001', 'film-39a', 'Film 39 A', 'published', 'film', 500, 100),
+  ('d0390000-0000-0000-0000-000000000002', 'film-39b', 'Film 39 B', 'published', 'film', 500, 100);
+insert into seasons (id, drama_id, number, title, status, free_episodes, planned_episodes) values
+  ('50390000-0000-0000-0000-000000000001', 'd0390000-0000-0000-0000-000000000001', 1, 'Film', 'published', 0, 1),
+  ('50390000-0000-0000-0000-000000000002', 'd0390000-0000-0000-0000-000000000002', 1, 'Film', 'published', 0, 1);
+insert into episodes (season_id, drama_id, number, title, video_id, video_status, publish_at, duration_seconds) values
+  ('50390000-0000-0000-0000-000000000001', 'd0390000-0000-0000-0000-000000000001', 1, 'Film', 'v39a', 'ready', now() - interval '1 hour', 200),
+  ('50390000-0000-0000-0000-000000000002', 'd0390000-0000-0000-0000-000000000002', 1, 'Film', 'v39b', 'ready', now() - interval '1 hour', 200);
+insert into f9 select d.slug, e.id from episodes e join dramas d on d.id = e.drama_id where d.slug like 'film-39%';
+update subscriptions set plan = 'daily', status = 'active', current_period_end = now() + interval '1 day', film_credits = 2 where user_id = :'fat';
+select t.ok(film_access(:'fat', 'd0390000-0000-0000-0000-000000000001') is null, 'film : pas d’accès sans le choisir');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
+select t.ok(not (save_progress((select id from w8 where number = 1), 60, false, array[0, 60]) ->> 'kept')::boolean, 'VIP : 60 % regardés, rien d’acquis');
+select t.ok(not (save_progress((select id from w8 where number = 1), 0, true, array[0, 60, 97, 100]) ->> 'kept')::boolean, 'VIP : sauter à la fin ne compte pas');
+select t.ok(not (save_progress((select id from w8 where number = 1), 60, true, array[0, 60, 10, 50, 97, 100]) ->> 'kept')::boolean, 'VIP : revoir le même passage ne compte pas');
+select t.ok((save_progress((select id from w8 where number = 1), 0, true, array[60, 97]) ->> 'kept')::boolean, 'VIP : épisode regardé en entier (en plusieurs fois), acquis');
+select t.ok(not (save_progress((select id from w8 where number = 1), 0, true, array[0, 100]) ->> 'kept')::boolean, 'VIP : déjà acquis, message non répété');
+do $$ declare e record; begin for e in select id from w8 loop perform save_progress(e.id, 0, true, array[0, 100]); end loop; end $$;
+reset role;
+select t.ok((select count(*) from episode_unlocks where user_id = :'fat' and method = 'vip') <= 3, 'VIP : un script ne va pas plus vite que le temps réel');
+update watch_clock set seen_at = now() - interval '1 hour' where user_id = :'fat';
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
+select t.ok(not (save_progress((select id from f9 where slug = 'film-39a'), 200, true, array[0, 200]) ->> 'kept')::boolean, 'film non choisi : visionnage inventé refusé');
+select unlock_film('d0390000-0000-0000-0000-000000000001', 'credit');
+select unlock_film('d0390000-0000-0000-0000-000000000002', 'credit');
+select t.ok(not (save_progress((select id from f9 where slug = 'film-39a'), 20, false, array[0, 20]) ->> 'kept')::boolean, 'film : 10 % regardés, rien d’acquis');
+select t.ok((save_progress((select id from f9 where slug = 'film-39b'), 0, true, array[0, 200]) ->> 'kept')::boolean, 'film : regardé en entier, acquis');
+reset role;
+select t.ok(film_access(:'fat', 'd0390000-0000-0000-0000-000000000001') = 'credit', 'film choisi : ouvert pendant l’abonnement');
+update subscriptions set current_period_end = now() - interval '1 minute' where user_id = :'fat';
+select t.ok(film_access(:'fat', 'd0390000-0000-0000-0000-000000000001') is null, 'fin du VIP : film à moitié vu refermé');
+select t.ok((can_watch(:'fat', (select id from f9 where slug = 'film-39a')) ->> 'reason') = 'film_locked', 'fin du VIP : écran de déblocage du film');
+select t.ok(film_access(:'fat', 'd0390000-0000-0000-0000-000000000002') = 'owned', 'fin du VIP : film vu en entier gardé');
+select t.ok((can_watch(:'fat', (select id from w8 where number = 1)) ->> 'allowed')::boolean, 'fin du VIP : épisode vu en entier gardé');
+update profiles set coin_balance = 500 where id = :'fat';
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
+select t.ok((unlock_film('d0390000-0000-0000-0000-000000000001', 'coins') ->> 'balance')::int = 400, 'film refermé : rachat avec des pièces possible');
+reset role;
+select t.ok(film_access(:'fat', 'd0390000-0000-0000-0000-000000000001') = 'owned', 'film acheté : à vie');
+update film_unlocks set method = 'credit', kept_at = null where user_id = :'fat' and drama_id = 'd0390000-0000-0000-0000-000000000001';
+insert into orders (id, user_id, sku, product_label, product_kind, amount_fcfa, drama_id)
+values ('0a390000-0000-0000-0000-000000000001', :'fat', 'film', 'Film', 'film', 500, 'd0390000-0000-0000-0000-000000000001');
+select activate_order('0a390000-0000-0000-0000-000000000001');
+select t.ok(film_access(:'fat', 'd0390000-0000-0000-0000-000000000001') = 'owned', 'film refermé : achat en francs bien pris en compte');
+
+-- Notifications de l’application
+insert into notifications (user_id, type, title) values (:'fat', 'test', 'Ancienne');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', false);
+select register_app_device(repeat('ab', 32), '9.9.9');
+select t.expect_error($q$select register_app_device('court')$q$, 'bad_request');
+select t.expect_error($q$select * from app_devices$q$, 'permission denied');
+reset role;
+insert into notifications (user_id, type, title, body, data) values (:'fat', 'test', 'Nouvelle', 'Corps', '{"drama":"d0390000-0000-0000-0000-000000000001"}');
+insert into notifications (user_id, type, title, audience) values (null, 'broadcast', 'Public', 'public');
+insert into notifications (user_id, type, title) values ('00000000-0000-0000-0000-0000000000e1', 'test', 'Pour un autre');
+create temp table pn (n int, j json); grant all on pn to anon;
+set role anon;
+select set_config('request.jwt.claims', '', false);
+insert into pn values (1, pull_app_notifications(repeat('ab', 32))), (2, pull_app_notifications(repeat('ab', 32))), (3, pull_app_notifications(repeat('cd', 32)));
+select register_app_device(repeat('ef', 32));
+reset role;
+select t.ok((select json_array_length(j -> 'items') from pn where n = 1) = 2 and (select j -> 'items' -> 1 ->> 'title' from pn where n = 1) = 'Nouvelle'
+        and (select j -> 'items' -> 1 ->> 'link' from pn where n = 1) = '/serie/film-39a', 'application : message d’accueil + seulement les nouvelles notifications du compte');
+select t.ok((select json_array_length(j -> 'items') from pn where n = 2) = 0, 'application : jamais deux fois la même notification');
+select t.ok((select (j ->> 'known')::boolean from pn where n = 3) = false, 'application : appareil inconnu, rien n’est renvoyé');
+insert into notifications (user_id, type, title, audience) values (null, 'broadcast', 'Public 2', 'public');
+select t.ok((select count(*) from json_array_elements(pull_app_notifications(repeat('ef', 32)) -> 'items') x where x ->> 'title' in ('Public', 'Public 2')) = 1, 'application : visiteur, messages publics nouveaux uniquement');
+select t.ok(not has_function_privilege('anon', 'admin_app_reach(text, uuid)', 'execute') and not has_function_privilege('authenticated', 'vip_keep(uuid, uuid)', 'execute'), 'fonctions 0039 bien fermées');
 
 \echo
 \echo TOUS LES TESTS SONT PASSÉS

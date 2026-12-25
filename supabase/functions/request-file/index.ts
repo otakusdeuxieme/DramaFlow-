@@ -3,19 +3,10 @@
 //  · remove   : « téléchargement terminé » → le fichier est supprimé de l’hébergement
 //  · tâche planifiée (x-cron-secret) : supprime les fichiers 72 h après le début du téléchargement,
 //    ou 30 jours après le dépôt s’ils n’ont jamais été payés
-import { admin, asUser, json, preflight, safeEqual, sha256B64Url } from '../_shared/utils.ts';
+import { admin, asUser, json, preflight, safeEqual } from '../_shared/utils.ts';
+import { cdnHas, cdnUrl } from '../_shared/bunny.ts';
 
 const API = 'https://video.bunnycdn.com/library';
-
-async function signed(guid: string, file: string) {
-  const host = Deno.env.get('VIDEO_CDN_HOST')!;
-  const key = Deno.env.get('VIDEO_TOKEN_KEY') ?? '';
-  const dir = `/${guid}/`;
-  if (!key) return `https://${host}${dir}${file}`;
-  const expires = Math.floor(Date.now() / 1000) + 24 * 3600;
-  const token = await sha256B64Url(`${key}${dir}${expires}token_path=${dir}`);
-  return `https://${host}${dir}${file}?token=${token}&token_path=${encodeURIComponent(dir)}&expires=${expires}`;
-}
 
 async function removeFile(db: ReturnType<typeof admin>, videoId: string) {
   if (videoId.startsWith('sb:')) { await db.storage.from('videos').remove([videoId.slice(3)]); return; }
@@ -41,9 +32,8 @@ async function downloadUrl(db: ReturnType<typeof admin>, videoId: string, name: 
   const heights = String(v.availableResolutions ?? '').split(',').map((s) => parseInt(s, 10)).filter((h) => h > 0 && h <= 720)
     .sort((a, b) => b - a);
   for (const h of heights.length ? heights : [720, 480, 360, 240]) {
-    const url = await signed(videoId, `play_${h}p.mp4`);
-    const head = await fetch(url, { method: 'HEAD' }).catch(() => null);
-    if (head?.ok) return { url, quality: `${h}p` };
+    const url = await cdnUrl(videoId, `play_${h}p.mp4`, 24 * 3600);
+    if (await cdnHas(url)) return { url, quality: `${h}p` };
   }
   return { error: 'mp4_fallback_missing' };
 }

@@ -4,6 +4,12 @@ type Bridge = {
   saveChunk: (id: string, name: string, mime: string, base64: string, last: boolean) => void;
   version: () => string;
   openExternal?: (url: string) => void;
+  notifyStatus?: () => string;
+  notifyToken?: () => string;
+  requestNotify?: () => void;
+  enableNotify?: () => void;
+  disableNotify?: () => void;
+  openNotifySettings?: () => void;
 };
 const bridge = (): Bridge | null => (window as unknown as { DFAndroid?: Bridge }).DFAndroid ?? null;
 
@@ -43,4 +49,22 @@ export function openExternal(url: string): boolean {
   if (!b?.openExternal) return false;
   b.openExternal(url);
   return true;
+}
+
+// ------------------------------------------------------------------ notifications du téléphone
+/** Alertes de l’application : activées, coupées, jamais demandées, bloquées dans les réglages (null : hors application ou version trop ancienne). */
+export const appAlerts = (): 'on' | 'off' | 'new' | 'denied' | null => {
+  try { return (bridge()?.notifyStatus?.() as 'on' | 'off' | 'new' | 'denied' | undefined) ?? null; } catch { return null; }
+};
+export const alertToken = () => bridge()?.notifyToken?.() ?? '';
+export const startAlerts = () => bridge()?.enableNotify?.();
+export const stopAlerts = () => bridge()?.disableNotify?.();
+export const openAlertSettings = () => bridge()?.openNotifySettings?.();
+
+/** Demande l’autorisation Android (fenêtre du système) et attend la réponse. */
+export function askAlerts(): Promise<void> {
+  return new Promise((done) => {
+    window.addEventListener('df-notify', () => done(), { once: true });
+    bridge()?.requestNotify?.();
+  });
 }

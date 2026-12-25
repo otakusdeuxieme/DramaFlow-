@@ -5,6 +5,7 @@
 //  · status : état de l’encodage
 //  · delete : supprime des vidéos de la bibliothèque
 import { admin, json, preflight, requireSuperAdmin, safeEqual, sha256Hex } from '../_shared/utils.ts';
+import { cdnReport } from '../_shared/bunny.ts';
 
 const API = 'https://video.bunnycdn.com/library';
 
@@ -22,18 +23,21 @@ Deno.serve(async (req) => {
     const out: Record<string, unknown> = { library_id_set: !!lib, api_key_set: !!key, cdn_host_set: !!host,
       cdn_host_format: /^[a-z0-9-]+\.b-cdn\.net$/i.test(host) ? 'ok' : (host ? 'inattendu' : 'absent'),
       token_key_set: !!Deno.env.get('VIDEO_TOKEN_KEY') };
+    let firstReady = '';
     if (lib && key) {
       const r = await fetch(`${API}/${lib}/videos?page=1&itemsPerPage=20&orderBy=date`, { headers: { AccessKey: key, Accept: 'application/json' } });
       out.api_status = r.status;
       if (r.ok) {
         const d = await r.json();
         out.videos = d.totalItems;
+        firstReady = ((d.items ?? []) as { guid: string; status: number }[]).find((v) => v.status === 4)?.guid ?? '';
         // qualités réellement produites (pas de clé ni d’adresse renvoyées)
         out.encodes = (d.items ?? []).map((v: Record<string, unknown>) => ({ w: v.width, h: v.height, res: v.availableResolutions,
           status: v.status, mp4: v.hasMP4Fallback, size_mb: Math.round(Number(v.storageSize ?? 0) / 1048576) }));
       }
     }
-    if (host) { const c = await fetch(`https://${host}/`).catch(() => null); out.cdn_status = c?.status ?? 'injoignable'; }
+    out.library_id = lib;                                               // numéro public (visible dans les adresses Bunny)
+    if (host && firstReady) out.protection = await cdnReport(firstReady);
     return json(out);
   }
 

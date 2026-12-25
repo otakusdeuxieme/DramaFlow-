@@ -17,7 +17,8 @@ export async function sendNotification(p: { audience: string; title: string; bod
   const push = await callFn<{ sent?: number; failed?: number; error?: string }>('send-push', {
     audience: p.audience, userId: p.user ?? null, title: p.title, body: p.body, link: p.link || '/',
   });
-  return { members: r.members, pushed: push.ok ? push.data.sent ?? 0 : null, pushError: push.ok ? null : push.data.error ?? 'push' };
+  const apps = await rpc<number>('admin_app_reach', { p_audience: p.audience, p_user: p.user ?? null }).catch(() => 0);
+  return { members: r.members, apps, pushed: push.ok ? push.data.sent ?? 0 : null, pushError: push.ok ? null : push.data.error ?? 'push' };
 }
 
 export default function Notify() {
@@ -31,7 +32,7 @@ export default function Notify() {
     setBusy(true);
     try {
       const r = await sendNotification(f);
-      setMsg(`Envoyé à ${num(r.members)} compte(s)${f.audience === 'all' ? ' + visiteurs' : ''} · push : ${r.pushed === null ? 'non envoyé (' + r.pushError + ')' : num(r.pushed) + ' appareil(s)'}`);
+      setMsg(`Envoyé à ${num(r.members)} compte(s)${f.audience === 'all' ? ' + visiteurs' : ''} · push : ${r.pushed === null ? 'non envoyé (' + r.pushError + ')' : num(r.pushed) + ' navigateur(s)'} · application Android : ${num(r.apps)} téléphone(s), reçu sous 15 min environ`);
       setF({ ...f, title: '', body: '', link: '' }); await history.reload();
     } catch (e) { setMsg(errorText(e)); } finally { setBusy(false); }
   };
@@ -49,7 +50,7 @@ export default function Notify() {
           <label className="full">Lien à l’ouverture (facultatif, ex. /serie/mon-drama ou /abonnement)<input value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} /></label>
         </div>
         <button className="btn-primary" disabled={busy || !f.title.trim()} onClick={() => void send()}>Envoyer</button>
-        <p className="muted small">Le message apparaît dans l’onglet Notifications de l’application. Les appareils qui ont activé les alertes le reçoivent aussi en notification sur le téléphone. Pour écrire à un seul compte, ouvrez sa fiche dans Membres.</p>
+        <p className="muted small">Le message apparaît dans l’onglet Notifications de l’application. Les appareils qui ont activé les alertes le reçoivent aussi en notification : tout de suite dans un navigateur, sous 15 minutes environ dans l’application Android (parfois plus si le téléphone économise la batterie). Pour écrire à un seul compte, ouvrez sa fiche dans Membres.</p>
       </Panel>
       <Panel title="Derniers envois">
         <table className="table"><thead><tr><th>Date</th><th>Titre</th><th>Comptes</th><th>Lus</th><th>Visiteurs</th></tr></thead><tbody>

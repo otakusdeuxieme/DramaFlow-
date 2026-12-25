@@ -505,7 +505,6 @@ export const ES: Record<string, string> = {
   "Titre (ex. Titanic)": "Título (p. ej. Titanic)",
   "Tous les films": "Todas las películas",
   "Télécharger {n}": "Descargar {n}",
-  "Un film débloqué reste à vous : vous pouvez le revoir quand vous voulez.": "Una película desbloqueada es tuya: vuelve a verla cuando quieras.",
   "Utiliser 1 de vos {n} films au choix pour « {title} » ?": "¿Usar 1 de tus {n} películas a elegir para «{title}»?",
   "Votre fichier est prêt. Téléchargez-le sur votre téléphone : il sera supprimé de nos serveurs 72 h après le premier téléchargement.": "Tu archivo está listo. Descárgalo en tu teléfono: se borrará de nuestros servidores 72 h después de la primera descarga.",
   "Votre message…": "Tu mensaje…",
@@ -567,4 +566,10 @@ export const ES: Record<string, string> = {
   "Fin de l’aperçu": "Fin de la vista previa",
   "Pour voir la suite du film, créez votre compte gratuit ou connectez-vous, puis débloquez le film.": "Para ver el resto de la película, crea tu cuenta gratis o inicia sesión y desbloquea la película.",
   "Vous avez vu le début. Débloquez le film pour voir la suite.": "Has visto el comienzo. Desbloquea la película para ver el resto.",
+  "Acheté avec des pièces ou en francs, le film reste à vous pour toujours. Choisi avec votre abonnement, il le reste si vous le regardez en entier avant la fin du VIP.": "Comprada con monedas o en francos, la película es tuya para siempre. Elegida con tu suscripción, sigue siendo tuya si la ves completa antes de que termine el VIP.",
+  "Épisodes et films regardés en entier : débloqués pour toujours": "Episodios y películas vistos completos: desbloqueados para siempre",
+  "✓ Regardé en entier : il reste débloqué, même après votre VIP.": "✓ Visto completo: queda desbloqueado, incluso después de tu VIP.",
+  "Alertes bloquées dans les réglages du téléphone": "Alertas bloqueadas en los ajustes del teléfono",
+  "Ouvrir les réglages": "Abrir ajustes",
+  "Autorisez les notifications de Drama Flow dans les réglages du téléphone.": "Permite las notificaciones de Drama Flow en los ajustes del teléfono.",
 };
