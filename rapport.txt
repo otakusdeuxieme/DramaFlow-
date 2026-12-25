@@ -1,0 +1,38 @@
+Commit : 4a1ad38dfed8c4a18834758466d0245e9de6c769
+Fri Dec 25 10:26:04 UTC 2026
+
+== SITE : npm run build ==
+
+> drama-flow@1.0.0 build
+> tsc -b && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 607 modules transformed.
+rendering chunks...
+computing gzip size...
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.82s
+code: 0
+
+== EDGE FUNCTIONS ==
+ok   supabase/functions/admin-users/index.ts
+ok   supabase/functions/android-signing/index.ts
+ok   supabase/functions/bunny-video/index.ts
+ok   supabase/functions/create-checkout/index.ts
+ok   supabase/functions/delete-account/index.ts
+ok   supabase/functions/game-postback/index.ts
+ok   supabase/functions/geo/index.ts
+ok   supabase/functions/maketou-webhook/index.ts
+ok   supabase/functions/playback/index.ts
+ok   supabase/functions/reconcile-orders/index.ts
+ok   supabase/functions/request-file/index.ts
+ok   supabase/functions/send-push/index.ts
+
+== ESLINT ==
+== NPM AUDIT (production) ==
+found 0 vulnerabilities
